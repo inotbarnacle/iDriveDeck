@@ -63,160 +63,150 @@
         <components>
           <image id="200" model="54">
             <properties>
-              <property id="20" value="52" />
-              <property id="21" value="287" />
-              <property id="9" value="1104" />
-              <property id="10" value="90" />
+              <property id="20" value="0" />
+              <property id="21" value="306" />
+              <property id="9" value="1248" />
+              <property id="10" value="96" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="201" model="55">
             <properties>
-              <property id="20" value="52" />
-              <property id="21" value="10" />
-              <property id="9" value="1104" />
-              <property id="10" value="76" />
+              <property id="20" value="0" />
+              <property id="21" value="12" />
+              <property id="9" value="1248" />
+              <property id="10" value="42" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="202" model="56">
             <properties>
-              <property id="20" value="1003" />
-              <property id="21" value="113" />
-              <property id="9" value="153" />
-              <property id="10" value="135" />
+              <property id="20" value="1032" />
+              <property id="21" value="108" />
+              <property id="9" value="198" />
+              <property id="10" value="162" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="203" model="57">
             <properties>
-              <property id="20" value="454" />
-              <property id="21" value="215" />
-              <property id="9" value="350" />
-              <property id="10" value="42" />
+              <property id="20" value="474" />
+              <property id="21" value="228" />
+              <property id="9" value="288" />
+              <property id="10" value="54" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="206" model="60">
             <properties>
-              <property id="20" value="501" />
-              <property id="21" value="108" />
-              <property id="9" value="64" />
-              <property id="10" value="100" />
+              <property id="20" value="480" />
+              <property id="21" value="96" />
+              <property id="9" value="72" />
+              <property id="10" value="120" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="207" model="61">
             <properties>
-              <property id="20" value="565" />
-              <property id="21" value="108" />
-              <property id="9" value="64" />
-              <property id="10" value="100" />
+              <property id="20" value="552" />
+              <property id="21" value="96" />
+              <property id="9" value="72" />
+              <property id="10" value="120" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="208" model="62">
             <properties>
-              <property id="20" value="629" />
-              <property id="21" value="108" />
-              <property id="9" value="64" />
-              <property id="10" value="100" />
+              <property id="20" value="618" />
+              <property id="21" value="96" />
+              <property id="9" value="72" />
+              <property id="10" value="120" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="209" model="63">
             <properties>
-              <property id="20" value="693" />
-              <property id="21" value="108" />
-              <property id="9" value="64" />
-              <property id="10" value="100" />
+              <property id="20" value="690" />
+              <property id="21" value="96" />
+              <property id="9" value="72" />
+              <property id="10" value="120" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="210" model="64">
             <properties>
-              <property id="20" value="53" />
+              <property id="20" value="18" />
               <property id="21" value="108" />
-              <property id="9" value="200" />
-              <property id="10" value="179" />
+              <property id="9" value="264" />
+              <property id="10" value="180" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="211" model="65">
             <properties>
-              <property id="20" value="764" />
-              <property id="21" value="169" />
-              <property id="9" value="68" />
-              <property id="10" value="35" />
+              <property id="20" value="582" />
+              <property id="21" value="210" />
+              <property id="9" value="78" />
+              <property id="10" value="42" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="212" model="66">
             <properties>
-              <property id="20" value="52" />
-              <property id="21" value="377" />
-              <property id="9" value="1104" />
-              <property id="10" value="42" />
-              <property id="2" value="false" />
-              <property id="3" value="true" />
-            </properties>
-          </image>
-          <image id="213" model="67">
-            <properties>
-              <property id="20" value="52" />
-              <property id="21" value="420" />
-              <property id="9" value="1104" />
-              <property id="10" value="10" />
+              <property id="20" value="0" />
+              <property id="21" value="402" />
+              <property id="9" value="1248" />
+              <property id="10" value="57" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="214" model="68">
             <properties>
-              <property id="20" value="52" />
-              <property id="21" value="278" />
-              <property id="9" value="1104" />
-              <property id="10" value="9" />
+              <property id="20" value="0" />
+              <property id="21" value="294" />
+              <property id="9" value="1248" />
+              <property id="10" value="12" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="216" model="70">
             <properties>
-              <property id="20" value="53" />
-              <property id="21" value="139" />
-              <property id="9" value="67" />
-              <property id="10" value="109" />
+              <property id="20" value="18" />
+              <property id="21" value="150" />
+              <property id="9" value="72" />
+              <property id="10" value="108" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="217" model="71">
             <properties>
-              <property id="20" value="120" />
-              <property id="21" value="139" />
-              <property id="9" value="67" />
-              <property id="10" value="109" />
+              <property id="20" value="84" />
+              <property id="21" value="150" />
+              <property id="9" value="72" />
+              <property id="10" value="108" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
           </image>
           <image id="218" model="72">
             <properties>
-              <property id="20" value="187" />
-              <property id="21" value="139" />
-              <property id="9" value="67" />
-              <property id="10" value="109" />
+              <property id="20" value="156" />
+              <property id="21" value="150" />
+              <property id="9" value="72" />
+              <property id="10" value="108" />
               <property id="2" value="false" />
               <property id="3" value="true" />
             </properties>
