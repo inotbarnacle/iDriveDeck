@@ -495,6 +495,12 @@
           <hmiAction id="4530" target="500" />
         </actions>
       </combinedAction>
+      <combinedAction id="3531">
+        <actions>
+          <raAction id="631" />
+          <hmiAction id="4531" target="500" />
+        </actions>
+      </combinedAction>
       <hmiAction id="510" target="510" />
       <hmiAction id="511" target="511" />
       <hmiAction id="512" target="512" />
@@ -637,6 +643,7 @@
       <raBoolModel id="5328" />
       <raBoolModel id="5329" />
       <raBoolModel id="5330" />
+      <raBoolModel id="5331" />
       <raDataModel id="300" modelType="Richtext" />
       <raDataModel id="340" modelType="Richtext" />
       <raDataModel id="370" modelType="Richtext" />
@@ -1194,6 +1201,7 @@
           <radiobutton id="3528" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3529" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3530" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3531" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="511" parentId="500" text="Gauge 2">
@@ -1229,6 +1237,7 @@
           <radiobutton id="3568" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3569" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3570" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3571" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="512" parentId="500" text="Gauge 3">
@@ -1264,6 +1273,7 @@
           <radiobutton id="3608" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3609" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3610" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3611" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="513" parentId="500" text="Gauge 4">
@@ -1299,6 +1309,7 @@
           <radiobutton id="3648" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3649" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3650" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3651" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="514" parentId="500" text="Gauge 5">
@@ -1334,6 +1345,7 @@
           <radiobutton id="3688" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3689" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3690" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3691" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="515" parentId="500" text="Gauge 6">
@@ -1369,6 +1381,7 @@
           <radiobutton id="3728" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3729" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3730" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3731" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="516" parentId="500" text="Gauge 7">
@@ -1404,6 +1417,7 @@
           <radiobutton id="3768" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3769" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3770" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3771" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="517" parentId="500" text="Gauge 8">
@@ -1439,6 +1453,7 @@
           <radiobutton id="3808" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3809" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3810" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3811" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="518" parentId="500" text="Gauge 9">
@@ -1474,6 +1489,7 @@
           <radiobutton id="3848" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3849" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3850" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3851" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
     </hmiStates>
