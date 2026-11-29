@@ -41,6 +41,9 @@ int main(void) {
     assert(egs && egs->trans_temp.present && egs->trans_temp.did == 0x6000 &&
            egs->trans_temp.width == 1 && !egs->trans_temp.is_signed);
     assert(!egs_signal_row("not-a-real-sgbd"));
+    /* The 8HP torque-converter EGSs answer DA12 on real cars (F34, F20 M140i: 0F14B8 = GKEB23TU): no override. */
+    assert(!egs_signal_row("gkeb23tu") && !egs_signal_row("gkeg3hy") && !egs_signal_row("gsb231"));
+    assert(!strcmp(f150_sgbd(0x18, 0x0F14B8), "GKEB23TU"));
 
     /* The gen-4 8HP family repeats gszfbce's DID and formula by name in each SGBD. */
     egs = egs_signal_row("gszf04gn");

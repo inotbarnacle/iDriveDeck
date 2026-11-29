@@ -19,6 +19,9 @@
  *   outside or car confirmation; dkg_10 also defines a TCU (electronics) temperature at 0x6002
  *   and modeled per-clutch temperatures at 0x6079/0x607A/0x6084/0x6085, any of which could turn
  *   out to be the better match for "transmission temperature" once read on a car.
+ * - gkeb23tu/gkeg3hy/gsb231 (8HP torque-converter family, F07/F15/F18) deliberately have no row: DA12 is
+ *   car-verified on a GKEB23TU EGS on two cars (a F34 340i over MOST, docs/MOST.md, and a F20 M140i B58 over HSFZ,
+ *   `22 F150` = 0F14B8, iDriveDeck PR #143), so the DA12 default must stay for them.
  * - gsge01qt/qw (F56 MINI 7-speed E-shift DCT): DID 0x40A0, "temp_sens_sig", 2 bytes signed,
  *   raw/4. Also new and unconfirmed; this SGBD's own tcu_temp (0x4205) and per-clutch friction/
  *   protection temperatures (0x4216-0x4219) are the same kind of alternative candidates. */
@@ -42,9 +45,6 @@ static const struct egs_sgbd_row egs_signal_table[] = {
     {"gsaw01", {1,1,0,0x403D,1.0,1.0,-40.0,-40,150}},
     {"gsaw02fh", {1,1,0,0x403D,1.0,1.0,-40.0,-40,150}},
     {"gsaw02fp", {1,1,0,0x403D,1.0,1.0,-40.0,-40,150}},
-    {"gkeb23tu", {1,1,0,0x0001,1.0,1.0,-40.0,-40,150}},
-    {"gkeg3hy", {1,1,0,0x0001,1.0,1.0,-40.0,-40,150}},
-    {"gsb231", {1,1,0,0x0001,1.0,1.0,-40.0,-40,150}},
 };
 
 /* Case-insensitive; NULL if this SGBD has no row. */
