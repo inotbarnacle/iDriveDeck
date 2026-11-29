@@ -472,6 +472,12 @@
           <hmiAction id="14526" target="215" />
         </actions>
       </combinedAction>
+      <combinedAction id="4527">
+        <actions>
+          <raAction id="5527" />
+          <hmiAction id="14527" target="215" />
+        </actions>
+      </combinedAction>
       <combinedAction id="4580">
         <actions>
           <raAction id="5580" />
@@ -877,6 +883,7 @@
           <button id="3024" action="4524" text="Lambda target" />
           <button id="3025" action="4525" text="Catalyst temp" />
           <button id="3026" action="4526" text="Throttle target" />
+          <button id="3027" action="4527" text="Intercooler coolant" />
         </components>
       </hmiState>
     </hmiStates>
