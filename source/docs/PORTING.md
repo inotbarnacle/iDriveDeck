@@ -29,6 +29,36 @@ for a split-node unit and reports unknown output as unavailable. See
 
 ## 2. Capture a few explicit reads
 
+### Identify the car and check our tables (`--verify`)
+
+Before capturing by hand, let the probe do the first pass. It is read-only (it only builds `01`, `21 0A` and `22` requests),
+needs the car parked with ignition on, and needs the computer's and the gateway's `169.254.x.x` addresses. Run it from `source/` so
+it can read the tables in `native/src/common/`:
+
+```sh
+python3 tools/probe_signals.py --local 169.254.10.2 --gateway 169.254.10.3 --verify
+```
+
+`--verify` reads `22 F150` on the DME (12), EGS (18), transfer case (19) and DSC (29) and names each SGBD (`null` = not in
+[`f150_table.h`](../native/src/common/f150_table.h) yet; see [F150.md](F150.md)). Then, per ECU:
+
+- **Known SGBD:** it reads that SGBD's own DIDs from `dme_signal_table.h`, `egs_signal_table.h` or `dsc_control_table.h` and decodes
+  them the way the workers do. For the DME it adds an OBD cross-check (coolant, intake air, MAP, baro, rail, timing, lambda). A
+  signal with no verified DID is listed as such.
+- **Unknown SGBD:** it says so, then reads the dme8ff_r defaults, every other DID in the DME tables (each decoded with every formula
+  we hold, as a hint only) and the known gearbox temperature reads (`DA12`, `6000`, `DE31`, `6060`, `40A0`, `403D`, `210A`). Any
+  answering DID is a candidate until it matches the dash or an OBD value.
+- **Transfer case and DSC:** the mode reads `4002`, `DB32` and `DBE1`, the EGS Park state `DA2E`, and for the DSC whether
+  `dsc_control_table.h` knows the index and has a verified write.
+
+Post the JSON lines with the car's chassis, engine, gearbox and firmware. `--identify` alone sends only the four `22 F150` reads.
+
+To look for DIDs of an SGBD we do not know, `--sweep FIRST LAST --ecu NN` reads a hex DID range on one ECU (about four per second,
+for example `--ecu 18 --sweep 4000 4FFF`) and lists only the DIDs that answer. Compare every hit with an independent reading before
+it goes in a table.
+
+### Explicit reads
+
 Exit BoostDeck and ShiftDeck and close other diagnostic clients so the probe has the gateway to itself. Start with RPM, standard OBD coolant, and the existing BMW coolant and oil-pressure candidates. Replace the example IPs with the detected IPs. This probe works with Python 3 on macOS or Windows and does not require head-unit SSH.
 
 ```sh
