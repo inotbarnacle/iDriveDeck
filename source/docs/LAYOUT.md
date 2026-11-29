@@ -1,6 +1,6 @@
 # Layout rules
 
-Plugin XML is written in design units on the 1440 × 540 canvas (see the [layout preview](https://github.com/inotbarnacle/idrive6-layout-preview)). Components sit in the 1260 × 477 content area, which starts right of the chrome.
+Plugin XML is written in design units on the 1440 × 540 canvas (see the [layout preview](https://github.com/AndreasBoehm/idrive6-layout-preview)). Components sit in the 1260 × 477 content area, which starts right of the chrome.
 
 - **Grid:** every x, y, width and height is a multiple of 6.
 - **Gutter:** cards and tiles in the same group are exactly 12 apart, horizontally and vertically. A row's cards have equal width, so `n` cards span `n × width + (n − 1) × 12`.
