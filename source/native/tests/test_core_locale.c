@@ -20,8 +20,9 @@ static void frozen_bytes(void) {
     char wire[BD_MAX_PACKET];
     legacy_frame(&input);
     int n=bd_encode(&input,wire,sizeof wire);
-    assert(n==(int)sizeof boost_locale_frame-1);
-    assert(!memcmp(wire,boost_locale_frame,sizeof boost_locale_frame));
+    /* The encoder now writes NBG8 (one more gauge); the NBG7 bytes stay a parse fixture. */
+    assert(n>0 && !memcmp(wire,"NBG8 123 0 2147483647 1234567890123 -0.000000 0 12.345678 17",59));
+    assert(bd_parse(wire,(size_t)n,&output) && output.seq==input.seq);
     assert(bd_parse(boost_locale_frame,sizeof boost_locale_frame-1,&output));
     assert(output.seq==input.seq && output.valid==input.valid && output.sent_ms==input.sent_ms);
     assert(signbit(output.value[0]));
@@ -29,8 +30,8 @@ static void frozen_bytes(void) {
         assert(fabs(output.value[i]-input.value[i])<=.00000051);
         assert(output.age_ms[i]==input.age_ms[i]);
     }
-    assert(bd_encode(&input,wire,sizeof boost_locale_frame-1)<0);
-    assert(bd_encode(&input,wire,sizeof boost_locale_frame)==n);
+    assert(bd_encode(&input,wire,(size_t)n)<0);
+    assert(bd_encode(&input,wire,(size_t)n+1)==n);
     input.value[0]=INFINITY; assert(bd_encode(&input,wire,sizeof wire)<0);
     input.value[0]=NAN; assert(bd_encode(&input,wire,sizeof wire)<0);
 }

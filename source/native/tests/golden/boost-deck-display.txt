@@ -1,4 +1,4 @@
-== shown, no data yet (92 models changed)
+== shown, no data yet (93 models changed)
   110 text 'Gauge color: BMW Orange'
   120 text 'Pressure: psi'
   121 text 'Speed: mph'
@@ -91,6 +91,7 @@
   843 text '15 psi'
   844 text '20 psi'
   845 text '25 psi'
+  1880 text 'DCT temperature (experimental): Off'
 == first frame (18 models changed)
   300 text '10.5 psi'
   301 text '12.5'
