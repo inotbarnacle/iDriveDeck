@@ -22,11 +22,17 @@ class XDriveControlApp : public bmw::PluginApp {
     pid_t child_;
     int pipe_;
     unsigned generation_;
-    char result_[128];
+    char result_[4096];
     size_t used_;
+    bool overflow_;
 
+    void text(unsigned model,const char* value) {
+        bmw::DataTable<1> table;
+        table.at(0,0).m_impl=new bmw::Variant::ObjectContainer<bmw::BasicString<char> >(bmw::BasicString<char>(value));
+        updateModel(model,table);
+    }
     void status(const char* value) {
-        updateModel(50u,bmw::BasicString<char>(value));
+        text(50u,value);
 #ifdef ID6_COMPANION
         companion_.update(50u,value);
 #endif
@@ -34,7 +40,7 @@ class XDriveControlApp : public bmw::PluginApp {
     void reap() {
         if (child_<=0) return;
         pid_t ended=waitpid(child_,0,WNOHANG);
-        if (ended==child_ || (ended<0 && errno==ECHILD)) child_=-1;
+        if (ended==child_ || (ended<0 && errno==ECHILD && kill(child_,0)!=0 && errno==ESRCH)) child_=-1;
     }
     void stopWorker() {
         ++generation_;
@@ -55,7 +61,7 @@ class XDriveControlApp : public bmw::PluginApp {
         if (pipe_>=0 || child_>0) return true;
         ++generation_; // a prior result's dismissal cannot erase this request
         int channel[2];
-        if (pipe(channel)<0) { status("Could not start map request"); return true; }
+        if (pipe(channel)<0) { status("Could not start xDrive request"); return true; }
         const char argument[]={static_cast<char>('0'+Value),0};
         const char* mode=Function==1 ? "--status" : "--drive-mode";
         const DiagnosticGateway gateway("/var/opt/hmi/data/ID5/Plugins/" ID6_MENU_NAME "/gateway-ip.txt");
@@ -67,16 +73,13 @@ class XDriveControlApp : public bmw::PluginApp {
         close(channel[1]);
         if (child_<0) {
             close(channel[0]);
-            status("Could not start map request");
+            status("Could not start xDrive request");
             return true;
         }
         pipe_=channel[0];
         used_=0;
-        char message[32];
-        if (Function==1 && strcmp(mode,"--status")) snprintf(message,sizeof message,"Requesting map %u...",Value);
-        else if (Function==5) snprintf(message,sizeof message,"Reading current map...");
-        else snprintf(message,sizeof message,"Sending request...");
-        status(message);
+        overflow_=false;
+        status(Function==1 ? "Reading transfer case mode..." : "Sending drive mode request...");
         postPoll();
         return true;
     }
@@ -86,7 +89,7 @@ public:
             bmw::RHMIInterfaceVersion version,const bmw::Bundle& cfg,const bmw::Bundle& res)
         : PluginApp(d,name,maj,min,version,cfg,res),child_(-1),pipe_(-1),
           generation_(0),
-          used_(0)
+          used_(0),overflow_(false)
            {}
     virtual ~XDriveControlApp() { stopWorker(); }
     virtual bool onFinalize() {
@@ -110,6 +113,7 @@ public:
         addHandler(22u,action);
         action.m_exec=&Action::execImpl<XDriveControlApp,&XDriveControlApp::selectMap<1,2> >;
         addHandler(23u,action);
+        text(51u,"In Park, parking brake set. Engine off, or running on F-series DSC_25.");
         status("");
         if (child_>0) postPoll();
         return true;
@@ -124,15 +128,25 @@ public:
         if (generation!=generation_) return true;
         if (key==kMapClear) { status(""); return true; }
         if (pipe_>=0) {
-            ssize_t n=read(pipe_,result_+used_,sizeof result_-1-used_);
-            if (n>0) used_+=static_cast<size_t>(n);
+            char chunk[512];
+            ssize_t n=read(pipe_,chunk,sizeof chunk);
+            if (n>0) {
+                const size_t available=sizeof result_-1-used_;
+                const size_t copied=static_cast<size_t>(n)<available ? static_cast<size_t>(n) : available;
+                memcpy(result_+used_,chunk,copied);
+                used_+=copied;
+                if (copied<static_cast<size_t>(n)) overflow_=true;
+            }
             else if (n==0 || (errno!=EINTR && errno!=EAGAIN && errno!=EWOULDBLOCK)) {
+                const bool failed=n<0;
                 close(pipe_);
                 pipe_=-1;
                 while (used_ && (result_[used_-1]=='\n' || result_[used_-1]=='\r')) --used_;
                 result_[used_]=0;
-                status(used_ ? result_ : "No result received from the diagnostic worker.");
-                if (!strncmp(result_,"Confirmed: ",11) || !strncmp(result_,"Accepted by DME: Map ",21))
+                if (failed) status("Could not read the diagnostic response. Mode unconfirmed; read transfer case mode again.");
+                else if (overflow_) status("Diagnostic response exceeded the display limit. Mode unconfirmed; read transfer case mode again.");
+                else status(used_ ? result_ : "No result received from the diagnostic worker.");
+                if (!failed && !overflow_ && (!strncmp(result_,"Confirmed: ",11) || !strncmp(result_,"Accepted by DME: Map ",21)))
                     postStatusEvent(kMapClear,3500u);
             }
         }

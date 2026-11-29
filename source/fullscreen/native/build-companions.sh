@@ -19,6 +19,7 @@ build_companions() {
             -o "native/out/$name/lib$name.so"
         c -I"$standard/src/common" -I"$standard/src/ipc" -I"$standard/src/workers" -O2 \
             "$standard/src/workers/$worker_source.c" native/out/gauge_core.o "$standard/src/common/diag_link.c" \
+            "$standard/src/common/n57.c" \
             "$standard"/src/common/most/*.c -Lnative/out/link -lm -lsocket -o "native/out/$name/$worker"
         cp "native/generated/$name.manifest" "native/generated/$name.xml" "native/out/$name/"
     done < native/generated/companions.txt

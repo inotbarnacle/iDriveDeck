@@ -280,6 +280,7 @@ var apps = []plugin{
 	{"LaunchDeck", "shift-deck-qnx", "120"},
 	{"WarmDeck", "warmdeck-collector-qnx", "115"},
 	{"HybridDeck", "hybriddeck-collector-qnx", "117"},
+	{"PowerDeck", "boostdeck-collector-qnx", "121"},
 }
 
 var fullscreenApps = []plugin{
@@ -342,6 +343,9 @@ func (p plugin) fullscreen() bool {
 
 func checkAppLayouts(screen panel, selection []plugin) error {
 	for _, app := range selection {
+		if app.name == "PowerDeck" && screen.compact() {
+			return errors.New("PowerDeck currently requires a wide 8:3 display (1280 × 480, 1440 × 540, or 1920 × 720)")
+		}
 		if (app.name == "RoadJet" || app.name == "BEAMer") && screen != (panel{1280, 480}) {
 			return fmt.Errorf("%s currently requires a 1280 × 480 iDrive display", app.name)
 		}
@@ -350,7 +354,7 @@ func checkAppLayouts(screen panel, selection []plugin) error {
 }
 
 func (p plugin) usesImages() bool {
-	return !p.fullscreen()
+	return !p.fullscreen() && p.name != "XDriveControl"
 }
 
 func (p plugin) executables() []string {
@@ -436,7 +440,7 @@ func install(r remoteRunner, gateway string, screen panel, recoverLock bool, sel
 
 func installReplacing(r remoteRunner, gateway string, screen panel, recoverLock, replaceAll bool, selection ...plugin) (string, error) {
 	if len(selection) == 0 {
-		selection = apps
+		selection = installableMenus()
 	}
 	if _, err := usableIP(gateway); err != nil {
 		return "", err

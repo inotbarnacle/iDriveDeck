@@ -20,7 +20,8 @@
       <raAction id="8128" />
     </actions>
     <models>
-      <raDataModel id="50" modelType="Richtext" />
+      <raListModel id="50" modelType="Richtext" />
+      <raListModel id="51" modelType="Richtext" />
     </models>
     <hmiStates>
       <hmiState id="100" text="xDrive Control (experimental)">
@@ -49,12 +50,20 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <label id="203" model="50" />
+          <list id="203" model="50">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Confirm rear-wheel drive">
         <components>
-          <label id="204" text="In Park, parking brake set. Engine off, or running on F-series DSC_25." />
+          <list id="204" model="51">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
           <button id="205" action="22" text="Confirm rear-wheel drive" selectAction="8127">
             <properties>
               <property id="20" value="62" />
@@ -63,12 +72,20 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <label id="206" model="50" />
+          <list id="206" model="50">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
         </components>
       </hmiState>
       <hmiState id="102" parentId="100" text="Confirm all-wheel drive">
         <components>
-          <label id="207" text="In Park, parking brake set. Engine off, or running on F-series DSC_25." />
+          <list id="207" model="51">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
           <button id="208" action="23" text="Confirm all-wheel drive" selectAction="8128">
             <properties>
               <property id="20" value="62" />
@@ -77,7 +94,11 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <label id="209" model="50" />
+          <list id="209" model="50">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
         </components>
       </hmiState>
     </hmiStates>

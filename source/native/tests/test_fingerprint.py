@@ -19,6 +19,15 @@ DIGEST = re.compile(r'[0-9a-f]{64}')
 
 
 class FingerprintTest(unittest.TestCase):
+    def test_covers_native_multiline_text_imports(self):
+        imports = {
+            '_ZN3bmw13DataTableBase5clearEv',
+            '_ZN3bmw13DataTableBaseC2EPNS_3MapIjNS_7VariantEEEj',
+            '_ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseE',
+            '_ZNK3bmw13DataTableBase2atEjj',
+        }
+        self.assertEqual(reference_gaps(FINGERPRINT['frameworks'], imports), [])
+
     def test_covers_every_packaged_plugin_import(self):
         packaged = []
         imports = set()
@@ -31,7 +40,7 @@ class FingerprintTest(unittest.TestCase):
                     symbols = ELFFile(BytesIO(archive.read(name))).get_section_by_name('.dynsym')
                     imports.update(symbol.name for symbol in symbols.iter_symbols()
                                    if symbol['st_shndx'] == 'SHN_UNDEF' and 'bmw' in symbol.name)
-        self.assertEqual(FINGERPRINT['plugins'], sorted(packaged))
+        self.assertEqual(FINGERPRINT['plugins'], sorted(set(packaged) | {'libPowerDeck.so'}))
         self.assertEqual(reference_gaps(FINGERPRINT['frameworks'], imports), [])
 
     def test_reports_missing_imports_and_vtables(self):

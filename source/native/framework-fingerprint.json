@@ -10,6 +10,7 @@
   "libLaunchDeck.so",
   "libMgFlasher.so",
   "libMhdMaps.so",
+  "libPowerDeck.so",
   "libRoadJet.so",
   "libShiftDeck.so",
   "libWarmDeck.so",
@@ -64,9 +65,17 @@
      "bytes": 116,
      "prefix_sha256": "756e45de6aa02d39ae820b28900b95b2d6f7c587c35752d0728c315e096abc09"
     },
+    "_ZN3bmw9PluginApp11setPropertyEjjRKNS_6ParcelE": {
+     "bytes": 32,
+     "prefix_sha256": "126e88ad478d395b8346cd3e0487bcbe262375aee810a9c83b3ed61db854aa2d"
+    },
     "_ZN3bmw9PluginApp11updateModelEjRKNS_11BasicStringIcEE": {
      "bytes": 32,
      "prefix_sha256": "29ca53431958ffe38ab3043b3f43801a211304d9d37119643d68633b8a82ef5f"
+    },
+    "_ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseE": {
+     "bytes": 32,
+     "prefix_sha256": "25ac7ed2c13c37e0578702146d4c7901deea7cb44de2ac7b43a01368aa5d860f"
     },
     "_ZN3bmw9PluginApp11updateModelEjRKNS_6ParcelEh": {
      "bytes": 112,
@@ -111,6 +120,10 @@
     "_ZN3bmw9PluginApp16requestDataValueEj": {
      "bytes": 32,
      "prefix_sha256": "11a5eb80c0b0f9154849b20ac8d63c2550e7236370e62b78e346d63b70c5de69"
+    },
+    "_ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE": {
+     "bytes": 56,
+     "prefix_sha256": "60588ba77943a6885463ae25d54e058bf8d97c816fb9c47def54bd243a84cb4f"
     },
     "_ZN3bmw9PluginApp18handleEventWithMapEjjRKNS_3MapIjNS_7VariantEEE": {
      "bytes": 116,
@@ -421,9 +434,21 @@
      "bytes": 96,
      "prefix_sha256": "35bb725675263eff7aa22d58a8f296e6f49da0e9c6d4cf904edc0f20a3f20dd0"
     },
+    "_ZN3bmw13DataTableBase5clearEv": {
+     "bytes": 168,
+     "prefix_sha256": "3b108ecc50fa5b0ab09fca5cbcceb733286b81b8a77bfb0b3491842aa993a0e5"
+    },
+    "_ZN3bmw13DataTableBaseC2EPNS_3MapIjNS_7VariantEEEj": {
+     "bytes": 20,
+     "prefix_sha256": "4aa4bba0bb712496a51c57f92794d0b3f45f8a8a609ba5228e520f116e272ec0"
+    },
     "_ZN3bmw6Parcel11writeUInt32Ej": {
      "bytes": 100,
      "prefix_sha256": "95408693625bfed401b722fccc098d46a95a1adcf55e9b5a8ada539bfb584ebf"
+    },
+    "_ZN3bmw6ParcelC1Eb": {
+     "bytes": 100,
+     "prefix_sha256": "3e32ede4c1c5359c9f2b9732d116f44cb9ab49871dd921a82a4654b8b253daa5"
     },
     "_ZN3bmw6ParcelC1Ev": {
      "bytes": 64,
@@ -432,6 +457,10 @@
     "_ZN3bmw7ImageIDC1Ej": {
      "bytes": 28,
      "prefix_sha256": "76c735984b30031361556ac15b8a700e8d31a688bebe99284dd14671bfda7761"
+    },
+    "_ZNK3bmw13DataTableBase2atEjj": {
+     "bytes": 120,
+     "prefix_sha256": "1ea607904cd15cea0027991310837ddf17ea37604f2fe0d90def38613247e939"
     },
     "_ZNK3bmw6Parcel10readUInt32ERj": {
      "bytes": 96,

@@ -6,6 +6,10 @@
 #include "diagnostic_worker.h"
 #include "diagnostic_gateway.h"
 #include "boost_preferences.h"
+#include "boost_rail_scale.h"
+#include "boostdeck_assignments.h"
+#include "hmi_state_activity.h"
+#include "n57.h"
 #include "dct_settings.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -36,6 +40,8 @@ const unsigned kActivePollIntervalMs = 25u;
 const unsigned kIdlePollIntervalMs = 250u;
 const char kCollector[] = "/var/opt/hmi/data/ID5/Plugins/BoostDeck/boostdeck-collector-qnx";
 const char kPreferences[] = "/var/opt/hmi/data/ID5/BoostDeck.prefs";
+const char kRailScalePreferences[] = "/var/opt/hmi/data/ID5/BoostDeck.rail-scale";
+const unsigned kRailScaleRow = BOOST_SETTING_COUNT;
 const unsigned kBarCount = 9;
 const unsigned kVerticalSlot = 8;
 const char* const kGaugeCaptions[][2] = {
@@ -56,7 +62,7 @@ const char* const kSettingLabels[] = {
 
 void settingValue(const BoostPreferences& prefs, unsigned row, unsigned choice, char* text, size_t size) {
     static const char* const values[][3]={
-        {"psi","bar","kPa"}, {"mph","km/h",0}, {"\260F","\260C",0},
+        {"psi","bar","SI (kPa / MPa)"}, {"mph","km/h",0}, {"\260F","\260C",0},
         {"Bars","Circular dials",0}, {"Screen + soft chime","Screen only",0},
     };
     if (row<BOOST_COOLANT_ALERT) snprintf(text,size,"%s",values[row][choice]);
@@ -81,7 +87,9 @@ class BoostDeck : public bmw::PluginApp {
     pid_t collector_;
     bool stopping_;
     bool gauges_visible_;
+    unsigned shown_,focused_,n57_index_;
     BoostPreferences preferences_;
+    BoostRailScale rail_scale_;
     BoostAlerts alerts_;
     pid_t tone_;
     uint64_t last_tone_;
@@ -89,7 +97,13 @@ class BoostDeck : public bmw::PluginApp {
     uint64_t retry_at_;
     unsigned char signals_[2][kBarCount];
     bool diesel_;
+    bool hide_emissions_;
     unsigned editing_;
+    void settingsStatus(const char* message) {
+        updateModel(118u,bmw::BasicString<char>(message));
+        bmw::Parcel visible(message[0]!=0);
+        setProperty(118u,3u,visible);
+    }
     void loadAssignments();
     void updateAssignments();
     bool saveAssignments();
@@ -101,6 +115,8 @@ class BoostDeck : public bmw::PluginApp {
     void reapTone();
     void restartCollector();
     char labels_[kBarCount][128];
+    char vertical_unit_[32];
+    bool unit_dirty_;
     unsigned images_[kBarCount], dials_[kBarCount];
     void postPoll();
 public:
@@ -108,20 +124,20 @@ public:
               bmw::RHMIInterfaceVersion rhmi, const bmw::Bundle& cfg, const bmw::Bundle& res)
         : bmw::PluginApp(d,name,maj,mn,rhmi,cfg,res), fd_(-1), poll_generation_(0),
           received_(0), collector_(-1), stopping_(false), gauges_visible_(false),
-          tone_(-1), last_tone_(0), alert_mask_(0),
-          retry_at_(0), diesel_(false), editing_(kBarCount) {
+          shown_(0),focused_(0),n57_index_(0),tone_(-1), last_tone_(0), alert_mask_(0),
+          retry_at_(0), diesel_(false),hide_emissions_(false), editing_(kBarCount) {
         resetDisplay();
     }
     virtual ~BoostDeck() { shutdown(); }
     virtual bool onInit();
     virtual bool onFinalize() { shutdown(); return true; }
     virtual bool invokeDataUpdate(unsigned key, const bmw::Parcel& data);
-    bool gaugeVisibility(const bmw::Parcel&);
+    template <unsigned Key> bool gaugeActivity(const bmw::Map<unsigned,bmw::Variant>&);
     bool changeDctTemperature(const bmw::Parcel&) {
         const bool saved=toggleDctTemperature();
         if (saved) restartCollector();
         updateSettings();
-        updateModel(118u,bmw::BasicString<char>(saved ? "" : "Could not save DCT setting"));
+        settingsStatus(saved ? "" : "Could not save DCT setting");
         return true;
     }
     template <unsigned Color> bool changeColor(const bmw::Parcel&) {
@@ -129,8 +145,8 @@ public:
         changed.color=Color;
         if (changed.save(kPreferences)) {
             preferences_=changed;
-            updateModel(118u,bmw::BasicString<char>(""));
-        } else updateModel(118u,bmw::BasicString<char>("Could not save settings"));
+            settingsStatus("");
+        } else settingsStatus("Could not save settings");
         updateSettings();
         refresh();
         return true;
@@ -140,7 +156,7 @@ public:
         BoostPreferences changed=preferences_;
         changed.choice[Row]=Choice;
         if (!changed.save(kPreferences)) {
-            updateModel(118u,bmw::BasicString<char>("Could not save settings"));
+            settingsStatus("Could not save settings");
             return true;
         }
         preferences_=changed;
@@ -148,14 +164,27 @@ public:
             alerts_.reset(Row-BOOST_COOLANT_ALERT);
             restartCollector();
         }
-        updateModel(118u,bmw::BasicString<char>(""));
+        settingsStatus("");
         updateSettings();
-        refresh();
+        updateAssignments();
         return true;
     }
-    template <unsigned Slot> bool editGauge(const bmw::Parcel& event) {
+    template <unsigned Choice> bool changeRailScale(const bmw::Parcel&) {
+        BoostRailScale changed=rail_scale_;
+        changed.choice=Choice;
+        if (!changed.save(kRailScalePreferences)) {
+            settingsStatus("Could not save diesel rail scale");
+            return true;
+        }
+        rail_scale_=changed;
+        settingsStatus("");
+        updateSettings();
+        updateAssignments();
+        return true;
+    }
+    template <unsigned Slot> bool editGauge(const bmw::Map<unsigned,bmw::Variant>& event) {
         bool show;
-        if (event.readBool(show)) {
+        if (hmiStateBool(event,23u,show)) {
             if (show) {
                 editing_=Slot;
                 for (unsigned signal=0;signal<BD_COUNT;++signal)
@@ -166,7 +195,7 @@ public:
         return true;
     }
     template <unsigned Signal> bool changeGauge(const bmw::Parcel&) {
-        if (editing_<kBarCount && signals_[diesel_][editing_]!=Signal) {
+        if (editing_<kBarCount && !boostDeckSignalHidden(Signal,diesel_,hide_emissions_,n57_index_!=0) && signals_[diesel_][editing_]!=Signal) {
             unsigned char& selected=signals_[diesel_][editing_];
             const unsigned char before=selected;
             selected=Signal;
@@ -189,10 +218,17 @@ public:
         }
         return true;
     }
+    template <bool Hidden> bool hideEmissions(const bmw::Parcel&) {
+        const bool before=hide_emissions_;
+        hide_emissions_=Hidden;
+        if (saveAssignments()) { settingsStatus("");assignmentsChanged(); }
+        else { hide_emissions_=before;settingsStatus("Could not save emissions setting"); }
+        return true;
+    }
     void reapCollector() {
         if (collector_ <= 0) return;
         pid_t ended = waitpid(collector_, 0, WNOHANG);
-        if (ended == collector_ || (ended < 0 && errno == ECHILD)) {
+        if (ended == collector_ || (ended < 0 && errno == ECHILD && kill(collector_,0)!=0 && errno==ESRCH)) {
             collector_ = -1;
             stopping_ = false;
         }
@@ -206,12 +242,15 @@ public:
     }
     void shutdown() {
         gauges_visible_=false;
+        shown_=focused_=0;
         stopCollector();
         stopTone();
         if (fd_>=0) { close(fd_); fd_=-1; }
     }
     void resetDisplay() {
         memset(&frame_,0,sizeof frame_); memset(labels_,0,sizeof labels_);
+        vertical_unit_[0]=0;
+        unit_dirty_=true;
         memset(images_,0,sizeof images_);
         memset(dials_,0,sizeof dials_);
         received_=0;
@@ -234,9 +273,12 @@ bool BoostDeck::onInit() {
     }
     bmw::Delegate<bool,const bmw::Parcel&> action;
     action.m_obj=this;
-    // BMW sends event 11 with a bool when this HMI state becomes visible or hidden.
-    action.m_exec=&bmw::Delegate<bool,const bmw::Parcel&>::execImpl<BoostDeck,&BoostDeck::gaugeVisibility>;
-    addHandler(100u,11u,action);
+    typedef bmw::Delegate<bool,const bmw::Map<unsigned,bmw::Variant>&> StateAction;
+    StateAction state;state.m_obj=this;
+    state.m_exec=&StateAction::execImpl<BoostDeck,&BoostDeck::gaugeActivity<23> >;
+    addHandlerWithMap(100u,11u,state);
+    state.m_exec=&StateAction::execImpl<BoostDeck,&BoostDeck::gaugeActivity<4> >;
+    addHandlerWithMap(100u,1u,state);
     typedef bmw::Delegate<bool,const bmw::Parcel&> Action;
     action.m_exec=&Action::execImpl<BoostDeck,&BoostDeck::changeDctTemperature>;
     addHandler(5750u,action);
@@ -279,19 +321,37 @@ bool BoostDeck::onInit() {
             addHandler(2400u+20u*row+choice,action);
         }
     }
+    static const Handler railScaleHandlers[]={
+        &Action::execImpl<BoostDeck,&BoostDeck::changeRailScale<0> >,
+        &Action::execImpl<BoostDeck,&BoostDeck::changeRailScale<1> >,
+        &Action::execImpl<BoostDeck,&BoostDeck::changeRailScale<2> >,
+        &Action::execImpl<BoostDeck,&BoostDeck::changeRailScale<3> >
+    };
+    typedef char rail_scale_count[(sizeof railScaleHandlers/sizeof railScaleHandlers[0]==BoostRailScale::COUNT &&
+                                   kRailScaleRow==8) ? 1 : -1];
+    (void)sizeof(rail_scale_count);
+    for (unsigned i=0;i<BoostRailScale::COUNT;++i) {
+        action.m_exec=railScaleHandlers[i];
+        addHandler(2400u+20u*kRailScaleRow+i,action);
+    }
     action.m_exec=&Action::execImpl<BoostDeck,&BoostDeck::changeProfile<false> >;
     addHandler(502u,action);
     action.m_exec=&Action::execImpl<BoostDeck,&BoostDeck::changeProfile<true> >;
     addHandler(503u,action);
-    static const Handler editors[] = {
-#define EDIT(slot) &Action::execImpl<BoostDeck,&BoostDeck::editGauge<slot> >
+    action.m_exec=&Action::execImpl<BoostDeck,&BoostDeck::hideEmissions<true> >;
+    addHandler(504u,action);
+    action.m_exec=&Action::execImpl<BoostDeck,&BoostDeck::hideEmissions<false> >;
+    addHandler(505u,action);
+    typedef bool (*Editor)(void*,const bmw::Map<unsigned,bmw::Variant>&);
+    static const Editor editors[] = {
+#define EDIT(slot) &StateAction::execImpl<BoostDeck,&BoostDeck::editGauge<slot> >
         EDIT(0), EDIT(1), EDIT(2), EDIT(3), EDIT(4), EDIT(5),
         EDIT(6), EDIT(7), EDIT(8)
 #undef EDIT
     };
     for (unsigned i=0;i<kBarCount;++i) {
-        action.m_exec=editors[i];
-        addHandler(510u+i,11u,action);
+        state.m_exec=editors[i];
+        addHandlerWithMap(510u+i,11u,state);
     }
     static const Handler changes[] = {
 #define SIGNAL(id, name, lo, hi, unit, wide, narrow) &Action::execImpl<BoostDeck,&BoostDeck::changeGauge<BD_##id> >,
@@ -303,6 +363,8 @@ bool BoostDeck::onInit() {
         addHandler(600u+i,action);
     }
     preferences_.load(kPreferences, sizeof kColorNames / sizeof kColorNames[0]);
+    rail_scale_.load(kRailScalePreferences);
+    settingsStatus("");
     updateSettings();
     updateAssignments();
     if (fd_>=0) {
@@ -312,9 +374,9 @@ bool BoostDeck::onInit() {
     return true;
 }
 
-bool BoostDeck::gaugeVisibility(const bmw::Parcel& event) {
-    bool visible;
-    if (!event.readBool(visible) || gauges_visible_==visible) return true;
+template <unsigned Key> bool BoostDeck::gaugeActivity(const bmw::Map<unsigned,bmw::Variant>& event) {
+    const bool visible=hmiStateActivity(shown_,focused_,1u,Key,event);
+    if (gauges_visible_==visible) return true;
     gauges_visible_=visible;
     if (visible) updateModel(1880u,bmw::BasicString<char>(dctTemperatureLabel()));
     if (visible) {
@@ -334,18 +396,23 @@ void BoostDeck::startVisibleCollector() {
     if (!gauges_visible_ || collector_>0 || fd_<0 ||
         bd_mono_ms()<retry_at_) return;
     const DiagnosticGateway gateway("/var/opt/hmi/data/ID5/Plugins/" "BoostDeck" "/gateway-ip.txt");
-    unsigned mask=0;
-    for (unsigned i=0;i<kBarCount;++i) mask |= 1u << signals_[diesel_][i];
+    bd_mask mask=boostDeckSelectionMask(signals_[diesel_],diesel_,hide_emissions_,n57_index_!=0);
     for (unsigned i=0;i<3;++i)
-        if (preferences_.choice[BOOST_COOLANT_ALERT+i]) mask |= 1u<<kAlertSignals[i];
-    if (preferences_.choice[BOOST_OIL_PRESSURE_ALERT]) mask |= 1u<<BD_RPM;
-    char selected[16];
-    snprintf(selected,sizeof selected,"%u",mask);
+        if (preferences_.choice[BOOST_COOLANT_ALERT+i] &&
+            !boostDeckSignalHidden(kAlertSignals[i],diesel_,hide_emissions_,n57_index_!=0)) mask |= BD_BIT(kAlertSignals[i]);
+    if (preferences_.choice[BOOST_OIL_PRESSURE_ALERT] && (!diesel_ || !n57_index_)) mask |= BD_BIT(BD_RPM);
+    if (!mask) return;
+    char selected[24],pin[9];
+    snprintf(selected,sizeof selected,"%llu",static_cast<unsigned long long>(mask));
     const char *args[]={kCollector,"--host",gateway.host(),"--session","--signals",selected,
-                       0,0,0};
+                       0,0,0,0,0,0};
     unsigned next=6;
-    if (mask & (1u<<BD_ETHANOL)) args[next++]="--ethanol";
-    if (diesel_) args[next]="--diesel";
+    if (mask & BD_BIT(BD_ETHANOL)) args[next++]="--ethanol";
+    if (diesel_) args[next++]="--diesel";
+    if (diesel_ && n57_index_) {
+        snprintf(pin,sizeof pin,"%06X",n57_index_);
+        args[next++]="--n57-sgbd";args[next++]=pin;
+    }
     collector_=launch(args,-1);
     retry_at_=bd_mono_ms()+2000;
 }
@@ -368,12 +435,26 @@ void BoostDeck::updateSettings() {
             updateModel(5000u+row*20u+choice,preferences_.choice[row]==choice);
         }
     }
+    const unsigned units=preferences_.units(BD_RAIL);
+    for (unsigned i=0;i<BoostRailScale::COUNT;++i) {
+        BoostRailScale option;
+        option.choice=i;
+        char value[32];
+        snprintf(value,sizeof value,"0 - %.0f %s",BoostRailScale::display(option.maximum(),units),
+                 BoostRailScale::unit(units));
+        updateModel(700u+20u*kRailScaleRow+i,bmw::BasicString<char>(value));
+        updateModel(5000u+20u*kRailScaleRow+i,rail_scale_.choice==i);
+        if (rail_scale_.choice==i) {
+            snprintf(label,sizeof label,"Diesel rail scale: %s",value);
+            updateModel(120u+kRailScaleRow,bmw::BasicString<char>(label));
+        }
+    }
 }
 
 void BoostDeck::reapTone() {
     if (tone_>0) {
         pid_t ended=waitpid(tone_,0,WNOHANG);
-        if (ended==tone_ || (ended<0 && errno==ECHILD)) tone_=-1;
+        if (ended==tone_ || (ended<0 && errno==ECHILD && kill(tone_,0)!=0 && errno==ESRCH)) tone_=-1;
     }
 }
 
@@ -390,7 +471,8 @@ void BoostDeck::updateAlerts(uint64_t now, uint64_t elapsed) {
         const unsigned signal=kAlertSignals[i];
         if (i==2 && received_ && bd_is_fresh(&frame_,BD_RPM,elapsed) && frame_.value[BD_RPM]<600)
             alerts_.reset(i);
-        const bool valid=received_ && bd_is_fresh(&frame_,signal,elapsed) &&
+        const bool valid=!boostDeckSignalHidden(signal,diesel_,hide_emissions_,n57_index_!=0) &&
+            received_ && bd_is_fresh(&frame_,signal,elapsed) &&
             (i!=2 || (bd_is_fresh(&frame_,BD_RPM,elapsed) && frame_.value[BD_RPM]>=600));
         bool entered=false;
         const uint64_t sample=valid && received_>frame_.age_ms[signal] ?
@@ -461,52 +543,44 @@ void BoostDeck::poll() {
 }
 
 void BoostDeck::loadAssignments() {
-    static const unsigned char dieselDefaults[kBarCount]={
-        BD_BOOST, BD_LOAD, BD_RPM, BD_IAT, BD_TRANS, BD_RAIL,
-        BD_MAF, BD_COOLANT, BD_MAP
-    };
-    diesel_=false;
-    for (unsigned i=0;i<kBarCount;++i) signals_[0][i]=static_cast<unsigned char>(i);
-    memcpy(signals_[1],dieselDefaults,sizeof dieselDefaults);
-    FILE* file=fopen(kAssignments,"rb");
-    if (!file) return;
-    const unsigned previousSlots=11;
-    unsigned char data[3+2*previousSlots];
-    const size_t length=fread(data,1,sizeof data,file);
-    const bool complete=fgetc(file)==EOF && !ferror(file);
-    fclose(file);
-    if (!complete || length<3 || data[0]!='B' || data[2]>1) return;
-    unsigned stride=0;
-    if (data[1]==2 && length==3+sizeof signals_) stride=kBarCount;
-    if (data[1]==1 && length==3+2*previousSlots) stride=previousSlots;
-    if (!stride) return;
-    for (unsigned profile=0;profile<2;++profile)
-        for (unsigned i=0;i<kBarCount;++i)
-            if (data[3+profile*stride+i]>=BD_COUNT) return;
-    diesel_=data[2]!=0;
-    for (unsigned profile=0;profile<2;++profile)
-        memcpy(signals_[profile],data+3+profile*stride,kBarCount);
+    n57_index_=n57_index_file(ID6_N57_SETTINGS);
+    loadBoostDeckAssignments(kAssignments,signals_,diesel_,hide_emissions_,n57_index_!=0);
 }
 
 void BoostDeck::updateAssignments() {
     for (unsigned i=0;i<kBarCount;++i) {
-        char name[64];
+        char name[128];
         snprintf(name,sizeof name,"Gauge %u: %s",i+1,bd_name(signals_[diesel_][i]));
         updateModel(340u+i,bmw::BasicString<char>(name));
         const unsigned signal=signals_[diesel_][i];
         const char* caption=kGaugeCaptions[signal][i==kVerticalSlot];
+        char railCaption[64];
+        if (diesel_ && signal==BD_RAIL) {
+            const unsigned units=preferences_.units(signal);
+            const double maximum=BoostRailScale::display(rail_scale_.maximum(),units);
+            snprintf(railCaption,sizeof railCaption,i==kVerticalSlot ? "Rail\n0-%.0f" : "Rail 0-%.0f",maximum);
+            caption=railCaption;
+        }
         updateModel(370u+i,bmw::BasicString<char>(caption));
+        const unsigned parts[]={260u+i,310u+i,280u+i,290u+i};
+        bmw::Parcel visible(!boostDeckSignalHidden(signal,diesel_,hide_emissions_,n57_index_!=0));
+        for (unsigned part=0;part<4;++part) setProperty(parts[part],3u,visible);
+        if (i==kVerticalSlot) setProperty(319u,3u,visible);
+        for (unsigned candidate=0;candidate<BD_COUNT;++candidate) {
+            bmw::Parcel choice(!boostDeckSignalHidden(candidate,diesel_,hide_emissions_,n57_index_!=0));
+            setProperty(3500u+i*64u+candidate,3u,choice);
+        }
     }
-    updateModel(360u,bmw::BasicString<char>(diesel_ ? "Engine profile: Diesel" : "Engine profile: Gasoline"));
+    updateModel(360u,bmw::BasicString<char>(diesel_ ? (n57_index_ ? "Engine profile: N57" : "Engine profile: Diesel") : "Engine profile: Gasoline"));
     updateModel(5210u,!diesel_);
     updateModel(5211u,diesel_);
+    updateModel(5212u,hide_emissions_);
+    updateModel(5213u,!hide_emissions_);
     refresh();
 }
 
 bool BoostDeck::saveAssignments() {
-    unsigned char data[3+sizeof signals_]={'B',2,static_cast<unsigned char>(diesel_)};
-    memcpy(data+3,signals_,sizeof signals_);
-    return savePersistentBytes(kAssignments,data,sizeof data);
+    return saveBoostDeckAssignments(kAssignments,signals_,diesel_,hide_emissions_);
 }
 
 void BoostDeck::restartCollector() {
@@ -527,6 +601,7 @@ void BoostDeck::refresh() {
     const uint64_t elapsed=received_ ? now-received_ : static_cast<uint64_t>(BD_STALE_MS);
     updateAlerts(now,elapsed);
     const bool circular=preferences_.choice[BOOST_STYLE]!=0;
+    char vertical_unit[32]="";
     for (unsigned i=0;i<kBarCount;++i) {
         const unsigned signal=signals_[diesel_][i];
         char label[128];
@@ -534,19 +609,25 @@ void BoostDeck::refresh() {
         const unsigned steps=vertical ? kVerticalSteps : kDialSteps;
         unsigned image=circular ? kTransparent : vertical ? kVerticalFirst : kBarFirst;
         unsigned dial=circular ? kDialFirst : kTransparent;
-        if (received_ && bd_is_fresh(&frame_,signal,elapsed)) {
+        if (!boostDeckSignalHidden(signal,diesel_,hide_emissions_,n57_index_!=0) && received_ && bd_is_fresh(&frame_,signal,elapsed)) {
             const double value=frame_.value[signal];
             const unsigned units=preferences_.units(signal);
-            const char *unit=bd_unit_selected(signal,units);
-            double reading=bd_display_selected(signal,value,units);
+            const bool rail_si=diesel_ && signal==BD_RAIL && units==2;
+            const char *unit=rail_si ? BoostRailScale::unit(units) : bd_unit_selected(signal,units);
+            double reading=rail_si ? BoostRailScale::display(value,units) : bd_display_selected(signal,value,units);
             if (signal==BD_BOOST && fabs(reading)<0.05) reading=0;
-            const int decimals=signal==BD_BATTERY || signal==BD_LAMBDA_TARGET ? 2 :
+            const int decimals=rail_si ? 1 : signal==BD_BATTERY || signal==BD_LAMBDA_TARGET ? 2 :
                 signal==BD_RPM || signal==BD_RAIL || signal==BD_ETHANOL ? 0 : 1;
-            snprintf(label,sizeof label,"%.*f%s%s",decimals,reading,
-                     *unit && *unit!='%' ? " " : "",unit);
+            if (vertical) {
+                snprintf(label,sizeof label,"%.*f",decimals,reading);
+                snprintf(vertical_unit,sizeof vertical_unit,"%s",unit);
+            } else {
+                snprintf(label,sizeof label,"%.*f%s%s",decimals,reading,
+                         *unit && *unit!='%' ? " " : "",unit);
+            }
             const unsigned color=preferences_.color;
             const unsigned palette=color==kMulticolor ? kMulticolor+(i%8) : color;
-            const int fill=bd_bar(signal,value);
+            const int fill=rail_scale_.bar(signal,value,diesel_);
             if (circular) {
                 const unsigned step=(fill*kCircularSteps+500)/1000;
                 dial+=1+palette*(kCircularSteps+1)+step;
@@ -569,6 +650,11 @@ void BoostDeck::refresh() {
             updateModel(300u+i,bmw::BasicString<char>(label));
             strcpy(labels_[i],label);
         }
+    }
+    if (unit_dirty_ || strcmp(vertical_unit,vertical_unit_)) {
+        updateModel(380u,bmw::BasicString<char>(vertical_unit));
+        strcpy(vertical_unit_,vertical_unit);
+        unit_dirty_=false;
     }
 }
 

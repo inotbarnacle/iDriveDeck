@@ -1,21 +1,30 @@
 #include "plugin_factory.h"
+#include "hmi_state_activity.h"
 #include "diagnostic_worker.h"
 #include "diagnostic_gateway.h"
 #include "drive_frame.h"
 #include "gauge_core.h"
 #include "gauge_preferences.h"
 #include "shift_assets.h"
+#include "shift_scale.h"
+#include "shift_window.h"
+#include "n57.h"
 #include <arpa/inet.h>
 #include <stdio.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
+#include <errno.h>
 
 namespace {
 const unsigned kShiftPoll=0x53484654u;
 const char kShiftWorker[]="/var/opt/hmi/data/ID5/Plugins/ShiftDeck/shift-deck-qnx";
 const char kPreferences[]="/var/opt/hmi/data/ID5/ShiftDeck.v2.prefs";
 const char kLegacyPreferences[]="/var/opt/hmi/data/ID5/ShiftDeck.prefs";
+const char kN57Preferences[]="/var/opt/hmi/data/ID5/ShiftDeck.n57.prefs";
+const char kN57WindowPreferences[]="/var/opt/hmi/data/ID5/ShiftDeck.n57.window.prefs";
+#ifdef NATIVE_SHIFT_SMOOTH
 const unsigned kEaseMs=50;
+#endif
 }
 
 class ShiftDeck : public bmw::PluginApp {
@@ -23,13 +32,33 @@ class ShiftDeck : public bmw::PluginApp {
     pid_t child_;
     unsigned generation_;
     bool visible_;
+    unsigned shown_,focused_;
     unsigned target_;
     uint64_t retry_at_;
-    drive_frame frame_;
+    drive_sample frame_;
     unsigned bar_, lights_;
     int rpm_,kph_;
-    bool shift_;
+    unsigned signal_;
     bool metric_;
+    bool n57_;
+    ShiftWindow window_;
+    const char *preferences() const { return n57_ ? kN57Preferences : kPreferences; }
+    void loadPreferences() {
+        target_=n57_ ? kDefaultN57Target : kDefaultTarget;
+        metric_=false;
+        if (n57_) {
+            loadGaugePreferences(kN57Preferences,8u,target_,metric_);
+        } else if (!loadGaugePreferences(kPreferences,sizeof kShiftTargets/sizeof kShiftTargets[0],target_,metric_)) {
+            unsigned legacy;
+            static const unsigned converted[]={0,0,3,5,7};
+            if (loadGaugePreferences(kLegacyPreferences,8u,legacy,metric_) && legacy<5u)
+                target_=converted[legacy];
+        }
+        if (!shift_target_allowed(target_,n57_)) target_=n57_ ? kDefaultN57Target : kDefaultTarget;
+        window_=ShiftWindow();
+        if (n57_) window_.load(kN57WindowPreferences);
+    }
+#ifdef NATIVE_SHIFT_SMOOTH
     double rpm_from_;
     uint64_t rpm_started_;
     double animatedRpm(uint64_t now) const {
@@ -37,12 +66,13 @@ class ShiftDeck : public bmw::PluginApp {
         const double remaining=1.-static_cast<double>(now-rpm_started_)/kEaseMs;
         return frame_.rpm+(rpm_from_-frame_.rpm)*remaining*remaining;
     }
+#endif
 
     void label(unsigned id,const char* value) { updateModel(id,bmw::BasicString<char>(value)); }
     void reap() {
         if (child_<=0) return;
         pid_t ended=waitpid(child_,0,WNOHANG);
-        if (ended==child_ || (ended<0 && errno==ECHILD)) child_=-1;
+        if (ended==child_ || (ended<0 && errno==ECHILD && kill(child_,0)!=0 && errno==ESRCH)) child_=-1;
     }
     void stopChild() {
         reap();
@@ -50,6 +80,7 @@ class ShiftDeck : public bmw::PluginApp {
     }
     void shutdown() {
         visible_=false;
+        shown_=focused_=0;
         ++generation_;
         stopChild();
         if (socket_>=0) { close(socket_); socket_=-1; }
@@ -72,89 +103,159 @@ class ShiftDeck : public bmw::PluginApp {
         bool live=visible_ && frame_.sampled_ms && frame_.sampled_ms<=now &&
                   now-frame_.sampled_ms<DRIVE_STALE_MS;
         int rpm=live ? frame_.rpm : -1;
-        int kph=live ? frame_.kph : -1;
-        int target=static_cast<int>(kShiftTargets[target_]);
-        bool shift=rpm>=target;
-        const int eased_rpm=rpm>=0 ? static_cast<int>(animatedRpm(now)+.5) : -1;
-        unsigned bars=eased_rpm>0 ? (eased_rpm*kSweepSteps+4000)/8000 : 0;
-        if (bars>kSweepSteps) bars=kSweepSteps;
-        unsigned image=(shift ? kSweepAlert : kSweepBase)+bars;
+        int speed=live ? drive_display_speed(frame_.mkph,
+#ifdef NATIVE_SHIFT_SMOOTH
+            metric_
+#else
+            0
+#endif
+        ) : -1;
+        int target=static_cast<int>(n57_ ? window_.lower : kShiftTargets[target_]);
+        unsigned signal=n57_ ? window_.signal(rpm,live) :
+            static_cast<unsigned>(rpm>=target ? ShiftWindow::Strong : ShiftWindow::Normal);
+        bool warning=signal==ShiftWindow::Warning;
+        bool strong=signal==ShiftWindow::Strong;
+        int displayed_rpm=rpm;
+#ifdef NATIVE_SHIFT_SMOOTH
+        if (rpm>=0) displayed_rpm=static_cast<int>(animatedRpm(now)+.5);
+        unsigned bars=shift_scale_step(displayed_rpm,n57_,kSweepSteps);
+        unsigned image=(warning ? kN57SweepWarning : strong ? kSweepAlert :
+                                 n57_ ? kN57SweepNormal : kSweepBase)+bars;
+#else
+        unsigned bars=shift_scale_step(rpm,n57_,32u);
+        unsigned image=(n57_ ? (warning ? kN57BarWarning : strong ? kN57BarWarn : kN57BarBase) :
+                               (strong ? kSweepAlert : kSweepBase))+(n57_ ? bars : bars*4u);
+#endif
         if (image!=bar_) {
             updateModel(54u,bmw::ImageID(image));
             bar_=image;
         }
         int approach=rpm-(target-2000);
-        unsigned lights=shift ? 13u : approach>0 ? static_cast<unsigned>(approach)*12/2000 : 0u;
+        unsigned lights=n57_ ? (warning ? kN57LightsWarning : kLightBase+(strong ? 13u : 0u)) :
+            kLightBase+(strong ? 13u : approach>0 ? static_cast<unsigned>(approach)*12/2000 : 0u);
         if (lights!=lights_) {
-            updateModel(55u,bmw::ImageID(kLightBase+lights));
+            updateModel(55u,bmw::ImageID(lights));
             lights_=lights;
         }
         char text[48];
-        const int displayed_rpm=eased_rpm<0 ? -1 : (eased_rpm+5)/10*10;
-        if (displayed_rpm!=rpm_ || shift!=shift_) {
+        if (!n57_ && displayed_rpm>=0) displayed_rpm=(displayed_rpm+5)/10*10;
+        if (displayed_rpm!=rpm_ || signal!=signal_) {
             if (displayed_rpm<0) strcpy(text,"--");
-            else snprintf(text,sizeof text,"%d",displayed_rpm>9990 ? 9990 : displayed_rpm);
-            digits(60u,4u,text,shift ? kDigitWarn : kDigitBase,true);
+            else snprintf(text,sizeof text,"%d",displayed_rpm>9999 ? 9999 : displayed_rpm);
+            digits(60u,4u,text,warning ? kN57DigitWarning : strong ? kDigitWarn : kDigitBase,true);
             rpm_=displayed_rpm;
         }
-        if (kph!=kph_) {
-            if (kph<0) strcpy(text,"--");
-            else {
-            int speed=(kph*621371+500000)/1000000;
-            if (metric_) speed=kph;
-            snprintf(text,sizeof text,"%d",speed);
-        }
+        if (speed!=kph_) {
+            if (speed<0) strcpy(text,"--");
+            else snprintf(text,sizeof text,"%d",speed);
             digits(70u,3u,text,kDigitBase,false);
-            kph_=kph;
+            kph_=speed;
         }
-        if (shift!=shift_) {
-            updateModel(57u,bmw::ImageID(shift ? kShiftOn : kShiftOff));
-            shift_=shift;
+        if (signal!=signal_) {
+            updateModel(57u,bmw::ImageID(warning ? kN57ShiftWarning : strong ? kShiftOn : kShiftOff));
+            signal_=signal;
         }
     }
-    bool visibility(const bmw::Parcel& event) {
-        bool show;
-        if (!event.readBool(show) || show==visible_) return true;
+    template <unsigned Key> bool stateActivity(const bmw::Map<unsigned,bmw::Variant>& event) {
+        const bool show=hmiStateActivity(shown_,focused_,1u,Key,event);
+        if (show==visible_) return true;
         visible_=show;
         frame_.sampled_ms=0;
+#ifdef NATIVE_SHIFT_SMOOTH
         rpm_started_=0;
+#endif
         if (show) retry_at_=0;
         else stopChild();
         draw(bd_mono_ms());
         return true;
     }
     template <unsigned Index> bool setTarget(const bmw::Parcel&) {
+        if (n57_ || !shift_target_allowed(Index,false)) return true;
         target_=Index;
-        saveGaugePreferences(kPreferences, target_, metric_);
+        saveGaugePreferences(preferences(), target_, metric_);
         showTarget();
         draw(bd_mono_ms());
         return true;
     }
+    void showWindow(const char* feedback=0) {
+        char text[128];
+        snprintf(text,sizeof text,"%u - %u",window_.lower,window_.upper);
+        label(80u,text);
+        if (feedback) snprintf(text,sizeof text,"%s; unchanged: %u - %u RPM",feedback,window_.lower,window_.upper);
+        else snprintf(text,sizeof text,"Warning %u / strong %u RPM",window_.lower,window_.upper);
+        label(83u,text);
+    }
+    bool saveWindow(const ShiftWindow& candidate) {
+        if (!candidate.save(kN57WindowPreferences)) {
+            showWindow("Save failed");
+            return true;
+        }
+        window_=candidate;
+        showTarget();
+        draw(bd_mono_ms());
+        return true;
+    }
+    template <int Lower,int Upper> bool adjustWindow(const bmw::Parcel&) {
+        if (!n57_) return true;
+        ShiftWindow candidate=window_;
+        if ((Lower && !candidate.adjustLower(Lower)) || (Upper && !candidate.adjustUpper(Upper))) {
+            showWindow("Limit reached");
+            return true;
+        }
+        return saveWindow(candidate);
+    }
+    bool resetWindow(const bmw::Parcel&) {
+        if (!n57_) return true;
+        return saveWindow(ShiftWindow());
+    }
+#ifdef NATIVE_SHIFT_SMOOTH
     template <bool Metric> bool setUnits(const bmw::Parcel&) {
         metric_=Metric;
-        saveGaugePreferences(kPreferences, target_, metric_);
+        saveGaugePreferences(preferences(), target_, metric_);
         kph_=-2;
         updateModel(64u,bmw::ImageID(metric_ ? kSpeedLegendKmh : kSpeedLegendMph));
         draw(bd_mono_ms());
         return true;
     }
+#endif
     void showTarget() {
         char text[48];
-        snprintf(text,sizeof text,"Shift light at %u RPM",kShiftTargets[target_]);
+        snprintf(text,sizeof text,"Shift light at %u RPM",n57_ ? window_.lower : kShiftTargets[target_]);
         label(53u,text);
         updateModel(56u,bmw::ImageID(kTargetBase+target_));
-        updateModel(68u,bmw::ImageID(kMarkBase+target_));
+        updateModel(66u,bmw::ImageID(n57_ ? kN57Scale : kScale));
+        updateModel(68u,bmw::ImageID((n57_ ? kN57MarkBase : kMarkBase)+target_));
+        bmw::Parcel gasoline(!n57_);
+        for (unsigned i=0;i<sizeof kShiftTargets/sizeof kShiftTargets[0];++i) setProperty(301u+i,3u,gasoline);
+        setProperty(30u,3u,gasoline);
+        setProperty(202u,3u,gasoline);
+        setProperty(214u,3u,gasoline);
+        bmw::Parcel diesel(n57_);
+        setProperty(412u,3u,diesel);
+        for (unsigned i=250;i<=253;++i) setProperty(i,3u,diesel);
+        if (n57_) {
+            updateModel(81u,bmw::ImageID(kN57LowerMarker));
+            updateModel(82u,bmw::ImageID(kN57UpperMarker));
+            bmw::Parcel lower,upper;
+            lower.writeUInt32(kN57AxisLeft+(kN57AxisSpan*window_.lower+3000u)/6000u-3u);
+            upper.writeUInt32(kN57AxisLeft+(kN57AxisSpan*window_.upper+3000u)/6000u-3u);
+            setProperty(250u,20u,lower);
+            setProperty(251u,20u,upper);
+            showWindow();
+        }
     }
 
 public:
     ShiftDeck(bmw::IDispatcher& d,bmw::BasicString<char> name,unsigned maj,unsigned min,
               bmw::RHMIInterfaceVersion version,const bmw::Bundle& cfg,const bmw::Bundle& res)
         : PluginApp(d,name,maj,min,version,cfg,res),socket_(-1),child_(-1),generation_(0),
-          visible_(false),target_(kDefaultTarget),retry_at_(0),bar_(0),lights_(0),
-          rpm_(-2),kph_(-2),shift_(false),metric_(false) {
+          visible_(false), shown_(0),focused_(0),target_(kDefaultTarget),retry_at_(0),bar_(0),lights_(0),
+          rpm_(-2),kph_(-2),signal_(ShiftWindow::Normal),metric_(false),n57_(false) {
         memset(&frame_,0,sizeof frame_);
+#ifdef NATIVE_SHIFT_SMOOTH
         rpm_from_=0;
         rpm_started_=0;
+#endif
     }
     virtual ~ShiftDeck() { shutdown(); }
     virtual bool onFinalize() { shutdown(); return true; }
@@ -164,7 +265,7 @@ public:
         bar_=0;
         lights_=static_cast<unsigned>(-1);
         rpm_=kph_=-2;
-        shift_=false;
+        signal_=ShiftWindow::Normal;
         socket_=socket(AF_INET,SOCK_DGRAM,0);
         if (socket_>=0) {
             struct sockaddr_in address;
@@ -181,8 +282,12 @@ public:
         typedef bmw::Delegate<bool,const bmw::Parcel&> Action;
         Action action;
         action.m_obj=this;
-        action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::visibility>;
-        addHandler(100u,11u,action);
+        typedef bmw::Delegate<bool,const bmw::Map<unsigned,bmw::Variant>&> StateAction;
+        StateAction state;state.m_obj=this;
+        state.m_exec=&StateAction::execImpl<ShiftDeck,&ShiftDeck::stateActivity<23> >;
+        addHandlerWithMap(100u,11u,state);
+        state.m_exec=&StateAction::execImpl<ShiftDeck,&ShiftDeck::stateActivity<4> >;
+        addHandlerWithMap(100u,1u,state);
         typedef bool (*Handler)(void*,const bmw::Parcel&);
 #define TARGET(i) &Action::execImpl<ShiftDeck,&ShiftDeck::setTarget<i> >
         const Handler targets[]={
@@ -195,17 +300,26 @@ public:
             action.m_exec=targets[i];
             addHandler(400u+i,action);
         }
-        if (!loadGaugePreferences(kPreferences, sizeof kShiftTargets / sizeof kShiftTargets[0], target_, metric_)) {
-            unsigned legacy;
-            static const unsigned converted[]={0,0,3,5,7};
-            if (loadGaugePreferences(kLegacyPreferences, sizeof converted / sizeof converted[0], legacy, metric_))
-                target_=converted[legacy];
-        }
+        action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::adjustWindow<-100,0> >;
+        addHandler(121u,action);
+        action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::adjustWindow<100,0> >;
+        addHandler(122u,action);
+        action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::adjustWindow<0,-100> >;
+        addHandler(123u,action);
+        action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::adjustWindow<0,100> >;
+        addHandler(124u,action);
+        action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::resetWindow>;
+        addHandler(125u,action);
+        unsigned index=0;
+        n57_=n57_settings(&index)==1;
+        loadPreferences();
+#ifdef NATIVE_SHIFT_SMOOTH
         action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::setUnits<false> >;
         addHandler(46u,action);
         action.m_exec=&Action::execImpl<ShiftDeck,&ShiftDeck::setUnits<true> >;
         addHandler(47u,action);
         updateModel(64u,bmw::ImageID(metric_ ? kSpeedLegendKmh : kSpeedLegendMph));
+#endif
         updateModel(57u,bmw::ImageID(kShiftOff));
         showTarget();
         draw(bd_mono_ms());
@@ -226,18 +340,29 @@ public:
             retry_at_=now+1000;
         }
         for (unsigned i=0;i<8;++i) {
-            drive_frame next;
-            ssize_t n=recv(socket_,&next,sizeof next,0);
+            char packet[sizeof(drive_n57_frame)+1];
+            drive_sample next;
+            ssize_t n=recv(socket_,packet,sizeof packet,0);
             if (n<=0) break;
-            if (n==sizeof next && visible_ && next.sampled_ms>=frame_.sampled_ms &&
-                next.sampled_ms<=now && next.rpm>=-1 && next.rpm<=16383 &&
-                next.kph>=-1 && next.kph<=255) {
+            if (visible_ && drive_parse(packet,static_cast<size_t>(n),&next) &&
+                next.sampled_ms>=frame_.sampled_ms && next.sampled_ms<=now) {
+                if ((next.n57!=0)!=n57_) {
+                    n57_=next.n57!=0;
+                    loadPreferences();
+                    showTarget();
+                    kph_=-2;
+#ifdef NATIVE_SHIFT_SMOOTH
+                    updateModel(64u,bmw::ImageID(metric_ ? 56660u : 55916u));
+#endif
+                }
+#ifdef NATIVE_SHIFT_SMOOTH
                 if (next.rpm!=frame_.rpm) {
-                    const bool continuous=next.rpm>=0 && frame_.rpm>=0 && frame_.sampled_ms &&
+                    const bool continuous=next.n57==frame_.n57 && next.rpm>=0 && frame_.rpm>=0 && frame_.sampled_ms &&
                                           now-frame_.sampled_ms<DRIVE_STALE_MS;
                     rpm_from_=continuous ? animatedRpm(now) : next.rpm;
                     rpm_started_=continuous ? now : 0;
                 }
+#endif
                 frame_=next;
             }
         }

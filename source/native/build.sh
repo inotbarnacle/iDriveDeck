@@ -21,10 +21,11 @@ ntoarm-gcc -dumpmachine
 c() { qcc -V4.4.2,gcc_ntoarmv7le -Wc,-std=c99 -include stddef.h -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
 cxx() { qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -Wc,-std=gnu++98 -D_QNX_SOURCE -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
 c -Isrc/common -O2 -fPIC -c src/common/gauge_core.c -o out/core.o
+c -Isrc/common -O2 -fPIC -c src/common/n57.c -o out/n57.o
 
 # Every worker carries the HSFZ-then-MOST link. dlopen and pthreads are in QNX libc; the DSI library is
 # opened only at run time, so nothing private is linked.
-worker() { c -Isrc/common -Isrc/ipc -Isrc/workers -O2 "$@" src/common/diag_link.c src/common/most/*.c -Lout -lm -lsocket; }
+worker() { c -Isrc/common -Isrc/ipc -Isrc/workers -O2 "$@" src/common/n57.c src/common/diag_link.c src/common/most/*.c -Lout -lm -lsocket; }
 
 # Workers
 worker src/workers/boost_deck_worker.c src/workers/boost_tone.c out/core.o -o out/boostdeck-collector-qnx
@@ -45,13 +46,13 @@ worker src/workers/warm_deck_worker.c out/core.o -o out/warmdeck-collector-qnx
 c -O2 -static fileops.c -o out/gaugedeck-fileops
 
 # Plugins
-cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC -shared src/plugins/boost_deck.cpp out/core.o \
+cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC -shared src/plugins/boost_deck.cpp out/core.o out/n57.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libBoostDeck.so -o out/libBoostDeck.so
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/mhd_maps.cpp \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout \
     -Wl,--allow-shlib-undefined -Wl,-soname,libMhdMaps.so -o out/libMhdMaps.so
-cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/shift_deck.cpp out/core.o \
+cxx -Isrc/common -Isrc/ipc -Isdk -DNATIVE_SHIFT_SMOOTH -O2 -fno-exceptions -fPIC -shared src/plugins/shift_deck.cpp out/core.o out/n57.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libShiftDeck.so -o out/libShiftDeck.so
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC -shared src/plugins/engine_codes.cpp out/core.o \
@@ -85,3 +86,8 @@ cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/m
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/hybrid_deck.cpp out/core.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libHybridDeck.so -o out/libHybridDeck.so
+
+# PowerDeck uses the identity-pinned collector on a separate IPC port.
+cxx -Isrc/common -Isrc/ipc -Isrc/plugins -Isrc/workers -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/power_deck.cpp out/core.o out/n57.o \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libPowerDeck.so -o out/libPowerDeck.so

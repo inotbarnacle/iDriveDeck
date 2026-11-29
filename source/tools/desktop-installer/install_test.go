@@ -278,6 +278,8 @@ func TestStagedOnlyLockRecoveryInstallsAllApps(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(previous, "new-"+app.name)); err != nil {
 			t.Fatal("previous staging was changed", err)
 		}
+	}
+	for _, app := range installableMenus() {
 		if worker, err := os.Stat(filepath.Join(dir, "Plugins", app.name, app.worker)); err != nil || worker.Mode().Perm()&0111 == 0 {
 			t.Fatal("new worker is missing or not executable", err)
 		}
@@ -507,6 +509,24 @@ func TestInstallLaunchDeck(t *testing.T) {
 	got, err := os.ReadFile(filepath.Join(launch, "LaunchDeck.xml"))
 	if err != nil || !bytes.Equal(got, want) {
 		t.Fatalf("incorrect LaunchDeck layout: %v", err)
+	}
+}
+
+func TestInstallXDriveControlWithoutImageArchive(t *testing.T) {
+	selection, err := choose([]string{"XDriveControl"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []panel{{1280, 480}, {800, 480}} {
+		t.Run(size.String(), func(t *testing.T) {
+			dir := t.TempDir()
+			if _, err := install(shellFixture{dir: dir}, "169.254.21.3", size, false, selection...); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "Plugins", "XDriveControl", "XDriveControl_ALL_Images.zip")); !os.IsNotExist(err) {
+				t.Fatalf("native text xDrive must not require an image archive: %v", err)
+			}
+		})
 	}
 }
 

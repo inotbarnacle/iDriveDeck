@@ -12,7 +12,7 @@ import unittest
 from test_transport import exact, frame
 
 BUILD = Path(__file__).resolve().parents[1] / 'build'
-WARM_PORT, ACTIVE_PORT, LEASE_PORT = 42862, 42878, 42861
+WARM_PORT, ACTIVE_PORT, LEASE_PORT = 42862, 42978, 42861
 
 
 class Gateway:

@@ -15,7 +15,8 @@
       <raAction id="23" />
     </actions>
     <models>
-      <raDataModel id="50" modelType="Richtext" />
+      <raListModel id="50" modelType="Richtext" />
+      <raListModel id="51" modelType="Richtext" />
     </models>
     <hmiStates>
       <hmiState id="100" text="xDrive Control (experimental)">
@@ -23,21 +24,41 @@
           <button id="200" text="Read transfer case mode" action="21" />
           <button id="201" text="Request rear-wheel drive" action="11" />
           <button id="202" text="Restore all-wheel drive" action="12" />
-          <label id="203" model="50" />
+          <list id="203" model="50">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Confirm rear-wheel drive">
         <components>
-          <label id="204" text="In Park, parking brake set. Engine off, or running on F-series DSC_25." />
+          <list id="204" model="51">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
           <button id="205" action="22" text="Confirm rear-wheel drive" />
-          <label id="206" model="50" />
+          <list id="206" model="50">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
         </components>
       </hmiState>
       <hmiState id="102" parentId="100" text="Confirm all-wheel drive">
         <components>
-          <label id="207" text="In Park, parking brake set. Engine off, or running on F-series DSC_25." />
+          <list id="207" model="51">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
           <button id="208" action="23" text="Confirm all-wheel drive" />
-          <label id="209" model="50" />
+          <list id="209" model="50">
+            <properties>
+              <property id="2" value="false" />
+            </properties>
+          </list>
         </components>
       </hmiState>
     </hmiStates>

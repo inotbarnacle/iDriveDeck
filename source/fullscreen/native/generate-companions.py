@@ -78,6 +78,14 @@ def generate(source):
             hint = next((label.get('text') for label in components.findall('label') if label.get('text')), '')
             models = [int(label.get('model')) for label in components.findall('label') if label.get('model')]
             status_model = models[0] if models else 0
+            if name == 'XDriveControl' and components.find("list[@model='50']") is not None:
+                status_model = 50
+                if components.find("list[@model='51']") is not None:
+                    code = (source/'src/plugins/xdrive_control.cpp').read_text()
+                    safety = re.search(r'\btext\(51u,\s*("(?:[^"\\]|\\.)*")\)', code)
+                    if not safety:
+                        raise ValueError('XDriveControl: missing native safety text for model 51')
+                    hint = json.loads(safety.group(1))
             if name == 'MgFlasher' and state_id == 190:
                 hint = 'Select the profile for MG Custom Code 7.3-7.3.4.'
             if name == 'HybridDeck':

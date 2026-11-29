@@ -33,6 +33,12 @@
       <hmiAction id="48" target="102" />
       <raAction id="46" />
       <raAction id="47" />
+      <raAction id="121" />
+      <raAction id="122" />
+      <raAction id="123" />
+      <raAction id="124" />
+      <raAction id="125" />
+      <hmiAction id="120" target="103" />
     </actions>
     <models>
       <raDataModel id="53" modelType="Richtext" />
@@ -53,12 +59,22 @@
       <imageIdModel id="70" imageId="55901" />
       <imageIdModel id="71" imageId="55901" />
       <imageIdModel id="72" imageId="55900" />
+      <raDataModel id="80" modelType="Richtext" />
+      <raDataModel id="83" modelType="Richtext" />
+      <imageIdModel id="81" imageId="59300" />
+      <imageIdModel id="82" imageId="59301" />
+      <imageIdModel id="84" imageId="59302" />
     </models>
     <hmiStates>
       <hmiState id="100" text="ShiftDeck">
         <optionComponents>
           <button id="30" action="40" text="Shift light setting" />
           <button id="31" action="48" text="Speed" />
+          <button id="412" action="120" text="N57 shift window">
+            <properties>
+              <property id="3" value="false" />
+            </properties>
+          </button>
         </optionComponents>
         <components>
           <image id="200" model="54">
@@ -221,6 +237,47 @@
               <property id="3" value="true" />
             </properties>
           </image>
+          <image id="250" model="81">
+            <properties>
+              <property id="20" value="894" />
+              <property id="21" value="278" />
+              <property id="9" value="64" />
+              <property id="10" value="9" />
+              <property id="2" value="false" />
+              <property id="3" value="false" />
+            </properties>
+          </image>
+          <image id="251" model="82">
+            <properties>
+              <property id="20" value="931" />
+              <property id="21" value="278" />
+              <property id="9" value="64" />
+              <property id="10" value="9" />
+              <property id="2" value="false" />
+              <property id="3" value="false" />
+            </properties>
+          </image>
+          <label id="252" model="80">
+            <properties>
+              <property id="20" value="856" />
+              <property id="21" value="137" />
+              <property id="9" value="300" />
+              <property id="10" value="54" />
+              <property id="2" value="false" />
+              <property id="3" value="false" />
+              <property id="17" value="1" />
+            </properties>
+          </label>
+          <image id="253" model="84">
+            <properties>
+              <property id="20" value="856" />
+              <property id="21" value="113" />
+              <property id="9" value="300" />
+              <property id="10" value="135" />
+              <property id="2" value="false" />
+              <property id="3" value="false" />
+            </properties>
+          </image>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Shift light setting">
@@ -251,9 +308,19 @@
       </hmiState>
       <hmiState id="102" parentId="100" text="Speed">
         <components>
-          <label id="310" model="58" />
-          <button id="311" action="46" text="MPH" />
-          <button id="312" action="47" text="km/h" />
+          <label id="330" model="58" />
+          <button id="331" action="46" text="MPH" />
+          <button id="332" action="47" text="km/h" />
+        </components>
+      </hmiState>
+      <hmiState id="103" parentId="100" text="N57 shift window">
+        <components>
+          <label id="450" model="83" />
+          <button id="451" action="121" text="Lower -100 RPM" />
+          <button id="452" action="122" text="Lower +100 RPM" />
+          <button id="453" action="123" text="Upper -100 RPM" />
+          <button id="454" action="124" text="Upper +100 RPM" />
+          <button id="455" action="125" text="Reset: 4600-4800 RPM" />
         </components>
       </hmiState>
     </hmiStates>
