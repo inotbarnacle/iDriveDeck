@@ -80,10 +80,11 @@ class TransportTest(unittest.TestCase):
                 conn, _ = server.accept()
                 with conn:
                     conn.settimeout(3)
-                    if mode == "paced":
-                        # Measure collector scheduling against the fixture's 30 ms delay.
-                        # The separate fragmentation test exercises TCP buffering.
-                        conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                    # Each reply goes out in three fragments. Without TCP_NODELAY, Linux holds the later
+                    # fragments back for the delayed ACK (about 40 ms per read), which made the 50-cycle
+                    # tests exceed their 10 s limit on CI. Sent immediately, the fragments still reach
+                    # the collector as separate segments, so partial reads stay covered.
+                    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                     while True:
                         first = conn.recv(1)
                         if not first:
