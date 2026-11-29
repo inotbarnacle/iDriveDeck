@@ -22,6 +22,7 @@ assets: | build
 		mv "build/$$name" manifests/; \
 	done
 	$(PYTHON) ../tools/make_warmdeck.py
+	$(PYTHON) ../tools/make_sportdeck.py
 	$(PYTHON) ../tools/make_hybrid_and_mg.py
 
 build:
@@ -91,6 +92,12 @@ test-launch-records: build/test-launch-records build/test-launch-record-io
 build/warmdeck-collector: src/workers/warm_deck_worker.c src/common/dct_temperature.h src/ipc/warm_frame.h $(WORKER_COMMON) | build
 	$(HOST_LINK) $(filter %.c,$^) -lm -o $@
 
+build/sportdeck-collector: src/workers/sport_deck_worker.c src/ipc/sport_frame.h $(WORKER_COMMON) | build
+	$(HOST_LINK) $(filter %.c,$^) -lm -o $@
+
+build/test-sport-deck: tests/test_sport_deck.c src/ipc/sport_frame.h | build
+	$(CC) $(CFLAGS) -Isrc/ipc $< -lm -o $@
+
 build/test-warm-progress: tests/test_warm_progress.cpp src/plugins/warm_progress.h src/common/warm_units.h src/common/gauge_preferences.h src/ipc/warm_frame.h | build
 	$(CXX) -O2 -std=gnu++98 -Wall -Wextra -Werror -Isrc/plugins -Isrc/common -Isrc/ipc $< -o $@
 
@@ -103,7 +110,8 @@ build/test-boost-preferences: tests/test_boost_preferences.cpp build/boost-test-
 launch-assets:
 	$(PYTHON) ../tools/launch_art.py
 
-test: build/xdrive-control build/boost-deck build/shift-deck build/mhd-maps build/engine-codes build/test-core build/test-core-locale build/test-most build/test-diag-link build/bootmod3 build/exhaust-flap build/beamer build/road-jet build/test-launch-timer test-launch-records build/test-boost-preferences build/test-warm-progress build/warmdeck-collector build/mgflasher build/hybriddeck-collector
+test: build/xdrive-control build/boost-deck build/shift-deck build/mhd-maps build/engine-codes build/test-core build/test-core-locale build/test-most build/test-diag-link build/bootmod3 build/exhaust-flap build/beamer build/road-jet build/test-launch-timer test-launch-records build/test-boost-preferences build/test-warm-progress build/warmdeck-collector build/sportdeck-collector build/test-sport-deck build/mgflasher build/hybriddeck-collector
+	./build/test-sport-deck
 	./build/test-warm-progress
 	./build/test-boost-preferences
 	./build/test-launch-timer

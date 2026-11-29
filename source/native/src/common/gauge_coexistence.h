@@ -11,7 +11,7 @@
 
 enum { BOOST_ACTIVE_PORT = 42871, SHIFT_ACTIVE_PORT, LAUNCH_ACTIVE_PORT,
        BOOST_MOST_PORT = 42875, SHIFT_MOST_PORT, LAUNCH_MOST_PORT,
-       WARM_ACTIVE_PORT, WARM_MOST_PORT };
+       WARM_ACTIVE_PORT, WARM_MOST_PORT, SPORT_ACTIVE_PORT, SPORT_MOST_PORT };
 static inline struct sockaddr_in gauge_local_address(unsigned port) {
     struct sockaddr_in address;
     memset(&address, 0, sizeof address);

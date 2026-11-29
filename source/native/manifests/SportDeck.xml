@@ -1,0 +1,302 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pluginApps>
+  <pluginApp applicationType="VehicleInformation" applicationWeight="208" text="SportDeck">
+    <entryButton id="1" action="10">
+      <properties>
+        <property id="23" value="2" />
+      </properties>
+    </entryButton>
+    <actions>
+      <hmiAction id="10" target="100" />
+      <hmiAction id="11" target="101" />
+      <hmiAction id="12" target="102" />
+      <raAction id="20" />
+      <raAction id="21" />
+      <raAction id="22" />
+      <raAction id="23" />
+      <raAction id="24" />
+      <raAction id="25" />
+      <raAction id="30" />
+      <raAction id="31" />
+      <raAction id="32" />
+      <raAction id="33" />
+      <raAction id="34" />
+      <raAction id="35" />
+      <raAction id="40" />
+      <raAction id="41" />
+      <raAction id="42" />
+    </actions>
+    <models>
+      <raDataModel id="50" modelType="Richtext" />
+      <raDataModel id="51" modelType="Richtext" />
+      <raDataModel id="52" modelType="Richtext" />
+      <raDataModel id="53" modelType="Richtext" />
+      <raDataModel id="54" modelType="Richtext" />
+      <raDataModel id="55" modelType="Richtext" />
+      <raDataModel id="56" modelType="Richtext" />
+      <raDataModel id="57" modelType="Richtext" />
+      <raDataModel id="58" modelType="Richtext" />
+      <raDataModel id="59" modelType="Richtext" />
+      <raDataModel id="110" modelType="Richtext" />
+      <imageIdModel id="60" imageId="59000" />
+      <imageIdModel id="61" imageId="59100" />
+      <imageIdModel id="62" imageId="59100" />
+      <imageIdModel id="63" imageId="59100" />
+      <imageIdModel id="64" imageId="59100" />
+      <imageIdModel id="65" imageId="59200" />
+      <imageIdModel id="66" imageId="59300" />
+      <imageIdModel id="67" imageId="59440" />
+    </models>
+    <hmiStates>
+      <hmiState id="100" text="SportDeck">
+        <optionComponents>
+          <button id="301" action="11" text="Power max (HP)" />
+          <button id="302" action="12" text="Torque max (Nm)" />
+          <button id="303" action="40" text="Units: Metric" />
+          <button id="304" action="41" text="Units: Imperial" />
+          <button id="305" action="42" text="Reset Peak G" />
+        </optionComponents>
+        <components>
+          <image id="200" model="60">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="14" />
+              <property id="9" value="1160" />
+              <property id="10" value="428" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <label id="120" text="OIL TEMP">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="52" />
+              <property id="9" value="186" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <label id="155" model="55">
+            <properties>
+              <property id="20" value="222" />
+              <property id="21" value="52" />
+              <property id="9" value="158" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <image id="201" model="61">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="92" />
+              <property id="9" value="280" />
+              <property id="10" value="12" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <label id="121" text="BOOST">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="140" />
+              <property id="9" value="186" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <label id="156" model="56">
+            <properties>
+              <property id="20" value="222" />
+              <property id="21" value="140" />
+              <property id="9" value="158" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <image id="202" model="62">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="180" />
+              <property id="9" value="280" />
+              <property id="10" value="12" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <label id="122" text="OIL PRESS">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="228" />
+              <property id="9" value="186" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <label id="157" model="57">
+            <properties>
+              <property id="20" value="222" />
+              <property id="21" value="228" />
+              <property id="9" value="158" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <image id="203" model="63">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="268" />
+              <property id="9" value="280" />
+              <property id="10" value="12" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <label id="123" text="COOLANT">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="316" />
+              <property id="9" value="186" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <label id="158" model="58">
+            <properties>
+              <property id="20" value="222" />
+              <property id="21" value="316" />
+              <property id="9" value="158" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <image id="204" model="64">
+            <properties>
+              <property id="20" value="34" />
+              <property id="21" value="356" />
+              <property id="9" value="280" />
+              <property id="10" value="12" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <image id="205" model="65">
+            <properties>
+              <property id="20" value="378" />
+              <property id="21" value="40" />
+              <property id="9" value="136" />
+              <property id="10" value="376" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <image id="206" model="66">
+            <properties>
+              <property id="20" value="676" />
+              <property id="21" value="40" />
+              <property id="9" value="136" />
+              <property id="10" value="376" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <label id="152" model="52">
+            <properties>
+              <property id="20" value="400" />
+              <property id="21" value="30" />
+              <property id="9" value="100" />
+              <property id="10" value="32" />
+            </properties>
+          </label>
+          <label id="153" model="53">
+            <properties>
+              <property id="20" value="704" />
+              <property id="21" value="30" />
+              <property id="9" value="100" />
+              <property id="10" value="32" />
+            </properties>
+          </label>
+          <label id="150" model="50">
+            <properties>
+              <property id="20" value="544" />
+              <property id="21" value="100" />
+              <property id="9" value="140" />
+              <property id="10" value="72" />
+            </properties>
+          </label>
+          <label id="130" text="HP">
+            <properties>
+              <property id="20" value="568" />
+              <property id="21" value="174" />
+              <property id="9" value="80" />
+              <property id="10" value="34" />
+            </properties>
+          </label>
+          <label id="151" model="51">
+            <properties>
+              <property id="20" value="544" />
+              <property id="21" value="234" />
+              <property id="9" value="140" />
+              <property id="10" value="72" />
+            </properties>
+          </label>
+          <label id="131" text="Nm">
+            <properties>
+              <property id="20" value="568" />
+              <property id="21" value="308" />
+              <property id="9" value="80" />
+              <property id="10" value="34" />
+            </properties>
+          </label>
+          <label id="154" model="54">
+            <properties>
+              <property id="20" value="518" />
+              <property id="21" value="382" />
+              <property id="9" value="188" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <label id="132" text="G-FORCE">
+            <properties>
+              <property id="20" value="922" />
+              <property id="21" value="36" />
+              <property id="9" value="190" />
+              <property id="10" value="36" />
+            </properties>
+          </label>
+          <image id="207" model="67">
+            <properties>
+              <property id="20" value="878" />
+              <property id="21" value="82" />
+              <property id="9" value="236" />
+              <property id="10" value="236" />
+              <property id="2" value="false" />
+              <property id="3" value="true" />
+            </properties>
+          </image>
+          <label id="159" model="59">
+            <properties>
+              <property id="20" value="822" />
+              <property id="21" value="360" />
+              <property id="9" value="356" />
+              <property id="10" value="38" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+      <hmiState id="101" parentId="100" text="Power max (HP)">
+        <components>
+          <label id="389" model="110" />
+          <button id="390" action="20" text="240 HP" />
+          <button id="391" action="21" text="320 HP" />
+          <button id="392" action="22" text="360 HP" />
+          <button id="393" action="23" text="480 HP" />
+          <button id="394" action="24" text="600 HP" />
+          <button id="395" action="25" text="800 HP" />
+        </components>
+      </hmiState>
+      <hmiState id="102" parentId="100" text="Torque max (Nm)">
+        <components>
+          <label id="399" model="110" />
+          <button id="400" action="30" text="350 Nm" />
+          <button id="401" action="31" text="450 Nm" />
+          <button id="402" action="32" text="500 Nm" />
+          <button id="403" action="33" text="650 Nm" />
+          <button id="404" action="34" text="800 Nm" />
+          <button id="405" action="35" text="1000 Nm" />
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>
