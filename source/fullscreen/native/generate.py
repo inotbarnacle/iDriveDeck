@@ -210,7 +210,7 @@ for row,(label,choices) in enumerate(BOOST_SETTINGS):
         element(picker,'button',id=3500+offset,action=4000+offset,text=text)
 
 signals = []
-for line in (root/'native/telemetry/common/boost_signals.def').read_text().splitlines():
+for line in (root.parent/'native/src/common/boost_signals.def').read_text().splitlines():
     match=re.match(r'SIGNAL\(([A-Z_]+),\s*"([^"]+)"',line)
     if match:
         signals.append(match.groups())

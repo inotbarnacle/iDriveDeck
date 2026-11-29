@@ -121,7 +121,7 @@ int main(int argc, char **argv) {
         if (*end || !value || value > 65535) return 2;
         port = (unsigned)value;
     }
-    struct diag_link_cfg config = {argv[2], port, DIAG_HSFZ, DIAG_ONESHOT, 0, 0};
+    struct diag_link_cfg config = {argv[2], port, DIAG_AUTO, DIAG_ONESHOT, "beamer", 0};
     struct diag_link link;
     diag_link_signals();
     struct sigaction action;

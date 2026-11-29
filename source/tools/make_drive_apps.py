@@ -79,19 +79,22 @@ def shift_app():
         ET.SubElement(props,"property",id="2",value="false")
         ET.SubElement(props,"property",id="3",value="true")
 
-    graphic(54,art.SWEEP_BASE,52,287,art.BAR_WIDTH,90)
-    graphic(55,art.LIGHT_BASE,52,10,1104,76)
-    graphic(56,art.TARGET_BASE+art.DEFAULT_INDEX,1003,113,153,135)
-    graphic(57,art.SHIFT_OFF,454,215,350,42)
+    # Our grid (docs/LAYOUT.md): rows fill the 1248 x 453 area from (0, 12). Left group flush left, the digits centred,
+    # the target card flush right; the bar group sits low so the page ends at y = 463.
+    W=art.BAR_WIDTH
+    graphic(54,art.SWEEP_BASE,0,320,W,90)
+    graphic(55,art.LIGHT_BASE,0,12,W,76)
+    graphic(56,art.TARGET_BASE+art.DEFAULT_INDEX,W-180,125,180,135)  # the card art is 180 wide
+    graphic(57,art.SHIFT_OFF,474,227,350,42)
     for i in range(4):
-        graphic(60+i,art.DIGIT_BASE+(10 if i in (1,2) else 11),501+i*64,108,64,100)
-    graphic(64,art.SPEED_LEGEND,53,108,200,179)
-    graphic(65,art.RPM_LEGEND,764,169,68,35)
-    graphic(66,art.SCALE,52,377,art.BAR_WIDTH,42)
-    graphic(67,art.LOWER,52,420,1104,10)
-    graphic(68,art.MARK_BASE+art.DEFAULT_INDEX,52,278,art.BAR_WIDTH,9)
+        graphic(60+i,art.DIGIT_BASE+(10 if i in (1,2) else 11),521+i*64,120,64,100)
+    graphic(64,art.SPEED_LEGEND,0,120,200,179)
+    graphic(65,art.RPM_LEGEND,784,181,68,35)
+    graphic(66,art.SCALE,0,410,W,42)
+    graphic(67,art.LOWER,0,453,W,10)
+    graphic(68,art.MARK_BASE+art.DEFAULT_INDEX,0,311,W,9)
     for i in range(3):
-        graphic(70+i,art.DIGIT_BASE+(10 if i==2 else 11),53+i*67,139,67,109)
+        graphic(70+i,art.DIGIT_BASE+(10 if i==2 else 11),i*67,151,67,109)
 
     settings=ET.SubElement(states,"hmiState",id="101",parentId="100",text="Shift light setting")
     items=ET.SubElement(settings,"components")

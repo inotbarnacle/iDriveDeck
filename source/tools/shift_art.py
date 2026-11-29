@@ -19,7 +19,8 @@ TARGETS = tuple(range(6000, 8001, 100))
 DEFAULT_INDEX = TARGETS.index(6500)
 WHITE, DIM, BLUE, RED = "#f0f4fb", "#90a4ba", "#7bd2ff", "#ff4548"
 LINE = "#42556a"
-BAR_WIDTH = 1104
+BAR_WIDTH = 1248  # the full content-area row (docs/LAYOUT.md)
+PAD = (BAR_WIDTH - 1104) // 2  # the light bar and lower line were drawn for 1104; their middle stays centred
 BAR_START, BAR_PITCH, BAR_SLANT = 4, (BAR_WIDTH - 28) / 16, 20
 
 
@@ -62,11 +63,11 @@ def bitmaps():
             yield (SWEEP_ALERT if alert else SWEEP_BASE)+step, image
 
     for step in range(14):
-        image, d = art((1104,76))
-        d.line([(0,43),(209,43),(253,73),(851,73),(895,43),(1103,43)], fill=LINE, width=2)
-        d.line([(254,73),(850,73)], fill="#7093b5" if step!=13 else RED, width=3)
+        image, d = art((BAR_WIDTH,76))
+        d.line([(0,43),(209+PAD,43),(253+PAD,73),(851+PAD,73),(895+PAD,43),(BAR_WIDTH-1,43)], fill=LINE, width=2)
+        d.line([(254+PAD,73),(850+PAD,73)], fill="#7093b5" if step!=13 else RED, width=3)
         for i in range(12):
-            x = 257+i*50
+            x = 257+PAD+i*50
             bright = "#36d790" if i<5 else "#ffc34d" if i<9 else RED
             dark = "#102c27" if i<5 else "#352a17" if i<9 else "#391a23"
             d.rounded_rectangle((x,4,x+40,31),radius=6,
@@ -118,8 +119,8 @@ def bitmaps():
             text(d,(max(9,x),22),str(i//2),26,color)
     yield SCALE,image
 
-    image,d=art((1104,33))
-    d.line([(0,29),(209,29),(253,3),(851,3),(895,29),(1103,29)],fill=LINE,width=2)
+    image,d=art((BAR_WIDTH,33))
+    d.line([(0,29),(209+PAD,29),(253+PAD,3),(851+PAD,3),(895+PAD,29),(BAR_WIDTH-1,29)],fill=LINE,width=2)
     yield LOWER,image
 
 
