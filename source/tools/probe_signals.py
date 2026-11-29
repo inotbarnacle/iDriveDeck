@@ -260,6 +260,13 @@ def verify(args):
                 value = None
             emit(step="egs-candidate", read=label, reply=result.get("reply"), nrc=result.get("nrc"),
                  error=result.get("error"), value_degC=value)
+    # An unverified candidate (#130: no gearbox SGBD defines it): read it beside the EGS reads so warm, driven cars can confirm or refute it.
+    result = read(args, "12", bytes.fromhex("224650"))
+    data = bytes.fromhex(result["data"].replace(" ", "")) if "data" in result else b""
+    emit(step="dme-gearbox-candidate", read="DME 4650 (unverified gearbox temperature candidate, raw*0.75-48)",
+         reply=result.get("reply"), nrc=result.get("nrc"), error=result.get("error"),
+         value_degC=data[0] * 0.75 - 48 if len(data) == 1 else None,
+         note="compare with the EGS reads above, ideally warm and after a drive; cold the two always agree")
     result = read(args, "18", bytes.fromhex("22da2e"))
     data = bytes.fromhex(result["data"].replace(" ", "")) if "data" in result else b""
     emit(step="egs-park", read="DA2E Park state", reply=result.get("reply"), nrc=result.get("nrc"),

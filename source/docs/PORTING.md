@@ -48,6 +48,7 @@ python3 tools/probe_signals.py --local 169.254.10.2 --gateway 169.254.10.3 --ver
 - **Unknown SGBD:** it says so, then reads the dme8ff_r defaults, every other DID in the DME tables (each decoded with every formula
   we hold, as a hint only) and the known gearbox temperature reads (`DA12`, `6000`, `DE31`, `6060`, `40A0`, `403D`, `210A`). Any
   answering DID is a candidate until it matches the dash or an OBD value.
+- **DME `4650`:** read once as an unverified gearbox-temperature candidate (`raw * 0.75 - 48`, see [F150.md](F150.md)) beside the EGS reads. Compare it with them on a warm, driven car; cold, every temperature agrees.
 - **Transfer case and DSC:** the mode reads `4002`, `DB32` and `DBE1`, the EGS Park state `DA2E`, and for the DSC whether
   `dsc_control_table.h` knows the index and has a verified write.
 

@@ -114,6 +114,7 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(next(l for l in lines if l["step"] == "egs")["status"], "no-row")  # 8HP EGS keeps DA12
         da12 = next(l for l in lines if l.get("read", "").startswith("DA12"))
         self.assertEqual(da12["value_degC"], 36)
+        self.assertEqual(next(l for l in lines if l["step"] == "dme-gearbox-candidate")["value_degC"], None)  # not answered here
 
     def test_unknown_sgbd_is_reported_and_candidates_are_tried(self):
         lines = self.run_verify({("12", "22f150"): "ffffff", ("12", "224300"): "ae", ("12", "224c5d"): "ea60",
@@ -131,10 +132,11 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(lines[-1]["step"], "done")
 
     def test_transfer_case_and_dsc_are_identified_and_read(self):
-        lines = self.run_verify({("12", "22f150"): "0f1ea0", ("18", "22f150"): "0f14b8", ("18", "22da2e"): "0006",
+        lines = self.run_verify({("12", "22f150"): "0f1ea0", ("12", "224650"): "a2", ("18", "22f150"): "0f14b8", ("18", "22da2e"): "0006",
                                  ("19", "22f150"): "0f1480", ("19", "224002"): "000020", ("29", "22f150"): "0f1860",
                                  ("29", "22dbe1"): "0102"})
         self.assertEqual(next(l for l in lines if l["step"] == "egs-park")["meaning"], "Park, engine off")
+        self.assertEqual(next(l for l in lines if l["step"] == "dme-gearbox-candidate")["value_degC"], 73.5)  # F82 M4, DCT said 73
         lmv = next(l for l in lines if l["step"] == "lmv")
         self.assertEqual((lmv["status"], lmv["sgbd"]), ("known", "LMV_01"))
         self.assertEqual(next(l for l in lines if l["step"] == "ecu19-read" and l["read"].startswith("4002"))["meaning"],
