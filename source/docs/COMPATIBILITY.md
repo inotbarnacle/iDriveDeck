@@ -123,6 +123,16 @@ transfer-case deactivation. The write allowlist retains its existing scope. For 
 branches still require 00 06. RPM and zero-speed checks also have to pass.
 [Park reply measurements and fix](https://github.com/inotbarnacle/ID6_apps_prerelease/pull/114) · [N57 compatibility discussion](https://github.com/inotbarnacle/ID6_apps_prerelease/issues/68)
 
+EGS 0F14B8 is the exception. On a 2018 F30 LCI 330i xDrive (B48, DSC_25 0F1860, LMV
+0F1480) with the engine running, `22 DA2E` returned `00 02` in P, N and D and `00 0a`
+in R, so it cannot confirm Park there. `22 DA27` byte 2 followed the selector: `01` in
+P, `02` in R, `03` in N and `04` in D, with the other four bytes `00`. For EGS 0F14B8
+the engine-running check requires `DA27` `00 01`. Other EGS variants and the engine-off
+branches keep `DA2E`. The readings come from one parked session at 37 to 42 °C
+transmission temperature, with P read before and after R, N and D. S and M modes and
+the engine-off `DA27` value were not read, and the QNX build of this check has not run
+on the car.
+
 ## New compatibility submissions
 
 | Firmware | Evidence | Installer status |

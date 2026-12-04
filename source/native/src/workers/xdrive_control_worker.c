@@ -71,13 +71,23 @@ static int lmv_mode(int fd) {
 static int parked(int fd, int running) {
     const unsigned char speed[]={1,0x0d}, speed_ack[]={0x41,0x0d};
     const unsigned char gear[]={0x22,0xda,0x2e}, gear_ack[]={0x62,0xda,0x2e};
+    const unsigned char selector[]={0x22,0xda,0x27}, selector_ack[]={0x62,0xda,0x27};
     const unsigned char rpm[]={1,0x0c}, rpm_ack[]={0x41,0x0c};
-    unsigned char reply[8];
+    unsigned char reply[16];
     unsigned negative;
-    // EGS DA2E byte 2 is the Park state: 06 in Park with the engine off, 01 in Park with it running
+    int park;
+    // EGS 0F14B8 reports DA2E 00 02 in P, N and D with the engine running (00 0a in R), so DA2E cannot
+    // confirm Park there. Its DA27 byte 2 is the selector position: 01 P, 02 R, 03 N, 04 D (measured
+    // with the engine running only, so the engine-off branch keeps DA2E).
+    if (running && read_sgbd(fd,0x18,0,&negative)==0x0f14b8)
+        park=exchange(fd,0x18,selector,3,selector_ack,3,reply,sizeof reply,350,&negative)==9 &&
+             reply[3]==0 && reply[4]==1;
+    // Other EGS: DA2E byte 2 is the Park state: 06 in Park with the engine off, 01 in Park with it running
     // (DSC_25 car, 0a in R/N/D). Missing or different replies block the write.
-    return exchange(fd,0x18,gear,3,gear_ack,3,reply,sizeof reply,350,&negative)==5 && reply[3]==0 &&
-           reply[4]==(running ? 1 : 6) &&
+    else
+        park=exchange(fd,0x18,gear,3,gear_ack,3,reply,sizeof reply,350,&negative)==5 && reply[3]==0 &&
+             reply[4]==(running ? 1 : 6);
+    return park &&
            exchange(fd,0x12,rpm,2,rpm_ack,2,reply,sizeof reply,350,&negative)==4 && ((reply[2]|reply[3])!=0)==running &&
            exchange(fd,0x12,speed,2,speed_ack,2,reply,sizeof reply,350,&negative)==3 && !reply[2];
 }

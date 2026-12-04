@@ -370,17 +370,48 @@ class DriveAppsTest(unittest.TestCase):
         self.assertIn("requires a verified LMV", result)
 
         current = ident + [("22f150", ["62f1500f1480"]), ("224002", ["62400209c4200f"])]
-        targets = ["29", "29", "19", "19", "18"]
-        # Measured on a DSC_25 car: DA2E byte 2 is 01 in Park with the engine running, 0a in R/N/D,
-        # and 06 only in Park with the engine off.
-        for gear in ("0005", "000a", "0006"):
+        targets = ["29", "29", "19", "19", "18", "18"]
+        # Any EGS other than 0F14B8 keeps the DA2E check. 0F14B0 is a placeholder, not a measured index;
+        # a refused identification takes the same path.
+        for egs in ("62f1500f14b0", "7f2231"):
+            # Measured on a DSC_25 car: DA2E byte 2 is 01 in Park with the engine running, 0a in R/N/D,
+            # and 06 only in Park with the engine off. 02 is this EGS 0F14B8 car's P, N and D reply.
+            for gear in ("0005", "000a", "0006", "0002"):
+                result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
+                    current + [("22f150", [egs]), ("22da2e", ["62da2e" + gear])], targets=targets)
+                self.assertIn("confirmed Park", result)
+
             result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
-                current + [("22da2e", ["62da2e" + gear])], targets=targets)
-            self.assertIn("confirmed Park", result)
+                current + [("22f150", [egs]), ("22da2e", ["62da2e0001"]), ("010c", ["410c0c80"]),
+                           ("010d", ["410d00"]), ("2edbe100", ["6edbe1"]), ("224002", ["62400209c4280f"])],
+                targets=targets + ["12", "12", "29", "19"])
+            self.assertEqual(result, "Transfer case confirms RWD.\n")
+
+    def test_dsc25_egs_0f14b8_confirms_park_from_the_selector_position(self):
+        # Measured on an F30 LCI 330i xDrive (EGS 0F14B8, DSC 0F1860, LMV 0F1480), engine running:
+        # DA2E is 00 02 in P, N and D and 00 0a in R, so it cannot confirm Park. DA27 byte 2 is
+        # 01 in P, 02 in R, 03 in N and 04 in D; the other four bytes stayed 00.
+        current = [("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe101"]), ("22f150", ["62f1500f1480"]),
+                   ("224002", ["62400209c4200f"]), ("22f150", ["62f1500f14b8"])]
+        targets = ["29", "29", "19", "19", "18", "18"]
+        # R, N, D, then values and lengths the car never sent, then a refusal. DA2E is not asked.
+        for selector in ("62da27000200000000", "62da27000300000000", "62da27000400000000",
+                         "62da27000000000000", "62da27010100000000", "62da270001", "62da2700010000000000",
+                         "7f2231"):
+            result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
+                current + [("22da27", [selector])], targets=targets)
+            self.assertEqual(result, "Needs engine running, stationary, and confirmed Park.\n")
+
+        park = current + [("22da27", ["62da27000100000000"])]
+        # Park alone is not enough: the engine has to run and the car has to stand still.
+        for checks in ([("010c", ["410c0000"])], [("010c", ["410c0ae6"]), ("010d", ["410d03"])]):
+            result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
+                park + checks, targets=targets + ["12"] * len(checks))
+            self.assertEqual(result, "Needs engine running, stationary, and confirmed Park.\n")
 
         result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
-            current + [("22da2e", ["62da2e0001"]), ("010c", ["410c0c80"]), ("010d", ["410d00"]),
-                       ("2edbe100", ["6edbe1"]), ("224002", ["62400209c4280f"])],
+            park + [("010c", ["410c0ae6"]), ("010d", ["410d00"]),
+                    ("2edbe100", ["6edbe1"]), ("224002", ["62400209c4280f"])],
             targets=targets + ["12", "12", "29", "19"])
         self.assertEqual(result, "Transfer case confirms RWD.\n")
 
