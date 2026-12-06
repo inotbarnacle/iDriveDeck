@@ -1,5 +1,9 @@
 # Change notes
 
+## v0.7.22 (TheoneLT83 fork)
+
+- xDrive Control without an ENET cable (experimental): when the configured gateway (`gateway-ip.txt`, or `auto`) does not answer, the worker tries the gateway on the head unit's internal network 160.48.199.0/24. The Toyota Supra (J29) build reaches its gateway at 160.48.199.16 this way. All 254 addresses are tried at once for up to 1.5 s. A found address is saved in `/var/opt/hmi/data/ID5/gateway-internal.txt` and tried first next time; delete that file to search again. Only xDrive uses this; the other apps keep their MOST fallback. Not yet confirmed on an F36.
+
 ## v0.7.21 (TheoneLT83 fork)
 
 - Merges iDriveDeck v0.7.19 and v0.7.20.

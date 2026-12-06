@@ -20,10 +20,10 @@ BM3_CLEAR = ("2c03f301", ["6c03f301"])
 
 class DriveAppsTest(unittest.TestCase):
     def run_worker(self, worker, args, transactions, env=None, stream="stdout", targets=None,
-                   reconnect=False):
+                   reconnect=False, bind="127.0.0.1"):
         errors = []
         with socket.socket() as listener:
-            listener.bind(("127.0.0.1", 0))
+            listener.bind((bind, 0))
             listener.listen()
             listener.settimeout(3)
 
@@ -417,6 +417,29 @@ class DriveAppsTest(unittest.TestCase):
             ("22f150",["62f1500f2500"]), ("22f150",["62f1500f2180"]),
             ("22f150",["62f1500f2520"])],targets=["29","19","39"])
         self.assertEqual(result,"Unsupported DSC 0F2500. Transfer case 0F2180. VIP 0F2520.\n")
+
+    def test_xdrive_finds_the_internal_gateway_without_an_enet_cable(self):
+        # No gateway at the given address (the ENET cable is out): the worker scans the internal /24 (here a
+        # loopback one), uses the address that accepts, and caches it for the next run.
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / "gateway-internal.txt"
+            env = dict(os.environ, ID6_INTERNAL_GATEWAY_NET="127.0.1", ID6_INTERNAL_GATEWAY_CACHE=str(cache))
+            for _ in range(2):  # the scan, then the cached address
+                result = self.run_worker("xdrive-control", ["--status", "0"], [
+                    ("22f150", ["62f1500f2500"]), ("22f150", ["62f1500f2180"]),
+                    ("22f150", ["62f1500f2520"])], targets=["29", "19", "39"], env=env, bind="127.0.1.77")
+                self.assertEqual(result, "Unsupported DSC 0F2500. Transfer case 0F2180. VIP 0F2520.\n")
+                self.assertEqual(cache.read_text(), "127.0.1.77\n")
+
+    def test_xdrive_without_any_gateway_reports_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            env = dict(os.environ, ID6_INTERNAL_GATEWAY_NET="127.0.2",
+                       ID6_INTERNAL_GATEWAY_CACHE=str(Path(folder) / "gateway-internal.txt"))
+            result = subprocess.run([BUILD/"xdrive-control", "--host", "127.0.0.1", "--status", "0",
+                                     "--port", str(self.closed_port())],
+                                    capture_output=True, text=True, timeout=10, env=env)
+            self.assertFalse((Path(folder) / "gateway-internal.txt").exists())
+            self.assertIn("gateway", result.stdout.lower())
 
     def test_dsc25_switch_requires_park_and_verified_lmv(self):
         ident = [("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe101"])]

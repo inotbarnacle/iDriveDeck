@@ -43,6 +43,9 @@ void diag_link_close(struct diag_link *);      /* bounded shutdown */
 /* Plain HSFZ, for workers that never use MOST: a connected fd or -1, and one request on it with
    diag_link_request's return values, without -3. Both stop early once diag_running is cleared. */
 int  diag_hsfz_connect(const char *host, unsigned port);
+/* diag_hsfz_connect, then (no ENET cable) the gateway on the head unit's internal network 160.48.199.0/24:
+   a cached address first, else all 254 addresses at once for up to 1.5 s. For HSFZ-only workers (xDrive). */
+int  diag_hsfz_connect_any(const char *host, unsigned port);
 int  diag_hsfz_exchange(int fd, unsigned ecu, const unsigned char *uds, unsigned n,
                         const unsigned char *prefix, unsigned pn, unsigned char *reply, unsigned cap,
                         unsigned timeout_ms, unsigned *negative);
