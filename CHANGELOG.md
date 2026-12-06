@@ -1,5 +1,15 @@
 # Change notes
 
+## v0.7.21 (TheoneLT83 fork)
+
+- Merges iDriveDeck v0.7.19 and v0.7.20.
+- MOST diagnostics: a tunnel reply naming another ECU no longer answers the current request, the connection and registry lists are searched in full, and the per-message hex dump runs only with info logging. The full-screen apps' worker copy gets the same fixes.
+- Bootmod3 Suite on security-locked DMEs (#136): when the ROM marker is refused, the worker reads back the map slot and burble switch of each of the six address families (one byte each, nothing written) and uses the one family that answers in range; with none or two it stops and asks for a ROM choice. This is meant to identify R1C900001 (F36 440i) automatically.
+- Bootmod3 Suite reads `rom-profile.txt` from its own folder first, so the full-screen `ID6FullBootmod3Suite` install honours it (before, only `Bootmod3Suite/` was read). The iDrive7 Assistant's ROM picker writes this file.
+- Bootmod3 Suite plugin: the worker starts on a thread of its own, so the iDrive thread never waits in `spawn()`; a worker still running after 15 s is stopped; after a failed identification the menu no longer probes again on every visit (a button press still does).
+- HUD Gauges source removed, as upstream retired it (#137).
+- All packages rebuilt with QNX SDP 6.5 on Windows (build scripts accept qcc 4.4.2). Not yet run on a car.
+
 ## v0.7.20
 
 - BEAMer and Road Jet use a speed cutoff of 8 km/h (about 5 mph). Either app pauses or stops if speed exceeds the cutoff or the reading is lost.
