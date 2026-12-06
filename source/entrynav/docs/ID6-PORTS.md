@@ -9,7 +9,7 @@ menus and the desktop installer use the gateway address saved by EntryNav-Apps.
 The additional menus are WarmDeck, LaunchDeck, HybridDeck, Road Jet, BEAMer,
 xDrive Control and MG Flasher. BoostDeck, ShiftDeck, Engine Fault Codes,
 MHD+ Suite and Bootmod3 Suite use the upstream EntryNav2 code. ShiftDeck has
-21 selectable targets from 6,000 to 8,000 RPM and stores the choice alongside
+41 selectable targets from 4,000 to 8,000 RPM and stores the choice alongside
 its speed-unit preference. Road Jet and BEAMer require a valid speed of 8 km/h
 (about 5 mph) or less. BEAMer still checks lighting-module compatibility.
 xDrive retains its Park, capability and readback checks.

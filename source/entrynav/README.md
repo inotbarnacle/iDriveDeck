@@ -94,7 +94,7 @@ the bar eases between readings.
 
 | Under OPTIONS | |
 |---|---|
-| *Shift light setting* | The shift point, from 6,000 to 8,000 rpm in 100 rpm increments |
+| *Shift light setting* | The shift point, from 4,000 to 8,000 rpm in 100 rpm increments |
 | *Speed* | MPH or km/h |
 
 It uses the standard engine speed and road speed that nearly every car reports.

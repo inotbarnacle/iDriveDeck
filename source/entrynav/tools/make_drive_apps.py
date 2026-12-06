@@ -98,14 +98,14 @@ def shift_app():
     settings=ET.SubElement(states,"hmiState",id="101",parentId="100",text="Shift light setting")
     items=ET.SubElement(settings,"components")
     ET.SubElement(items,"label",id="300",model="53")
-    for i,rpm in enumerate(art.TARGETS):
-        button(items,301+i,400+i,f"{rpm:,} RPM")
+    for row, (index, rpm) in enumerate(sorted(enumerate(art.TARGETS), key=lambda item: item[1])):
+        button(items,301+row,400+index,f"{rpm:,} RPM")
 
     speed=ET.SubElement(states,"hmiState",id="102",parentId="100",text="Speed")
     items=ET.SubElement(speed,"components")
-    ET.SubElement(items,"label",id="310",model="58")
+    ET.SubElement(items,"label",id="350",model="58")
     for i,unit in enumerate(SPEED_UNITS):
-        button(items,311+i,46+i,unit)
+        button(items,351+i,46+i,unit)
 
     save(doc,f"{name}.xml")
     art.save_assets(ROOT/f"{name}_ALL_Images.zip",ROOT.parent/"src"/"shift_assets.h")
