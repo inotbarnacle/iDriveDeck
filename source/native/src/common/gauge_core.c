@@ -38,6 +38,16 @@ int bd_decode_did(unsigned did, const unsigned char *p, size_t n, double *out) {
     case 0x56d7: if (r == 65535) return 0; x = r / 50.0; lo = 0; hi = 500; break; /* rail bar */
     case 0x586f: if (r == 65535) return 0; x = r / 1000.0; lo = 0; hi = 20; break; /* oil bar */
     case 0x4300: if (r == 65535) return 0; x = r / 10.0 - 273.15; lo = -48; hi = 150; break;
+    /* B57 DDE, SGBD index 0F1FE8. */
+    case 0x4841: x = r * 1000.0 / 65535.0; lo = 20; hi = 600; break; /* boost, absolute kPa */
+    case 0x4cf0: x = r * 200.0 / 65535.0; lo = 40; hi = 115; break; /* ambient kPa */
+    case 0x42b9: x = r / 1000.0; lo = 0; hi = 20; break; /* oil bar */
+    case 0x4517: x = r / 100.0 - 100; lo = -48; hi = 170; break; /* oil C */
+    case 0x4746: x = r * 5000.0 / 65535.0; lo = 0; hi = 3000; break; /* rail bar */
+    case 0x4276: /* fuel litres -> % of the 66 L G31 tank */
+        x = (r / 100.0 - 327.67) * (100.0 / 66); lo = 0; hi = 105;
+        if (x > 100 && x <= hi) x = 100;
+        break;
     default: return 0;
     }
     if (!isfinite(x) || x < lo || x > hi) return 0;

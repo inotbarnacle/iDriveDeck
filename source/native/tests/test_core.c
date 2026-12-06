@@ -103,6 +103,14 @@ int main(void) {
     assert(bd_decode_obd(0x43, (const unsigned char[]){0x01,0xfe}, 2, &x) && x==200);
     assert(bd_decode_obd(0x44, (const unsigned char[]){0x80,0x00}, 2, &x) && x==1);
     assert(!bd_decode_obd(0x44, (const unsigned char[]){0x80}, 1, &x));
+    /* B57 DDE replies captured on a 540d G31 */
+    assert(bd_decode_did(0x4841, (const unsigned char[]){0x1b,0xac}, 2, &x) && fabs(x-108.09)<.01);
+    assert(bd_decode_did(0x4cf0, (const unsigned char[]){0x7f,0x9d}, 2, &x) && fabs(x-99.70)<.01);
+    assert(bd_decode_did(0x42b9, (const unsigned char[]){0x05,0x1e}, 2, &x) && fabs(x-1.31)<.001);
+    assert(bd_decode_did(0x4517, (const unsigned char[]){0x35,0x20}, 2, &x) && fabs(x-36)<.001);
+    assert(bd_decode_did(0x4746, (const unsigned char[]){0x10,0xac}, 2, &x) && fabs(x-325.63)<.01);
+    assert(bd_decode_did(0x4276, (const unsigned char[]){0x86,0x3f}, 2, &x) && fabs(x-24.24)<.01);
+    assert(!bd_decode_did(0x4517, (const unsigned char[]){0x35}, 1, &x));
     test_parser_boundaries();
     memset(&f,0,sizeof f); f.seq=123; f.valid=31; f.sent_ms=1234567890123ULL;
     f.value[0]=18.25; f.value[1]=14.7;

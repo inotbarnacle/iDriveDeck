@@ -33,6 +33,18 @@ complete warm-up estimate. The display estimates warm-up from measured trends
 and uses 85/75/40 °C as its own thresholds.
 
 
+## BoostDeck diesel: B57 DDE `0F1FE8`
+
+Used by the Diesel profile only when `22 F150` returns `0F1FE8`. Two big-endian bytes each. Checked parked on a G31 540d (12/2018) that refuses `01 0B`, `01 23` and `01 2F`.
+
+| Display | DID | Conversion |
+| --- | --- | --- |
+| Boost | `4841` minus `4CF0` | raw x 10000 / 65535 hPa and raw x 2000 / 65535 hPa |
+| Oil pressure | `42B9` | raw / 1000 bar |
+| Oil temperature | `4517` | raw / 100 - 100 C |
+| Rail pressure | `4746` | raw x 5000 / 65535 bar |
+| Fuel level | `4276` | raw / 100 - 327.67 L, shown as % of a 66 L tank |
+
 ## BoostDeck selectable OBD readings
 
 Oil temperature (`01 5C`) and module voltage (`01 42`) were checked on the F22 M240i in [PR #102](https://github.com/inotbarnacle/ID6_apps_prerelease/pull/102). The selectable readings also include RPM, speed, calculated load, manifold absolute pressure, air flow, throttle, barometric pressure, outside-air temperature, fuel rate, fuel level, and accelerator pedal. The [decoder](../native/src/common/gauge_core.c) specifies each [SAE J1979](https://doi.org/10.4271/J1979_201202) conversion. Unsupported or stale readings show a dash.

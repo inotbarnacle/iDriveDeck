@@ -124,6 +124,27 @@ static int read_fuel_rate(struct diag_link *link, int *check_support, int *suppo
     return *supported ? read_pid(link,0x5e,value) : 0;
 }
 
+/* Diesel DIDs verified on one B57 DDE only, so they are gated on its SGBD index. */
+static const struct { unsigned did, slot, period; } b57_dids[] = {
+    {0x4cf0, BD_BARO, 1000}, /* must precede boost */
+    {0x4841, BD_BOOST, 100}, {0x42b9, BD_OIL, 500},
+    {0x4746, BD_RAIL, 500}, {0x4517, BD_OIL_TEMP, 2000},
+    {0x4276, BD_FUEL_LEVEL, 2000}
+};
+
+/* 1 matching DDE, 0 another one, -1 link lost, -3 no answer yet. */
+static int identify_b57(struct diag_link *link) {
+    const unsigned char query[]={0x22,0xf1,0x50}, prefix[]={0x62,0xf1,0x50};
+    unsigned char reply[16];
+    unsigned negative;
+    int n=diag_link_request(link,0x12,query,sizeof query,prefix,sizeof prefix,
+                            reply,sizeof reply,500,&negative);
+    if (n==-2) return 0;
+    if (n==-3) return -3;
+    if (n<0) return -1;
+    return n==6 && reply[3]==0x0f && reply[4]==0x1f && reply[5]==0xe8;
+}
+
 static int send_frame(int sock, struct sockaddr_in *dest, bd_frame *f, uint64_t *observed) {
     char packet[BD_MAX_PACKET];
     uint64_t now = bd_mono_ms();
@@ -166,7 +187,10 @@ int main(int argc, char **argv) {
     const unsigned first_delay[] = {900,0,0,0,500,1150,0,0,1700};
     uint64_t due[sizeof dids/sizeof dids[0]] = {0};
     uint64_t failed_until[sizeof dids/sizeof dids[0]] = {0};
-    int ethanol=0, diesel=0;
+    int ethanol=0, diesel=0, b57=-3;
+    uint64_t b57_retry=0, b57_due[sizeof b57_dids/sizeof b57_dids[0]] = {0};
+    double b57_ambient=0;
+    uint64_t b57_ambient_time=0;
     int check_fuel_support=1, fuel_supported=1;
     unsigned selected=(1u << 8) - 1;
     uint64_t next_ethanol=0;
@@ -304,6 +328,33 @@ int main(int argc, char **argv) {
                 /* A tunnel read is slow, so each new value goes out at once. */
                 if (diag_link_on_most(&link) && !send_frame(sock,&dest,&f,observed)) { perror("send frame"); diag_running=0; }
             }
+            if (up && !stopped && diesel && link.fd>=0 && b57==-3 && start>=b57_retry) {
+                const int rc=identify_b57(&link);
+                if (rc==-1) { diag_link_drop(&link); stopped=1; }
+                else if (rc==-3) b57_retry=bd_mono_ms()+read_retry_ms;
+                else b57=rc;
+            }
+            for (i=0; up && !stopped && diag_running && b57==1 && link.fd>=0 &&
+                      i < sizeof b57_dids / sizeof b57_dids[0]; ++i) {
+                const unsigned k=b57_dids[i].slot;
+                double v=0;
+                int rc;
+                if (!(selected & (1u<<k)) &&
+                    !(k==BD_BARO && (selected & (1u<<BD_BOOST)))) continue;
+                if (start<b57_due[i]) continue;
+                b57_due[i]=start+b57_dids[i].period;
+                rc=read_did(&link,0x12,b57_dids[i].did,&v);
+                if (rc==-3) { b57_due[i]=bd_mono_ms()+read_retry_ms; continue; }
+                if (rc<0) { diag_link_drop(&link); stopped=1; break; }
+                if (!rc) { f.valid &= ~(1u<<k); b57_due[i]=bd_mono_ms()+read_retry_ms; continue; }
+                if (k==BD_BARO) { b57_ambient=v; b57_ambient_time=bd_mono_ms(); }
+                if (k==BD_BOOST) {
+                    if (!b57_ambient_time || bd_mono_ms()-b57_ambient_time>=BD_TEMP_STALE_MS)
+                        continue;
+                    v=(v-b57_ambient)*.145037738;
+                }
+                f.value[k]=v; observed[k]=bd_mono_ms(); f.valid |= 1u<<k;
+            }
             for (i=0; up && !stopped && diag_running &&
                       i < sizeof obd_pids / sizeof obd_pids[0]; ++i) {
                 const unsigned k = obd_pids[i].slot;
@@ -312,6 +363,10 @@ int main(int argc, char **argv) {
                 const unsigned wanted = selected | (diesel && (selected & (1u<<BD_BOOST)) ?
                                                          (1u<<BD_BARO) : 0);
                 if (!(wanted & (1u<<k)) || (obd_pids[i].diesel_only && !diesel)) continue;
+                /* A refused PID would blank the value the DDE read supplies. */
+                if (diesel && b57==1 && (k==BD_BARO || k==BD_BOOST ||
+                                         k==BD_RAIL || k==BD_OIL_TEMP ||
+                                         k==BD_FUEL_LEVEL)) continue;
                 const int fallback = !diesel && (k == BD_COOLANT || k == BD_RAIL);
                 if (fallback && (did_values & f.valid & (1u<<k)) &&
                     bd_mono_ms()-observed[k] < (k == BD_RAIL ? BD_STALE_MS : BD_TEMP_STALE_MS)) continue;
