@@ -14,8 +14,9 @@ DIGIT_BASE, DIGIT_WARN = 55890, 55902
 SHIFT_OFF, SHIFT_ON = 55914, 55915
 SPEED_LEGEND, RPM_LEGEND, SCALE, LOWER = range(55916, 55920)
 SPEED_LEGEND_KMH = 56660
-MARK_BASE = 57030
-TARGETS = tuple(range(6000, 8001, 100))
+MARK_BASE = 57100
+# The saved preference stores an index. Keep the original 6000–8000 indexes.
+TARGETS = tuple(range(6000, 8001, 100)) + tuple(range(4000, 6000, 100))
 DEFAULT_INDEX = TARGETS.index(6500)
 WHITE, DIM, BLUE, RED = "#f0f4fb", "#90a4ba", "#7bd2ff", "#ff4548"
 LINE = "#42556a"
@@ -125,7 +126,11 @@ def bitmaps():
 
 def save_assets(out, constants):
     with ZipFile(out,"w",ZIP_DEFLATED) as archive:
+        identifiers = set()
         for identifier,image in bitmaps():
+            if identifier in identifiers:
+                raise ValueError(f"Duplicate ShiftDeck image ID {identifier}")
+            identifiers.add(identifier)
             data=BytesIO()
             image.save(data,format="PNG",optimize=True)
             archive.writestr(ZipInfo(f"{identifier}.png"),data.getvalue(),ZIP_DEFLATED)

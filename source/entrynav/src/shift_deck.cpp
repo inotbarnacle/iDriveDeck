@@ -195,9 +195,15 @@ public:
         const Handler targets[]={
             TARGET(0),TARGET(1),TARGET(2),TARGET(3),TARGET(4),TARGET(5),TARGET(6),
             TARGET(7),TARGET(8),TARGET(9),TARGET(10),TARGET(11),TARGET(12),TARGET(13),
-            TARGET(14),TARGET(15),TARGET(16),TARGET(17),TARGET(18),TARGET(19),TARGET(20)
+            TARGET(14),TARGET(15),TARGET(16),TARGET(17),TARGET(18),TARGET(19),TARGET(20),
+            TARGET(21),TARGET(22),TARGET(23),TARGET(24),TARGET(25),TARGET(26),TARGET(27),
+            TARGET(28),TARGET(29),TARGET(30),TARGET(31),TARGET(32),TARGET(33),TARGET(34),
+            TARGET(35),TARGET(36),TARGET(37),TARGET(38),TARGET(39),TARGET(40)
         };
 #undef TARGET
+        typedef char TargetCountCheck[sizeof targets/sizeof targets[0] ==
+                                      sizeof kShiftTargets/sizeof kShiftTargets[0] ? 1 : -1];
+        (void)sizeof(TargetCountCheck);
         for (unsigned i=0;i<sizeof targets/sizeof targets[0];++i) {
             action.m_exec=targets[i];
             addHandler(400u+i,action);
