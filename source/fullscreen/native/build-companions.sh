@@ -10,7 +10,7 @@ build_companions() {
             *) return 1 ;;
         esac
         mkdir -p "native/out/$name"
-        qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -Wc,-std=gnu++98 -mno-unaligned-access -Wall -Wextra -Werror \
+        qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -Wc,-std=gnu++98 $noua -Wall -Wextra -Werror \
             -D_QNX_SOURCE -DID6_COMPANION "-DID6_MENU_NAME=\"$name\"" "-DID6_MENU_SURFACE=$kind" \
             -Inative/src -Inative/generated -Inative/sdk -I"$standard/src/common" -I"$standard/src/ipc" \
             -O2 -fno-exceptions -fPIC -shared "$standard/src/plugins/$plugin_source.cpp" native/out/gauge_core.o \
