@@ -181,10 +181,65 @@ class DriveAppsTest(unittest.TestCase):
                 ])
                 self.assertEqual(result,expected)
 
+    # Map-slot reads of the six profile families, in profile-list order (R1C9 family last).
+    BM3_FAMILY_MAPS = ("2314d001d00601", "2314d001600601", "2314d001a00601",
+                       "23146003800601", "23145003800601", "23144005e00601")
+
     def test_bm3_security_refusal_stops_identification(self):
+        # Locked DME and no family reads back: one bounded read per family, no marker retries, no guess.
         result=self.run_worker("bootmod3",["--current-map","0"],[
             BM3_CLEAR,
             ("2c02f30124807ffe5000ff",["7f2c33"]),
+        ]+[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS])
+        self.assertIn("identification refused (NRC 33)",result)
+        self.assertIn("Pick the ROM in the Assistant",result)
+
+    def test_bm3_locked_dme_picks_the_one_family_that_reads_back(self):
+        # F36 440i, R1C900001: the marker is locked, the R1C9 family's map slot and burble switch read back.
+        refused=[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS[:-1]]
+        result=self.run_worker("bootmod3",["--current-map","0"],[
+            BM3_CLEAR,
+            ("2c02f30124807ffe5000ff",["7f2c33"]),
+            *refused,
+            ("23144005e00601",["6301"]),
+            ("23144005e09901",["6300"]),
+            ("23144005e00601",["6301"]),
+        ])
+        self.assertEqual(result,"Current map: 2\n")
+
+    def test_bm3_locked_dme_never_guesses_between_two_families(self):
+        result=self.run_worker("bootmod3",["--map","2"],[
+            BM3_CLEAR,
+            ("2c02f30124807ffe5000ff",["7f2c33"]),
+            ("2314d001d00601",["6300"]), ("2314d001d09901",["6301"]),
+            *[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS[1:-1]],
+            ("23144005e00601",["6301"]), ("23144005e09901",["6300"]),
+        ])
+        self.assertIn("identification refused (NRC 33)",result)
+
+    def test_bm3_rom_profile_in_the_workers_own_folder_skips_identification(self):
+        # The full-screen bundle runs the worker from ID6FullBootmod3Suite; its rom-profile.txt must be found there.
+        global BUILD
+        saved=BUILD
+        with tempfile.TemporaryDirectory() as folder:
+            worker=Path(folder)/"bootmod3"
+            worker.write_bytes((saved/"bootmod3").read_bytes())
+            worker.chmod(0o755)
+            (Path(folder)/"rom-profile.txt").write_text("R1C900001\n")
+            BUILD=Path(folder)
+            try:
+                result=self.run_worker("bootmod3",["--current-map","0"],[("23144005e00601",["6302"])])
+            finally:
+                BUILD=saved
+        self.assertEqual(result,"Current map: 3\n")
+
+    def test_bm3_locked_dme_rejects_an_out_of_range_slot(self):
+        # A family whose map byte reads 0x57 is not this ROM; with no other match nothing is written.
+        result=self.run_worker("bootmod3",["--map","2"],[
+            BM3_CLEAR,
+            ("2c02f30124807ffe5000ff",["7f2c33"]),
+            *[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS[:-1]],
+            ("23144005e00601",["6357"]),
         ])
         self.assertIn("identification refused (NRC 33)",result)
 

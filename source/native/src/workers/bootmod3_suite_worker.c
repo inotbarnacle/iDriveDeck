@@ -95,22 +95,84 @@ static int unsupported_marker_read(unsigned nrc) {
     return nrc==0x11 || nrc==0x12 || nrc==0x13 || nrc==0x31 || nrc==0x7e || nrc==0x7f;
 }
 
-/* Manual override: rom-profile.txt (one ROM id, e.g. R1C900001) lets the owner
-   name the CustomROM when the DME will not let the marker be read (a security
-   refusal still stops the probe: no failing reads). When it names a known profile
-   the worker uses it directly and skips the diagnostic probe. */
+/* The worker's own folder (from argv[0]): Bootmod3Suite in the standard menu, ID6FullBootmod3Suite in the
+   full-screen bundle. rom-profile.txt is looked up there first, so either install finds the owner's choice. */
+static char g_worker_dir[160];
+
+static void set_worker_dir(const char *argv0) {
+    const char *slash = argv0 ? strrchr(argv0, '/') : 0;
+    size_t n = slash ? (size_t)(slash - argv0) : 0;
+    if (n >= sizeof g_worker_dir) n = 0;
+    if (n) memcpy(g_worker_dir, argv0, n);
+    g_worker_dir[n] = 0;
+}
+
+/* Manual override: rom-profile.txt (one ROM id, e.g. R1C900001; the Assistant's ROM picker writes it) names
+   the CustomROM when the DME will not let the marker be read. When it names a known profile the worker uses
+   it directly and skips the diagnostic probe. The first file found decides; "auto" (or any id that is not in
+   the list) means automatic identification. */
 static int bm3_override_profile(void) {
-    FILE *f = fopen("/var/opt/hmi/data/ID5/Plugins/Bootmod3Suite/rom-profile.txt", "r");
-    char line[32];
-    int found = -1;
-    if (!f) return -1;
-    if (fgets(line, sizeof line, f)) {
-        size_t n = strlen(line);
-        while (n && (line[n-1]=='\n' || line[n-1]=='\r' || line[n-1]==' ' || line[n-1]=='\t')) line[--n]=0;
-        for (unsigned i=0; n && i<sizeof profiles/sizeof profiles[0]; ++i)
-            if (!strcmp(line, profiles[i].rom)) { found=(int)i; break; }
+    char paths[3][200];
+    unsigned count = 0;
+    if (g_worker_dir[0]) snprintf(paths[count++], sizeof paths[0], "%s/rom-profile.txt", g_worker_dir);
+    snprintf(paths[count++], sizeof paths[0], "%s", "/var/opt/hmi/data/ID5/Plugins/ID6FullBootmod3Suite/rom-profile.txt");
+    snprintf(paths[count++], sizeof paths[0], "%s", "/var/opt/hmi/data/ID5/Plugins/Bootmod3Suite/rom-profile.txt");
+    for (unsigned p = 0; p < count; ++p) {
+        FILE *f = fopen(paths[p], "r");
+        char line[32];
+        int found = -1;
+        if (!f) continue;
+        if (fgets(line, sizeof line, f)) {
+            size_t n = strlen(line);
+            while (n && (line[n-1]=='\n' || line[n-1]=='\r' || line[n-1]==' ' || line[n-1]=='\t')) line[--n]=0;
+            for (unsigned i=0; n && i<sizeof profiles/sizeof profiles[0]; ++i)
+                if (!strcmp(line, profiles[i].rom)) { found=(int)i; break; }
+        }
+        fclose(f);
+        return found;
     }
-    fclose(f);
+    return -1;
+}
+
+static int same_family(unsigned a, unsigned b) {
+    return profiles[a].sid==profiles[b].sid && !memcmp(profiles[a].map,profiles[b].map,4) &&
+           !memcmp(profiles[a].enable,profiles[b].enable,4) && !memcmp(profiles[a].timing,profiles[b].timing,4) &&
+           profiles[a].factor==profiles[b].factor;
+}
+
+/* 1 when one byte at address reads back as at most limit; 0 when it reads as anything else or the DME refuses
+   the read; -1 when there is no answer at all (then nothing is known and nothing may be guessed). */
+static int read_small(control_link link, const unsigned char *address, unsigned limit) {
+    const unsigned char req[]={0x23,0x14,address[0],address[1],address[2],address[3],1};
+    const unsigned char ack[]={0x63};
+    unsigned char reply[8];
+    unsigned negative;
+    const int n=exchange(link,0x12,req,sizeof req,ack,sizeof ack,reply,sizeof reply,1600,&negative);
+    if (n==-2) return 0;
+    if (n<0) return -1;
+    return n==2 && reply[1]<=limit;
+}
+
+/* A security-locked DME (F36 440i, R1C900001: 2C refused with NRC 33, the marker read with NRC 72) may still
+   answer one-byte RAM reads. Each profile family keeps its map slot (0-3) and burble switch (0/1) at its own
+   addresses, and every ROM id of one family shares them, so the family is all map switching needs. It is
+   accepted only when exactly one family reads back both values in range: none or two means no guess. At most
+   two reads per family (six families), nothing written. */
+static int bm3_family_probe(control_link link) {
+    int found=-1;
+    for (unsigned i=0; i<sizeof profiles/sizeof profiles[0] && diag_running; ++i) {
+        int seen=0, map, enable;
+        for (unsigned j=0; j<i && !seen; ++j) seen=same_family(i,j);
+        if (seen) continue;
+        map=read_small(link,profiles[i].map,3);
+        if (map<0) return -1;
+        if (!map) continue;
+        enable=read_small(link,profiles[i].enable,1);
+        if (enable<0) return -1;
+        if (!enable) continue;
+        if (found>=0) return -1;
+        found=(int)i;
+    }
     return found;
 }
 
@@ -121,7 +183,7 @@ static void copy_marker_address(volatile unsigned char *field, const unsigned ch
 
 static int bm3_profile(control_link link) {
     const int override = bm3_override_profile();
-    if (override >= 0) { printf("Using selected CustomROM profile %s.\n", profiles[override].rom); return override; }
+    if (override >= 0) { fprintf(stderr, "Using selected CustomROM profile %s.\n", profiles[override].rom); return override; }
     static const unsigned char addresses[][4]={
         {0x80,0x7f,0xfe,0x50},{0x09,0x77,0xfe,0x4c},
         {0x80,0x1f,0xfd,0xac},{0x80,0x05,0xfe,0x1e},
@@ -146,8 +208,15 @@ static int bm3_profile(control_link link) {
         }
         if (n==-2 && unsupported_marker_read(negative)) continue;
         if (n<0) {
-            if (n==-2) printf("CustomROM identification refused (NRC %02X).\n",negative);
-            else puts("No Bootmod3 CustomROM identification reply.");
+            if (n==-2) {
+                /* The marker is locked: identify the address family by readback instead (no writes). */
+                const int family=bm3_family_probe(link);
+                if (family>=0) {
+                    fprintf(stderr, "Marker locked (NRC %02X); using the %s address family.\n", negative, profiles[family].rom);
+                    return family;
+                }
+                printf("CustomROM identification refused (NRC %02X). Pick the ROM in the Assistant.\n",negative);
+            } else puts("No Bootmod3 CustomROM identification reply.");
             return -1;
         }
         if (n==(int)(offset+BM3_MARKER_SIZE)) {
@@ -256,6 +325,7 @@ static void control(control_link fd, const char *mode, unsigned value) {
 int main(int argc,char **argv) {
     unsigned value, port=6801;
     if (argc<5 || strcmp(argv[1],"--host")) return 2;
+    set_worker_dir(argv[0]);
     for (int i=5;i<argc;i+=2) {
         if (i+1>=argc) return 2;
         if (!strcmp(argv[i],"--port")) port=number(argv[i+1],1,65535);
