@@ -114,6 +114,11 @@ static int bm3_override_profile(void) {
     return found;
 }
 
+static void copy_marker_address(volatile unsigned char *field, const unsigned char *address) {
+    /* These packet fields may be unaligned on QNX ARM. Keep the stores byte-wide. */
+    for (unsigned i=0; i<4; ++i) field[i]=address[i];
+}
+
 static int bm3_profile(control_link link) {
     const int override = bm3_override_profile();
     if (override >= 0) { printf("Using selected CustomROM profile %s.\n", profiles[override].rom); return override; }
@@ -129,8 +134,8 @@ static int bm3_profile(control_link link) {
         unsigned char define[]={0x2c,2,0xf3,1,0x24,0,0,0,0,0,BM3_MARKER_SIZE};
         unsigned char direct[]={0x23,0x14,0,0,0,0,BM3_MARKER_SIZE};
         unsigned negative, offset=3;
-        memcpy(define+5,addresses[i],4);
-        memcpy(direct+2,addresses[i],4);
+        copy_marker_address(define+5,addresses[i]);
+        copy_marker_address(direct+2,addresses[i]);
         // Defining F301 again appends data unless the previous range is cleared.
         int n=exchange(link,0x12,clear,sizeof clear,cleared,sizeof cleared,reply,sizeof reply,1600,&negative);
         if (n>=4) n=exchange(link,0x12,define,sizeof define,defined,sizeof defined,reply,sizeof reply,1600,&negative);
@@ -192,6 +197,12 @@ static void control(control_link fd, const char *mode, unsigned value) {
         const unsigned char req[]={0x2f,0x60,0xfd,value?3:0,value==1?0x14:0x23,value==1?0xfe:0x28};
         const unsigned char ack[]={0x6f,0x60,0xfd,req[3]};
         n=exchange(fd,0x12,req,value?6:4,ack,sizeof ack,reply,sizeof reply,1600,&negative);
+        /* S55 (MEVD17.2.G) rejects the 6-byte override. Upstream issue #42 captured these
+           8-byte forms being acknowledged on an F80 M3; valve position was not verified. */
+        if (value && n==-2 && (negative==0x13 || negative==0x31)) {
+            const unsigned char wide[]={0x2f,0x60,0xfd,3,value==1?0x14:0xeb,value==1?0x7a:0x85,0xfa,0xff};
+            n=exchange(fd,0x12,wide,sizeof wide,ack,sizeof ack,reply,sizeof reply,1600,&negative);
+        }
         if (n>=4) puts("Exhaust flap request accepted by DME.");
         else puts("Exhaust flap request could not be confirmed.");
         return;
