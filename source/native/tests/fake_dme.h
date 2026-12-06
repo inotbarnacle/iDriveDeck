@@ -32,6 +32,8 @@ void fake_dme_hs_no_target(void);                            /* the same, then a
 void fake_dme_set_handshake(void (*hs)(void));               /* NULL: no handshake at all */
 void fake_dme_run_hook(void *app);                           /* the handshake, then park until stopped */
 void fake_dme_deliver_tunnel_reply(uint16_t fkt, const uint8_t *inner, size_t ilen);
+/* The same tunnel reply naming another ECU in its routine header. */
+void fake_dme_deliver_tunnel_reply_from(uint8_t ecu, uint16_t fkt, const uint8_t *inner, size_t ilen);
 void fake_dme_deliver_payload(uint16_t fkt, const uint8_t *payload, size_t n);
 
 #endif

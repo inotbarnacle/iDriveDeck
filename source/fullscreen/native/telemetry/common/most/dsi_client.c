@@ -13,7 +13,6 @@
 
 #define MAX_PAIRS_KEPT 512
 #define MAX_PAIRS_SEEN 4096
-#define MAX_CONNECT_KEPT 16
 #define MAX_MSG_LEN 0x1000
 
 #ifdef MOST_HOST
@@ -272,19 +271,22 @@ static void read_message(void *stream)
             return;
         }
     }
-    for (i = 0; i < len && i < 16; i++)
-        snprintf(hexs + 2 * i, 3, "%02x", buf[i]);
-    hexs[2 * i] = 0;
-    /* A reply to 22 F190 (62 F1 90 and the VIN) is never logged: its bytes are left out, its length stays. */
-    for (i = 0; i + 3 <= len; i++)
-        if (buf[i] == 0x62 && buf[i + 1] == 0xF1 && buf[i + 2] == 0x90) {
-            strcpy(hexs, "(F190 reply, not shown)");
-            break;
-        }
-    /* Every record at info level, so a trace shows whether anything arrived at all. */
-    most_log(MOST_LOG_I, "dsi.rx", "kind=%u tr=%u flags=0x%x tgt=%04x src=%04x %02x.%02x fkt=%03x op=%x client=%x len=%u p=%s",
-          (unsigned)kind, (unsigned)transport, (unsigned)flags, target, source, fb, inst, fkt, op,
-          (unsigned)client, (unsigned)len, hexs);
+    /* Every record at info level, so a trace shows whether anything arrived at all. Built only when info
+       logging is on: this runs for every incoming message, so the hex dump and VIN scan are wasted otherwise. */
+    if (g_loglevel >= MOST_LOG_I) {
+        for (i = 0; i < len && i < 16; i++)
+            snprintf(hexs + 2 * i, 3, "%02x", buf[i]);
+        hexs[2 * i] = 0;
+        /* A reply to 22 F190 (62 F1 90 and the VIN) is never logged: its bytes are left out, its length stays. */
+        for (i = 0; i + 3 <= len; i++)
+            if (buf[i] == 0x62 && buf[i + 1] == 0xF1 && buf[i + 2] == 0x90) {
+                strcpy(hexs, "(F190 reply, not shown)");
+                break;
+            }
+        most_log(MOST_LOG_I, "dsi.rx", "kind=%u tr=%u flags=0x%x tgt=%04x src=%04x %02x.%02x fkt=%03x op=%x client=%x len=%u p=%s",
+              (unsigned)kind, (unsigned)transport, (unsigned)flags, target, source, fb, inst, fkt, op,
+              (unsigned)client, (unsigned)len, hexs);
+    }
     /* Inbound records are kind 2. Flags 4..9 (transmission status) and 0x13..0x15 (segment skipped) are not
        reports. */
     if (kind == 2 && ((flags >= 4 && flags <= 9) || (flags >= 0x13 && flags <= 0x15))) {
@@ -302,9 +304,10 @@ static void read_connect(void *stream)
 {
     uint32_t n, i;
     uint16_t dev, key, want;
-    if (!RD(n, 4))
+    /* Sanity bound only: nothing is stored, so a lower cap would stop the search early and miss the 0x06F0
+       target when the server lists more connections before it. */
+    if (!RD(n, 4) || n > MAX_PAIRS_SEEN)
         return;
-    if (n > MAX_CONNECT_KEPT) n = MAX_CONNECT_KEPT;
     pthread_mutex_lock(&g_mu);
     want = g_key;
     pthread_mutex_unlock(&g_mu);
@@ -327,9 +330,10 @@ static void read_disconnect(void *stream)
 {
     uint32_t n, i;
     uint16_t key, want;
-    if (!RD(n, 4))
+    /* Sanity bound only: nothing is stored, so a lower cap would stop the search early and miss the 0x06F0
+       target when the server lists more connections before it. */
+    if (!RD(n, 4) || n > MAX_PAIRS_SEEN)
         return;
-    if (n > MAX_CONNECT_KEPT) n = MAX_CONNECT_KEPT;
     pthread_mutex_lock(&g_mu);
     want = g_key;
     pthread_mutex_unlock(&g_mu);

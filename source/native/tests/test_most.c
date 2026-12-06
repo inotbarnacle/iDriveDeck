@@ -95,6 +95,8 @@ static const uint8_t INNER_OK[5] = { 0x62, 0x42, 0x05, 0x31, 0xE5 };
 static const uint8_t PENDING[3] = { 0x7F, 0x22, 0x78 };
 
 static void reply_ok(void) { fake_dme_deliver_tunnel_reply(0x050, INNER_OK, sizeof INNER_OK); }
+/* A reply naming another ECU (a late one from an earlier module) is not the DME's, even with matching bytes. */
+static void other_ecu_only(void) { fake_dme_deliver_tunnel_reply_from(0x18, 0x050, INNER_OK, sizeof INNER_OK); }
 static void reply_nrc(void) { static const uint8_t n[3] = { 0x7F, 0x22, 0x31 }; fake_dme_deliver_tunnel_reply(0x050, n, 3); }
 static void foreign_then_ok(void)
 {
@@ -611,6 +613,7 @@ int main(void)
     test_simple(fake_dme_hs_up, pending_then_ok, 2000, MOST_REPLY, 1);
     test_simple(fake_dme_hs_up, route_refusal, 2000, MOST_NOROUTE, 0);
     test_simple(fake_dme_hs_up, reply_100, 300, MOST_TIMEOUT, 0);   /* over 64 inner bytes: dropped */
+    test_simple(fake_dme_hs_up, other_ecu_only, 300, MOST_TIMEOUT, 0);
     test_nrc_is_a_reply();
     test_no_target();
     test_open_variants();

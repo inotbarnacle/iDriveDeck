@@ -197,13 +197,16 @@ int DSIWrite(void *stream, const void *p, int size, int align)
     return 0;
 }
 
+/* As the car's DSI base: Read first rounds the body cursor up to the requested alignment, then returns the
+   number of bytes copied. The body follows a 16-byte callback header, so body offsets keep that alignment. */
 int DSIRead(void *stream, void *p, int size, int align)
 {
-    (void)align;
-    if (g_rd_pos + (size_t)size > g_rd_n) { set_err(stream); return -1; }
-    memcpy(p, g_rd + g_rd_pos, (size_t)size);
-    g_rd_pos += (size_t)size;
-    return 0;
+    size_t pos = g_rd_pos;
+    if (align > 1) pos = (pos + (size_t)align - 1) & ~((size_t)align - 1);
+    if (pos + (size_t)size > g_rd_n) { set_err(stream); return -1; }
+    memcpy(p, g_rd + pos, (size_t)size);
+    g_rd_pos = pos + (size_t)size;
+    return size;
 }
 
 int DSIWriteString2(void *stream, const char **s)

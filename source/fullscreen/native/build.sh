@@ -16,14 +16,17 @@ for pair in libstdc++.so:libstdc++.so.6 libsocket.so:libsocket.so.3 libm.so:libm
     fi
 done
 telemetry=native/telemetry
-c() { qcc -V4.4.2,gcc_ntoarmv7le -Wc,-std=c99 -include stddef.h -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
+# gcc 4.4.2 (QNX SDP 6.5) has no -mno-unaligned-access and never emits unaligned accesses; newer ones need it.
+noua=
+if ntoarm-gcc -mno-unaligned-access -E -x c /dev/null >/dev/null 2>&1; then noua=-mno-unaligned-access; fi
+c() { qcc -V4.4.2,gcc_ntoarmv7le -Wc,-std=c99 -D_QNX_SOURCE= -Wc,-include,stddef.h $noua -Wall -Wextra -Werror "$@"; }
 c -I"$telemetry/common" -fPIC -O2 -c "$telemetry/common/gauge_core.c" -o native/out/gauge_core.o
 build_plugin() {
     name="$1"
     source="$2"
     shift 2
     mkdir -p "native/out/$name"
-    qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -Wc,-std=gnu++98 -mno-unaligned-access -Wall -Wextra -Werror \
+    qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -Wc,-std=gnu++98 $noua -Wall -Wextra -Werror \
         -D_QNX_SOURCE -Inative/sdk -Inative/generated -I"$telemetry/common" -I"$telemetry/ipc" -O2 -fno-exceptions -fPIC -shared \
         "native/src/$source.cpp" "$@" "$NBTEVO_FRAMEWORKS_DIR/libAppFramework.A.so" \
         "$NBTEVO_FRAMEWORKS_DIR/libCoreFramework.A.so" -Lnative/out/link -lsocket -lm \

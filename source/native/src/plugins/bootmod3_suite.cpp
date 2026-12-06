@@ -6,12 +6,14 @@
 #endif
 #include "diagnostic_worker.h"
 #include "diagnostic_gateway.h"
+#include "gauge_core.h"
 #include <stdio.h>
 #include <sys/wait.h>
 
 namespace {
 const unsigned kMapPoll = 0x4d48444du;
 const unsigned kMapClear = 0x4d484443u;
+const uint64_t kWorkerLimitMs = 15000; // a worker still running after this is stopped
 const char kMapWorker[] = "/var/opt/hmi/data/ID5/Plugins/" ID6_MENU_NAME "/bootmod3-qnx";
 }
 
@@ -20,6 +22,9 @@ class Bootmod3SuiteApp : public bmw::PluginApp {
     CompanionSurface companion_;
 #endif
     pid_t child_;
+    AsyncLaunch starter_;
+    uint64_t startedMs_;
+    bool identifyFailed_;
     int pipe_;
     unsigned generation_;
     unsigned resultModel_;
@@ -44,6 +49,7 @@ class Bootmod3SuiteApp : public bmw::PluginApp {
         pendingMap_=0;
         readingMap_=false;
         if (pipe_>=0) { close(pipe_); pipe_=-1; }
+        starter_.abandon();
         reap();
         if (child_>0) kill(child_,SIGTERM);
     }
@@ -57,7 +63,7 @@ class Bootmod3SuiteApp : public bmw::PluginApp {
 
     bool startRequest(unsigned value, unsigned function) {
         reap();
-        if (pipe_>=0 || child_>0) {
+        if (pipe_>=0 || child_>0 || starter_.pending()) {
             if (function==1 && readingMap_) pendingMap_=value;
             return true;
         }
@@ -73,15 +79,16 @@ class Bootmod3SuiteApp : public bmw::PluginApp {
         const char* args[]={worker,"--host",gateway.host(),mode,argument,0};
         if (fcntl(channel[0],F_SETFL,O_NONBLOCK)>=0 &&
             fcntl(channel[0],F_SETFD,FD_CLOEXEC)>=0 && fcntl(channel[1],F_SETFD,FD_CLOEXEC)>=0)
-            child_=launch(args,channel[1]);
-        close(channel[1]);
-        if (child_<0) {
+            starter_.start(args,channel[1]);
+        else close(channel[1]);
+        if (!starter_.pending()) {
             close(channel[0]);
             status("Could not start map request");
             return true;
         }
         pipe_=channel[0];
         used_=0;
+        startedMs_=bd_mono_ms();
         readingMap_=function==5;
         char message[32];
         if (function==1) snprintf(message,sizeof message,"Requesting map %u...",value);
@@ -99,7 +106,8 @@ class Bootmod3SuiteApp : public bmw::PluginApp {
     bool readMapOnEntry(const bmw::Parcel& event) {
         bool visible;
         if (event.readBool(visible)) {
-            if (visible) return startRequest(0,5);
+            // After a failed identification the menu does not probe again on every visit; a button press does.
+            if (visible && !identifyFailed_) return startRequest(0,5);
             pendingMap_=0;
         }
         return true;
@@ -108,7 +116,7 @@ class Bootmod3SuiteApp : public bmw::PluginApp {
 public:
     Bootmod3SuiteApp(bmw::IDispatcher& d,bmw::BasicString<char> name,unsigned maj,unsigned min,
             bmw::RHMIInterfaceVersion version,const bmw::Bundle& cfg,const bmw::Bundle& res)
-        : PluginApp(d,name,maj,min,version,cfg,res),child_(-1),pipe_(-1),
+        : PluginApp(d,name,maj,min,version,cfg,res),child_(-1),startedMs_(0),identifyFailed_(false),pipe_(-1),
           generation_(0),
           resultModel_(50u),
           pendingMap_(0),
@@ -172,6 +180,15 @@ public:
         if (!data.readUInt32(generation)) return false;
         if (generation!=generation_) return true;
         if (key==kMapClear) { status(""); return true; }
+        if (starter_.pending()) {
+            pid_t started;
+            if (starter_.collect(started)) child_=started;
+        }
+        if ((pipe_>=0 || child_>0 || starter_.pending()) && bd_mono_ms()-startedMs_>kWorkerLimitMs) {
+            stopWorker();
+            status("The diagnostic worker did not answer in time.");
+            return true;
+        }
         if (pipe_>=0) {
             ssize_t n=read(pipe_,result_+used_,sizeof result_-1-used_);
             if (n>0) used_+=static_cast<size_t>(n);
@@ -181,12 +198,15 @@ public:
                 while (used_ && (result_[used_-1]=='\n' || result_[used_-1]=='\r')) --used_;
                 result_[used_]=0;
                 status(used_ ? result_ : "No result received from the diagnostic worker.");
+                identifyFailed_=!strncmp(result_,"CustomROM identification",24) ||
+                                !strncmp(result_,"This Bootmod3 CustomROM",23) ||
+                                !strncmp(result_,"No Bootmod3 CustomROM",21);
                 if (!strncmp(result_,"Confirmed: ",11) || !strncmp(result_,"Accepted by DME: Map ",21))
                     postStatusEvent(kMapClear,3500u);
             }
         }
         reap();
-        if (pipe_>=0 || child_>0) postPoll();
+        if (pipe_>=0 || child_>0 || starter_.pending()) postPoll();
         else {
             readingMap_=false;
             if (pendingMap_) {

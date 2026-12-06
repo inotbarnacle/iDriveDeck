@@ -12,6 +12,7 @@
 #include <netinet/tcp.h>
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -114,6 +115,112 @@ int diag_hsfz_connect(const char *host, unsigned port) {
     int fd=connect_ipv4("169.254.21.3",port);
     if (fd>=0 || port!=6801 || !discover_gateway(candidate)) return fd;
     return connect_ipv4(candidate,port);
+}
+
+/* ---- Gateway on the head unit's internal network (no ENET cable) -------------------------------------------
+ * With the ENET cable out, the wired link-local gateway is gone. The Supra (J29) build reaches the gateway's
+ * HSFZ port on the head unit's internal VLAN at 160.48.199.16. On an F36 .97 and .186 refused 6801 and .16 was
+ * not tried, so the whole /24 is tried at once: one non-blocking connect per address, the first to complete wins.
+ * A found address is cached and tried first next time. The caller's first UDS reply is the real proof. */
+#define DIAG_INTERNAL_CACHE "/var/opt/hmi/data/ID5/gateway-internal.txt"
+#define DIAG_INTERNAL_NET   "160.48.199"
+
+static int read_cached(const char *path, char host[16]) {
+    FILE *f = fopen(path, "r");
+    char line[32];
+    struct in_addr a;
+    int ok = 0;
+    if (!f) return 0;
+    if (fgets(line, sizeof line, f)) {
+        size_t n = strlen(line);
+        while (n && (line[n-1]=='\n' || line[n-1]=='\r' || line[n-1]==' ')) line[--n] = 0;
+        ok = n < 16 && inet_pton(AF_INET, line, &a) == 1;
+        if (ok) strcpy(host, line);
+    }
+    fclose(f);
+    return ok;
+}
+
+static void write_cached(const char *path, const char *host) {
+    char tmp[200];
+    FILE *f;
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    f = fopen(tmp, "w");
+    if (!f) return;
+    fprintf(f, "%s\n", host);
+    if (fclose(f) == 0) rename(tmp, path);
+    else remove(tmp);
+}
+
+static int scan_internal(const char *net, unsigned port, char found[16]) {
+    enum { first = 1, last = 254, count = last - first + 1 };
+    int fds[count];
+    struct pollfd p[count];
+    int winner = -1, open = 0;
+    const uint64_t deadline = bd_mono_ms() + 1500;
+    for (int i = 0; i < count; ++i) {
+        char host[24];
+        struct sockaddr_in a;
+        fds[i] = -1;
+        snprintf(host, sizeof host, "%s.%d", net, first + i);
+        memset(&a, 0, sizeof a); a.sin_family = AF_INET; a.sin_port = htons((uint16_t)port);
+        if (inet_pton(AF_INET, host, &a.sin_addr) != 1) continue;
+        int fd = socket(AF_INET, SOCK_STREAM, 0);
+        if (fd < 0) break;                          /* out of descriptors: try what is open */
+        if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0 ||
+            (connect(fd, (struct sockaddr *)&a, sizeof a) < 0 && errno != EINPROGRESS)) { close(fd); continue; }
+        fds[i] = fd;
+        ++open;
+    }
+    while (open && winner < 0 && diag_running) {
+        int n = 0, map[count];
+        uint64_t now = bd_mono_ms();
+        if (now >= deadline) break;
+        for (int i = 0; i < count; ++i) if (fds[i] >= 0) {
+            p[n].fd = fds[i]; p[n].events = POLLOUT; p[n].revents = 0; map[n++] = i;
+        }
+        int rc = poll(p, (unsigned)n, (int)(deadline - now));
+        if (rc < 0 && errno == EINTR) continue;
+        if (rc <= 0) break;
+        for (int k = 0; k < n && winner < 0; ++k) {
+            int error = 0;
+            socklen_t len = sizeof error;
+            if (!p[k].revents) continue;
+            const int i = map[k];
+            if (!(p[k].revents & POLLOUT) || getsockopt(fds[i], SOL_SOCKET, SO_ERROR, &error, &len) || error) {
+                close(fds[i]); fds[i] = -1; --open;
+                continue;
+            }
+            winner = i;
+            snprintf(found, 16, "%s.%d", net, first + i);
+        }
+    }
+    for (int i = 0; i < count; ++i) if (fds[i] >= 0 && i != winner) close(fds[i]);
+    if (winner < 0) return -1;
+    int no_delay = 1;
+    setsockopt(fds[winner], IPPROTO_TCP, TCP_NODELAY, &no_delay, sizeof no_delay);
+    return fds[winner];
+}
+
+int diag_hsfz_connect_any(const char *host, unsigned port) {
+    /* Tests point the scan at a loopback /24 and a cache of their own. */
+    const char *net = getenv("ID6_INTERNAL_GATEWAY_NET");
+    const char *cache = getenv("ID6_INTERNAL_GATEWAY_CACHE");
+    char cached[16], found[16];
+    int fd = diag_hsfz_connect(host, port);
+    if (fd >= 0 || (port != 6801 && !net)) return fd;
+    if (!net) net = DIAG_INTERNAL_NET;
+    if (!cache) cache = DIAG_INTERNAL_CACHE;
+    if (read_cached(cache, cached) && (fd = connect_ipv4(cached, port)) >= 0) {
+        fprintf(stderr, "gateway: internal %s (cached)\n", cached);
+        return fd;
+    }
+    fd = scan_internal(net, port, found);
+    if (fd >= 0) {
+        fprintf(stderr, "gateway: internal %s\n", found);
+        write_cached(cache, found);
+    }
+    return fd;
 }
 
 /* Callers supply the UDS service, target, and response prefix. */

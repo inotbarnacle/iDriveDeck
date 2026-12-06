@@ -20,10 +20,10 @@ BM3_CLEAR = ("2c03f301", ["6c03f301"])
 
 class DriveAppsTest(unittest.TestCase):
     def run_worker(self, worker, args, transactions, env=None, stream="stdout", targets=None,
-                   reconnect=False):
+                   reconnect=False, bind="127.0.0.1"):
         errors = []
         with socket.socket() as listener:
-            listener.bind(("127.0.0.1", 0))
+            listener.bind((bind, 0))
             listener.listen()
             listener.settimeout(3)
 
@@ -181,10 +181,65 @@ class DriveAppsTest(unittest.TestCase):
                 ])
                 self.assertEqual(result,expected)
 
+    # Map-slot reads of the six profile families, in profile-list order (R1C9 family last).
+    BM3_FAMILY_MAPS = ("2314d001d00601", "2314d001600601", "2314d001a00601",
+                       "23146003800601", "23145003800601", "23144005e00601")
+
     def test_bm3_security_refusal_stops_identification(self):
+        # Locked DME and no family reads back: one bounded read per family, no marker retries, no guess.
         result=self.run_worker("bootmod3",["--current-map","0"],[
             BM3_CLEAR,
             ("2c02f30124807ffe5000ff",["7f2c33"]),
+        ]+[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS])
+        self.assertIn("identification refused (NRC 33)",result)
+        self.assertIn("Pick the ROM in the Assistant",result)
+
+    def test_bm3_locked_dme_picks_the_one_family_that_reads_back(self):
+        # F36 440i, R1C900001: the marker is locked, the R1C9 family's map slot and burble switch read back.
+        refused=[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS[:-1]]
+        result=self.run_worker("bootmod3",["--current-map","0"],[
+            BM3_CLEAR,
+            ("2c02f30124807ffe5000ff",["7f2c33"]),
+            *refused,
+            ("23144005e00601",["6301"]),
+            ("23144005e09901",["6300"]),
+            ("23144005e00601",["6301"]),
+        ])
+        self.assertEqual(result,"Current map: 2\n")
+
+    def test_bm3_locked_dme_never_guesses_between_two_families(self):
+        result=self.run_worker("bootmod3",["--map","2"],[
+            BM3_CLEAR,
+            ("2c02f30124807ffe5000ff",["7f2c33"]),
+            ("2314d001d00601",["6300"]), ("2314d001d09901",["6301"]),
+            *[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS[1:-1]],
+            ("23144005e00601",["6301"]), ("23144005e09901",["6300"]),
+        ])
+        self.assertIn("identification refused (NRC 33)",result)
+
+    def test_bm3_rom_profile_in_the_workers_own_folder_skips_identification(self):
+        # The full-screen bundle runs the worker from ID6FullBootmod3Suite; its rom-profile.txt must be found there.
+        global BUILD
+        saved=BUILD
+        with tempfile.TemporaryDirectory() as folder:
+            worker=Path(folder)/"bootmod3"
+            worker.write_bytes((saved/"bootmod3").read_bytes())
+            worker.chmod(0o755)
+            (Path(folder)/"rom-profile.txt").write_text("R1C900001\n")
+            BUILD=Path(folder)
+            try:
+                result=self.run_worker("bootmod3",["--current-map","0"],[("23144005e00601",["6302"])])
+            finally:
+                BUILD=saved
+        self.assertEqual(result,"Current map: 3\n")
+
+    def test_bm3_locked_dme_rejects_an_out_of_range_slot(self):
+        # A family whose map byte reads 0x57 is not this ROM; with no other match nothing is written.
+        result=self.run_worker("bootmod3",["--map","2"],[
+            BM3_CLEAR,
+            ("2c02f30124807ffe5000ff",["7f2c33"]),
+            *[(read,["7f2331"]) for read in self.BM3_FAMILY_MAPS[:-1]],
+            ("23144005e00601",["6357"]),
         ])
         self.assertIn("identification refused (NRC 33)",result)
 
@@ -362,6 +417,29 @@ class DriveAppsTest(unittest.TestCase):
             ("22f150",["62f1500f2500"]), ("22f150",["62f1500f2180"]),
             ("22f150",["62f1500f2520"])],targets=["29","19","39"])
         self.assertEqual(result,"Unsupported DSC 0F2500. Transfer case 0F2180. VIP 0F2520.\n")
+
+    def test_xdrive_finds_the_internal_gateway_without_an_enet_cable(self):
+        # No gateway at the given address (the ENET cable is out): the worker scans the internal /24 (here a
+        # loopback one), uses the address that accepts, and caches it for the next run.
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder) / "gateway-internal.txt"
+            env = dict(os.environ, ID6_INTERNAL_GATEWAY_NET="127.0.1", ID6_INTERNAL_GATEWAY_CACHE=str(cache))
+            for _ in range(2):  # the scan, then the cached address
+                result = self.run_worker("xdrive-control", ["--status", "0"], [
+                    ("22f150", ["62f1500f2500"]), ("22f150", ["62f1500f2180"]),
+                    ("22f150", ["62f1500f2520"])], targets=["29", "19", "39"], env=env, bind="127.0.1.77")
+                self.assertEqual(result, "Unsupported DSC 0F2500. Transfer case 0F2180. VIP 0F2520.\n")
+                self.assertEqual(cache.read_text(), "127.0.1.77\n")
+
+    def test_xdrive_without_any_gateway_reports_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            env = dict(os.environ, ID6_INTERNAL_GATEWAY_NET="127.0.2",
+                       ID6_INTERNAL_GATEWAY_CACHE=str(Path(folder) / "gateway-internal.txt"))
+            result = subprocess.run([BUILD/"xdrive-control", "--host", "127.0.0.1", "--status", "0",
+                                     "--port", str(self.closed_port())],
+                                    capture_output=True, text=True, timeout=10, env=env)
+            self.assertFalse((Path(folder) / "gateway-internal.txt").exists())
+            self.assertIn("gateway", result.stdout.lower())
 
     def test_dsc25_switch_requires_park_and_verified_lmv(self):
         ident = [("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe101"])]

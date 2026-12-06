@@ -52,10 +52,12 @@ static void sleep_us(long us)
     nanosleep(&ts, NULL);
 }
 
-/* DSI stream payloads, in native byte order. */
+/* DSI stream payloads, in native byte order. Scalars sit at their natural alignment, as the car's DSI base
+   writes them, so a kind 1/2 record has a 32-byte prefix (3 padding bytes after OpType). */
 typedef struct { uint8_t b[0x400]; size_t n; } pb_t;
-static void p32(pb_t *p, uint32_t v) { memcpy(p->b + p->n, &v, 4); p->n += 4; }
-static void p16(pb_t *p, uint16_t v) { memcpy(p->b + p->n, &v, 2); p->n += 2; }
+static void pad(pb_t *p, size_t a) { while (p->n % a) p->b[p->n++] = 0; }
+static void p32(pb_t *p, uint32_t v) { pad(p, 4); memcpy(p->b + p->n, &v, 4); p->n += 4; }
+static void p16(pb_t *p, uint16_t v) { pad(p, 2); memcpy(p->b + p->n, &v, 2); p->n += 2; }
 static void deliver(uint32_t id, const pb_t *p) { fake_dsi_deliver(0x200, id, p->b, p->n); }
 
 void fake_dme_give_client(void)
@@ -108,17 +110,22 @@ void fake_dme_deliver_payload(uint16_t fkt, const uint8_t *payload, size_t n)
     deliver(0x80000001u, &p);
 }
 
-void fake_dme_deliver_tunnel_reply(uint16_t fkt, const uint8_t *inner, size_t ilen)
+void fake_dme_deliver_tunnel_reply_from(uint8_t ecu, uint16_t fkt, const uint8_t *inner, size_t ilen)
 {
     uint8_t data[TUNNEL_HDR + REPLY_MAX];
     size_t dn = 0;
     data[dn++] = 0xF0; data[dn++] = 0x63;
     data[dn++] = 0x71; data[dn++] = 0x01;
     data[dn++] = 0x0F; data[dn++] = 0x0B;
-    data[dn++] = 0x12;
+    data[dn++] = ecu;
     data[dn++] = (uint8_t)(ilen >> 8); data[dn++] = (uint8_t)ilen;
     memcpy(data + dn, inner, ilen);
     fake_dme_deliver_payload(fkt, data, dn + ilen);
+}
+
+void fake_dme_deliver_tunnel_reply(uint16_t fkt, const uint8_t *inner, size_t ilen)
+{
+    fake_dme_deliver_tunnel_reply_from(0x12, fkt, inner, ilen);
 }
 
 /* Polls the record rather than the send hook, which a test may replace. */
