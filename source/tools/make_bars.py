@@ -6,19 +6,15 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from PIL import Image, ImageDraw
 
+from paint_app_accents import accent_colors
+
 ROOT = Path(__file__).resolve().parents[1] / 'native'
 BARS = (
     ('Boost', 'psi', 0, 35), ('AFR', '', 9, 19), ('Timing', 'deg', -20, 50),
     ('Intake air', r'\260F', -20, 100), ('Transmission', r'\260F', 0, 150),
     ('Rail pressure', 'psi', 0, 250), ('Oil pressure', 'psi', 0, 8), ('Coolant', r'\260F', 0, 130),
 )
-COLORS = (
-    ('BMW Orange', '#ff4f1a'), ('Blue', '#58ceff'), ('Green', '#6cdb93'), ('White', '#e2eaf0'),
-    ('Purple', '#ad72ff'), ('Pink', '#ff6cba'), ('Cyan', '#20f1e6'), ('Red', '#ff4545'),
-)
-MULTICOLOR = ('#58ceff', '#5de0bf', '#cbacff', '#ffbe70',
-              '#6cdb93', '#60c5ff', '#ffb76a', '#6fd9ba')
-THEMES = tuple(name for name, _ in COLORS) + ('Multicolor',)
+COLORS = tuple('#' + rgb for rgb in accent_colors((ROOT / 'src/common/deck_accent.h').read_text()))
 STEPS, FIRST = 32, 55000
 
 def add_props(component, x, y, w, h, image=False):
@@ -29,25 +25,30 @@ def add_props(component, x, y, w, h, image=False):
 def label(parent, identifier, model):
     return ET.SubElement(parent, 'label', id=str(identifier), model=str(model))
 
-def button(parent, identifier, action, text):
-    ET.SubElement(parent,'button',id=str(identifier),action=str(action),text=text)
+def bar_frame(step, color, size, steps, vertical=False):
+    width, height = size
+    image = Image.new('RGBA', size)
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, width-1, height-1), radius=4, fill='#263342')
+    if step:
+        if vertical:
+            length = max(6, round(height*step/steps))
+            box = (0, height-length, width-1, height-1)
+        else:
+            length = max(6, round(width*step/steps))
+            box = (0, 0, length-1, height-1)
+        draw.rounded_rectangle(box, radius=4, fill=color)
+    return image
+
 
 def build_assets():
     with ZipFile(ROOT/'manifests/BoostDeck_ALL_Images.zip','w', compression=ZIP_DEFLATED) as archive:
-        for color, fill in enumerate(tuple(fill for _, fill in COLORS) + MULTICOLOR):
-            for step in range(STEPS+1):
-                if color and not step:
-                    continue
-                image = Image.new('RGBA',(240,12))
-                draw = ImageDraw.Draw(image)
-                draw.rounded_rectangle((0,0,239,11),radius=4,fill='#263342')
-                if step:
-                    width = max(6, round(240*step/STEPS))
-                    draw.rounded_rectangle((0,0,width-1,11),radius=4,fill=fill)
+        for palette, color in enumerate(COLORS):
+            for step in range(1 if palette else 0, STEPS+1):
                 data = BytesIO()
-                image.save(data,format='PNG',optimize=True)
-                identifier = FIRST+color*STEPS+step
-                archive.writestr(ZipInfo(f'{identifier}.png'),data.getvalue(),ZIP_DEFLATED)
+                bar_frame(step, color, (240, 12), STEPS).save(data, format='PNG', optimize=True)
+                identifier = FIRST+palette*STEPS+step
+                archive.writestr(ZipInfo(f'{identifier}.png'), data.getvalue(), ZIP_DEFLATED)
 
 def main():
     root = ET.Element('pluginApps')
@@ -55,15 +56,10 @@ def main():
     entry = ET.SubElement(app,'entryButton',id='1',action='10')
     ET.SubElement(ET.SubElement(entry,'properties'),'property',id='23',value='2')
     actions = ET.SubElement(app,'actions')
-    for identifier, target in ((10,100),(31,104)):
-        ET.SubElement(actions,'hmiAction',id=str(identifier),target=str(target))
-    for identifier in range(40,40+len(THEMES)):
-        ET.SubElement(actions,'raAction',id=str(identifier))
+    ET.SubElement(actions,'hmiAction',id='10',target='100')
     models = ET.SubElement(app,'models')
     states = ET.SubElement(app,'hmiStates')
     gauges = ET.SubElement(states,'hmiState',id='100',text='BoostDeck')
-    options = ET.SubElement(gauges,'optionComponents')
-    button(options,33,31,'Gauge color')
     content = ET.SubElement(gauges,'components')
     for i in range(len(BARS)):
         ET.SubElement(models,'raDataModel',id=str(50+i),modelType='Richtext')
@@ -73,22 +69,13 @@ def main():
         x,y = 52+568*(i//4),22+101*(i%4)
         add_props(bar,x,y,512,17,True)
         add_props(reading,x,y+23,516,55)
-    ET.SubElement(models,'raDataModel',id='110',modelType='Richtext')
-    color_screen = ET.SubElement(states,'hmiState',id='104',parentId='100',text='Gauge color')
-    content = ET.SubElement(color_screen,'components')
-    label(content,389,110)
-    for i,name in enumerate(THEMES):
-        button(content,390+i,40+i,name)
     ET.indent(root,space='  ')
     ET.ElementTree(root).write(ROOT/'manifests/BoostDeck.xml',encoding='utf-8',xml_declaration=True)
     scales = [f'    {{{lo}, {hi}, "{name}", "{unit}"}}' for name,unit,lo,hi in BARS]
-    colors = ', '.join(f'"{name}"' for name in THEMES)
     (ROOT/'src/plugins/dial_scales.h').write_text(
         '// Generated by tools/make_bars.py.\n'
         f'static const unsigned kDialSteps = {STEPS};\n'
         f'static const unsigned kBarFirst = {FIRST};\n'
-        f'static const unsigned kMulticolor = {len(COLORS)};\n'
-        f'static const char *const kColorNames[] = {{{colors}}};\n'
         'static const struct DialScale { double minimum, maximum; const char *name, *unit; } kDialScales[] = {\n'
         + ',\n'.join(scales) + '\n};\n')
     build_assets()

@@ -221,6 +221,8 @@ static int open_most(struct diag_link *l) {
         else if (!strcmp(l->cfg.dsi_name, "shiftdeck")) gauge_port = SHIFT_MOST_PORT;
         else if (!strcmp(l->cfg.dsi_name, "launchdeck")) gauge_port = LAUNCH_MOST_PORT;
         else if (!strcmp(l->cfg.dsi_name, "warmdeck")) gauge_port = WARM_MOST_PORT;
+        else if (!strcmp(l->cfg.dsi_name, "sportdeck")) gauge_port = SPORT_MOST_PORT;
+        else if (!strcmp(l->cfg.dsi_name, "dpfdeck")) gauge_port = DPF_MOST_PORT;
     }
     if (gauge_port) {
         l->gauge_most_lock = gauge_bind(gauge_port);
@@ -280,7 +282,7 @@ int diag_link_up(struct diag_link *l) {
     return 0;
 }
 
-/* Only DME 0x12 has been seen through the tunnel. Loop workers hold the lease for each request and step
+/* The MOST tunnel can address other ECUs for diagnostic reads. Loop workers hold the lease and step
  * aside when a waiter showed up; a one-shot worker already holds it for the run. */
 static int most_request_link(struct diag_link *l, unsigned ecu, const unsigned char *uds, unsigned n,
                              const unsigned char *prefix, unsigned pn, unsigned char *reply, unsigned cap,
@@ -289,12 +291,15 @@ static int most_request_link(struct diag_link *l, unsigned ecu, const unsigned c
     enum most_rc rc;
     int lock = -1;
     if (l->lost) return -1;
-    if (!diag_running || ecu != MOST_ECU_DME || n == 0 || n > 16) return -3;
+    if (!diag_running || n == 0 || n > 16) return -3;
+    if (ecu > UINT8_MAX) return -3;
+    if (ecu != MOST_ECU_DME && uds[0] != 0x22 &&
+        !(l->cfg.transport == DIAG_AUTO_LIGHTING && ecu == 0x40)) return -3;
     if (l->cfg.kind == DIAG_LOOP) {
         pause_until(l->most_yield_until);   /* a yield does not count against the 300 ms */
         if ((lock = take_lease(LOOP_LEASE_WAIT_MS)) < 0) return -3;
     }
-    rc = most_request_wait(MOST_ECU_DME, uds, n, reply, cap, &len,
+    rc = most_request_wait((uint8_t)ecu, uds, n, reply, cap, &len,
                            timeout_ms > MOST_WAIT_MIN_MS ? timeout_ms : MOST_WAIT_MIN_MS);
     if (lock >= 0) {
         char waiting;

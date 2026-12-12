@@ -11,10 +11,10 @@ enum surface_page {
 };
 enum { surface_text_size = 36 };
 enum { surface_magic = 0x49443653 };
-enum { surface_bm3=40, surface_mg, surface_xdrive, surface_hybrid };
+enum { surface_bm3=40, surface_mg, surface_xdrive, surface_hybrid, surface_sport, surface_dpf, surface_appearance };
 
 static inline int companion_surface_page(unsigned page) {
-    return page>=surface_bm3 && page<=surface_hybrid;
+    return page>=surface_bm3 && page<=surface_appearance;
 }
 
 struct surface_state {
@@ -33,7 +33,7 @@ struct surface_state {
     char status[96];
     uint16_t boost_level[9];
     uint8_t boost_signal[9];
-    uint8_t boost_style, boost_color, launch_run_state, warm_fahrenheit, road_has_scene;
+    uint8_t boost_style, reserved, launch_run_state, warm_fahrenheit, road_has_scene;
 };
 
 /* The pipe delivers each state atomically even on hosts with the POSIX minimum. */

@@ -10,12 +10,18 @@ import (
 type panel struct{ width, height int }
 
 var (
+	layerSize   = regexp.MustCompile(`(?im)original size:\s*x\s*=\s*([0-9]{2,4}),\s*y\s*=\s*([0-9]{2,4})\b`)
+	framebuffer = regexp.MustCompile(`(?m)(?:geometry\s+|(?:^|:))([0-9]{3,4})[ x]([0-9]{3,4})(?:\s|[pi-]|$)`)
 	resolution  = regexp.MustCompile(`(?im)^[^\r\n]*resolution:\s*x\s*=\s*([0-9]{2,4}),\s*y\s*=\s*([0-9]{2,4})\b`)
 	touchCoding = regexp.MustCompile(`(?im)^#Coded is:[^\r\n]*\btouch_screen\b`)
 )
 
 func readPanel(output []byte) panel {
-	match := resolution.FindSubmatch(output)
+	return parsePanel(resolution, output)
+}
+
+func parsePanel(pattern *regexp.Regexp, output []byte) panel {
+	match := pattern.FindSubmatch(output)
 	if match == nil {
 		return panel{}
 	}
@@ -34,21 +40,22 @@ func (p panel) String() string {
 	return fmt.Sprintf("%d × %d", p.width, p.height)
 }
 
-func (p panel) compact() bool {
-	return p == (panel{800, 480}) || p == (panel{960, 480})
+// BMW RHMI uses a fixed logical height. Pick the widest bundled layout that fits the viewport.
+func (p panel) layout() panel {
+	if p.width*480 >= 1280*p.height {
+		return panel{1280, 480}
+	}
+	if p.width*480 >= 960*p.height {
+		return panel{960, 480}
+	}
+	return panel{800, 480}
 }
 
-func (p panel) automatic() bool {
-	return p.supported()
-}
+func (p panel) compact() bool { return p.layout().width < 1280 }
 
 func (p panel) supported() bool {
-	switch p {
-	case panel{800, 480}, panel{960, 480}, panel{1280, 480}, panel{1440, 540}, panel{1920, 720}:
-		return true
-	default:
-		return false
-	}
+	return p.width >= 640 && p.width <= 4096 && p.height >= 360 && p.height <= 2160 &&
+		p.width*3 >= p.height*5 && p.width <= p.height*4
 }
 
 func manualPanel(value string) panel {

@@ -17,21 +17,28 @@ bool layer_manager_available(void)
     return access(CONTROL,X_OK) == 0;
 }
 
-bool layer_manager_size(int *width, int *height)
+static bool read_size(const char *command, const char *label, int *width, int *height)
 {
-    FILE *output = popen(CONTROL " get screen 0 2>/dev/null","r");
+    FILE *output = popen(command,"r");
     if (!output) return false;
     bool found = false;
     char line[256];
     while (fgets(line,sizeof line,output)) {
-        char *field = strstr(line,"resolution:");
-        if (field && sscanf(field+strlen("resolution:")," x=%d, y=%d",width,height) == 2) {
+        char *field = strstr(line,label);
+        if (field && sscanf(field+strlen(label)," x=%d, y=%d",width,height) == 2) {
             found = true;
             break;
         }
     }
     pclose(output);
     return found;
+}
+
+bool layer_manager_size(int *width, int *height)
+{
+    if (read_size(CONTROL " get layer " HMI_LAYER " 2>/dev/null","original size:",width,height) &&
+        *width >= 640 && *height >= 360 && *width <= 4096 && *height <= 2160 && *width*3 >= *height*5 && *width <= *height*4) return true;
+    return read_size(CONTROL " get screen 0 2>/dev/null","resolution:",width,height);
 }
 
 bool layer_manager_surface_bound(void)
@@ -103,28 +110,37 @@ static bool own_visibility(unsigned visible)
     return system(command) == 0;
 }
 
-enum layer_result layer_manager_show(int width, int height)
+enum layer_result layer_manager_show(int width, int height, bool *configured)
 {
-    if (!layer_manager_surface_bound()) return layer_waiting;
+    if (!*configured) {
+        if (!layer_manager_surface_bound()) return layer_waiting;
+        char command[512];
+        snprintf(command,sizeof command,
+                 CONTROL " set surface %u source region 0 0 %d %d >/dev/null 2>&1 && "
+                 CONTROL " set surface %u destination region 0 0 %d %d >/dev/null 2>&1 && "
+                 CONTROL " set surface %u opacity 1.0 >/dev/null 2>&1 && "
+                 CONTROL " set surface %u accept 0 input events from devices 7 >/dev/null 2>&1",
+                 LIBRARY_SURFACE,width,height,LIBRARY_SURFACE,width,height,LIBRARY_SURFACE,LIBRARY_SURFACE);
+        if (system(command) != 0) return layer_error;
+        *configured = true;
+    }
 
     unsigned ids[max_surfaces];
     int count = read_order(ids);
     if (count < 0) return layer_error;
-    if (count != 1 || ids[0] != FACTORY_HMI_SURFACE) return layer_waiting;
+    int remaining = 0, hmi = -1;
+    for (int i = 0; i < count; ++i) {
+        if (ids[i] == LIBRARY_SURFACE) continue;
+        if (ids[i] == FACTORY_HMI_SURFACE) hmi = remaining;
+        ids[remaining++] = ids[i];
+    }
+    if (hmi < 0 || remaining == max_surfaces) return layer_waiting;
 
-    char command[512];
-    snprintf(command,sizeof command,
-             CONTROL " set surface %u source region 0 0 %d %d >/dev/null 2>&1 && "
-             CONTROL " set surface %u destination region 0 0 %d %d >/dev/null 2>&1 && "
-             CONTROL " set surface %u opacity 1.0 >/dev/null 2>&1 && "
-             CONTROL " set surface %u accept 0 input events from devices 7 >/dev/null 2>&1",
-             LIBRARY_SURFACE,width,height,LIBRARY_SURFACE,width,height,LIBRARY_SURFACE,LIBRARY_SURFACE);
-    if (system(command) != 0) return layer_error;
-    count = read_order(ids);
-    if (count != 1 || ids[0] != FACTORY_HMI_SURFACE) return layer_waiting;
-    ids[1] = ids[0];
-    ids[0] = LIBRARY_SURFACE;
-    if (!set_order(ids,2) || !own_visibility(1)) {
+    /* Put the dashboard directly above RHMI and preserve the other surfaces
+       in their current order, including overlays such as Weather. */
+    memmove(ids+hmi+1, ids+hmi, (remaining-hmi)*sizeof ids[0]);
+    ids[hmi] = LIBRARY_SURFACE;
+    if (!set_order(ids,remaining+1) || !own_visibility(1)) {
         layer_manager_hide();
         return layer_error;
     }

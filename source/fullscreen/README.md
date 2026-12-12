@@ -73,9 +73,8 @@ fault memory and re-reading the result.
   and Max Cooling on and off. The page shows worker replies and the last
   accepted map and cooling request from this session. The existing engine
   RPM check still applies to Max Cooling on.
-- **Road Jet** uses accelerator and steering data. The scene pauses above
-  8 km/h (about 5 mph) or when the speed reading is unavailable. With MOST
-  fallback, the game uses pedal input if the DME supplies speed and pedal data.
+- **Road Jet** uses accelerator and steering data. On the MOST fallback
+  path it uses the accelerator input alone.
 - **BEAMer** includes Front, Rear, Both, Insane, and Stop. The worker checks
   lighting-module support and checks for a valid speed of 8 km/h or less before
   each step. Leaving the page

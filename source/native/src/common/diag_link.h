@@ -6,7 +6,7 @@
 #include <signal.h>
 #include <stdint.h>
 
-enum { DIAG_AUTO, DIAG_HSFZ, DIAG_MOST };   /* transport */
+enum { DIAG_AUTO, DIAG_HSFZ, DIAG_MOST, DIAG_AUTO_LIGHTING };   /* transport */
 enum { DIAG_LOOP, DIAG_ONESHOT };           /* kind */
 struct diag_link_cfg { const char *host; unsigned port; int transport; int kind;
                        const char *dsi_name; int session; };

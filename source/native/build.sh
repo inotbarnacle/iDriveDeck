@@ -19,7 +19,7 @@ done
 ntoarm-gcc -dumpversion
 ntoarm-gcc -dumpmachine
 c() { qcc -V4.4.2,gcc_ntoarmv7le -Wc,-std=c99 -include stddef.h -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
-cxx() { qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -Wc,-std=gnu++98 -D_QNX_SOURCE -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
+cxx() { qcc -V4.4.2,gcc_ntoarmv7le_gpp -lang-c++ -DID6_NATIVE_APP_ACCENT -Wc,-std=gnu++98 -D_QNX_SOURCE -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
 c -Isrc/common -O2 -fPIC -c src/common/gauge_core.c -o out/core.o
 
 # Every worker carries the HSFZ-then-MOST link. dlopen and pthreads are in QNX libc; the DSI library is
@@ -40,11 +40,17 @@ worker src/workers/beamer_worker.c out/core.o -o out/beamer-qnx
 worker src/workers/road_jet_worker.c out/core.o -o out/road-jet-qnx
 
 worker src/workers/warm_deck_worker.c out/core.o -o out/warmdeck-collector-qnx
+worker src/workers/sport_deck_worker.c out/core.o -o out/sportdeck-collector-qnx
+worker src/workers/dpf_deck_worker.c src/common/dpf_core.c src/common/obd_capabilities.c src/common/dpf_regen_capabilities.c out/core.o -o out/dpfdeck-collector-qnx
 
 # The desktop installer stages this static helper on the head unit.
 c -O2 -static fileops.c -o out/gaugedeck-fileops
 
 # Plugins
+cxx -Isrc/common -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/wired_carplay.cpp \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libWiredCarPlay.so -o out/libWiredCarPlay.so
+
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC -shared src/plugins/boost_deck.cpp out/core.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libBoostDeck.so -o out/libBoostDeck.so
@@ -60,8 +66,8 @@ cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC 
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/bootmod3_suite.cpp \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libBootmod3Suite.so -o out/libBootmod3Suite.so
-cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/xdrive_control.cpp \
-    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
+cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/xdrive_control.cpp out/core.o \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket -lm \
     -Wl,--allow-shlib-undefined -Wl,-soname,libXDriveControl.so -o out/libXDriveControl.so
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/beamer.cpp \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout \
@@ -79,9 +85,35 @@ cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/w
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libWarmDeck.so -o out/libWarmDeck.so
 
+cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/sport_deck.cpp out/core.o \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libSportDeck.so -o out/libSportDeck.so
+c -Isrc/common -O2 -fPIC -c src/common/dpf_core.c -o out/dpf-core.o
+cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-strict-aliasing -fno-exceptions -fPIC -shared src/plugins/dpf_deck.cpp out/core.o out/dpf-core.o \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lm -lsocket \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libDPFDeck.so -o out/libDPFDeck.so
+
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/mg_flasher.cpp \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libMgFlasher.so -o out/libMgFlasher.so
 cxx -Isrc/common -Isrc/ipc -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/hybrid_deck.cpp out/core.o \
     "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout -lsocket \
     -Wl,--allow-shlib-undefined -Wl,-soname,libHybridDeck.so -o out/libHybridDeck.so
+
+# Appearance uses the head unit's graphics libraries at runtime.
+c -O2 src/appearance/snow.c \
+    ${QNX_SCREEN_POPEN_OBJECT:+"$QNX_SCREEN_POPEN_OBJECT"} -Lout -lm -lsocket -o out/deck-snow-qnx
+c -O2 src/appearance/accent_tool.c -Lout -lz -lm -o out/deck-accent-qnx
+cxx -Isrc/common -Isdk -O2 -fno-exceptions -fPIC -shared src/plugins/deck_appearance.cpp \
+    "$frameworks/libAppFramework.A.so" "$frameworks/libCoreFramework.A.so" -Lout \
+    -Wl,--allow-shlib-undefined -Wl,-soname,libDeckAppearance.so -o out/libDeckAppearance.so
+
+# Project-owned telemetry functions must resolve when the head unit loads a plugin.
+# The QNX runtime and BMW framework imports are supplied by the vehicle.
+for plugin in out/lib*.so; do
+    test -L "$plugin" && continue
+    if arm-unknown-nto-qnx6.5.0eabi-nm -D -u "$plugin" | grep -Eq '[[:space:]]U[[:space:]]+bd_'; then
+        echo "$plugin imports an unlinked telemetry function" >&2
+        exit 1
+    fi
+done

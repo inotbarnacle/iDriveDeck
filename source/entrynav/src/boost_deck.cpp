@@ -55,11 +55,9 @@ class BoostDeck : public bmw::PluginApp {
     pid_t collector_;
     bool stopping_;
     bool gauges_visible_;
-    unsigned color_;
     unsigned temperature_unit_;
     uint64_t retry_at_;
     void startVisibleCollector();
-    void selectColor(unsigned color);
     void selectTemperatureUnit(unsigned unit);
     char labels_[BD_COUNT][128];
     unsigned images_[BD_COUNT];
@@ -69,7 +67,7 @@ public:
               bmw::RHMIInterfaceVersion rhmi, const bmw::Bundle& cfg, const bmw::Bundle& res)
         : bmw::PluginApp(d,name,maj,mn,rhmi,cfg,res), fd_(-1), poll_generation_(0),
           received_(0), collector_(-1), stopping_(false), gauges_visible_(false),
-          color_(0), temperature_unit_(kFahrenheit), retry_at_(0) {
+          temperature_unit_(kFahrenheit), retry_at_(0) {
         resetDisplay();
     }
     virtual ~BoostDeck() { shutdown(); }
@@ -77,10 +75,6 @@ public:
     virtual bool onFinalize() { shutdown(); return true; }
     virtual bool invokeDataUpdate(unsigned key, const bmw::Parcel& data);
     bool gaugeVisibility(const bmw::Parcel&);
-    template <unsigned Color> bool changeColor(const bmw::Parcel&) {
-        selectColor(Color);
-        return true;
-    }
     template <unsigned Unit> bool changeTemperatureUnit(const bmw::Parcel&) {
         selectTemperatureUnit(Unit);
         save_temperature_unit(Unit);
@@ -132,25 +126,6 @@ bool BoostDeck::onInit() {
     action.m_exec=&bmw::Delegate<bool,const bmw::Parcel&>::execImpl<BoostDeck,&BoostDeck::gaugeVisibility>;
     addHandler(100u,11u,action);
     typedef bmw::Delegate<bool,const bmw::Parcel&> Action;
-    typedef bool (*Handler)(void*,const bmw::Parcel&);
-    static const Handler colorHandlers[] = {
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<0> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<1> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<2> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<3> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<4> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<5> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<6> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<7> >,
-        &Action::execImpl<BoostDeck,&BoostDeck::changeColor<kMulticolor> >
-    };
-    typedef char color_handler_count[(sizeof colorHandlers/sizeof colorHandlers[0] ==
-                                      sizeof kColorNames/sizeof kColorNames[0]) ? 1 : -1];
-    (void)sizeof(color_handler_count);
-    for (unsigned i=0;i<sizeof colorHandlers/sizeof colorHandlers[0];++i) {
-        action.m_exec=colorHandlers[i];
-        addHandler(40u+i,action);
-    }
     // The Temperature screen's buttons (tools/make_bars.py): Celsius is action 70, Fahrenheit 71.
     action.m_exec=&Action::execImpl<BoostDeck,&BoostDeck::changeTemperatureUnit<kCelsius> >;
     addHandler(70u,action);
@@ -159,7 +134,6 @@ bool BoostDeck::onInit() {
     // Each row's name is a label too (tools/make_bars.py), so the head unit draws it in its own font.
     for (unsigned i=0;i<BD_COUNT;++i) updateModel(120u+i,bmw::BasicString<char>(kDialScales[i].name));
     selectTemperatureUnit(load_temperature_unit());
-    selectColor(color_);
     bmw::Parcel visible(true);
     for (unsigned i=0;i<BD_COUNT;++i) setProperty(200u+i,3u,visible);
     refresh();
@@ -194,14 +168,6 @@ void BoostDeck::startVisibleCollector() {
     const char *args[]={kCollector,"--host",host,"--session",0};
     collector_=launch(args,-1);
     retry_at_=bd_mono_ms()+2000;
-}
-
-void BoostDeck::selectColor(unsigned color) {
-    color_=color;
-    char label[48];
-    snprintf(label,sizeof label,"Selected: %s",kColorNames[color_]);
-    updateModel(110u,bmw::BasicString<char>(label));
-    refresh();
 }
 
 void BoostDeck::selectTemperatureUnit(unsigned unit) {
@@ -272,8 +238,7 @@ void BoostDeck::refresh() {
             if (fraction>1) fraction=1;
             unsigned step=static_cast<unsigned>(fraction*kDialSteps+.5);
             if (step) {
-                const unsigned palette = color_ == kMulticolor ? kMulticolor + i : color_;
-                image += palette*kDialSteps+step;
+                image += step;
             }
         } else {
             strcpy(label,"--");

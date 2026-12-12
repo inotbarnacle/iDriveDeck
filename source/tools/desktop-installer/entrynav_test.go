@@ -11,9 +11,10 @@ import (
 )
 
 type entryTestRunner struct {
-	calls   []string
-	fail    string
-	archive []byte
+	calls       []string
+	fail        string
+	archive     []byte
+	framebuffer string
 }
 
 func (r *entryTestRunner) run(cmd string, input []byte, limit int) ([]byte, error) {
@@ -24,10 +25,25 @@ func (r *entryTestRunner) run(cmd string, input []byte, limit int) ([]byte, erro
 	if strings.HasPrefix(cmd, "cat /opt/hmi/lib/") {
 		return []byte(cmd), nil
 	}
+	if strings.HasPrefix(cmd, "fbset -s") {
+		return []byte(r.framebuffer), nil
+	}
 	if r.fail != "" && strings.Contains(cmd, r.fail) {
 		return []byte("framework differs"), errors.New("check failed")
 	}
 	return nil, nil
+}
+
+func TestEntryNavFitsDetectedIntermediateDisplay(t *testing.T) {
+	r := &entryTestRunner{framebuffer: "mode \"1024x600\"\n    geometry 1024 600 1024 1200 32\nendmode\n"}
+	out, err := entryNav(r, request{CheckOnly: true}, entryMenus[:1], []byte("Linux hu-entrynav 4.1 armv7l"))
+	if err != nil || !strings.Contains(out.Message, "1024 × 600 (detected)") {
+		t.Fatalf("automatic display: %v, %s", err, out.Message)
+	}
+	base, err := bundled.ReadFile("payload/entrynav/boostdeck-" + entryRelease + "-armhf.tar")
+	if err != nil || bytes.Equal(base, r.archive) {
+		t.Fatalf("adaptive payload: %v", err)
+	}
 }
 
 func TestEntryNavCompactDisplayUsesCompactArchive(t *testing.T) {

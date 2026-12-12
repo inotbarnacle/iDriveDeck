@@ -2,3 +2,6 @@ ID6FullBootmod3Suite Bootmod3Suite 40
 ID6FullMgFlasher MgFlasher 41
 ID6FullXDriveControl XDriveControl 42
 ID6FullHybridDeck HybridDeck 43
+ID6FullSportDeck SportDeck 44
+ID6FullDPFDeck DPFDeck 45
+ID6FullDeckAppearance DeckAppearance 46

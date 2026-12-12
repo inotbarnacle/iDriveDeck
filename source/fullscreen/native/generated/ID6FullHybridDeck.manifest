@@ -8,6 +8,6 @@
     <dependencies><pluginAppConnector>
       <type>Etch</type><id>242</id><asyncCallbacks>yes</asyncCallbacks>
     </pluginAppConnector></dependencies>
-    <parameters><DescFile>{pluginDir}/ID6FullHybridDeck.xml</DescFile></parameters>
+    <parameters><DescFile>{pluginDir}/ID6FullHybridDeck.xml</DescFile><ImageDBFile>{pluginDir}/ID6FullHybridDeck_ALL_Images.zip</ImageDBFile></parameters>
   </config>
 </plugin>

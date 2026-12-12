@@ -48,15 +48,33 @@ static void restore_code_session(struct diag_link *link) {
                             response,sizeof response,2000,&negative);
 }
 
-static void fault_codes(struct diag_link *link, int clear) {
-    /* Fault, pending, confirmed, failed since clear, or warning requested.
-     * Bits 0x10 and 0x40 only report incomplete tests. */
-    enum { fault_status = 0xaf, clear_timeout = 15000 };
-    const unsigned char read_request[]={0x19,0x02,fault_status}, read_reply[]={0x59,0x02};
+/* Include active, pending, confirmed and historical failure bits, plus warnings. */
+enum { fault_status = 0xaf, bmw_fault_status = 0x0c };
+
+static int read_codes(struct diag_link *link, unsigned char *reply, unsigned capacity,
+                      unsigned *negative, int trace, unsigned mask) {
+    const unsigned char request[]={0x19,0x02,(unsigned char)mask}, prefix[]={0x59,0x02};
+    const int count=diag_link_request(link,0x12,request,sizeof request,prefix,sizeof prefix,
+                                      reply,capacity,3500,negative);
+    if (trace) {
+        if (count<0) {
+            if (count==-2) fprintf(stderr,"DME 12 19 02 %02X rejected (NRC %02X)\n",mask,*negative);
+            else fprintf(stderr,"DME 12 19 02 %02X returned no matching reply\n",mask);
+        } else {
+            fprintf(stderr,"DME 12 19 02 %02X reply:",mask);
+            for (int i=0;i<count;++i) fprintf(stderr," %02X",reply[i]);
+            fputc('\n',stderr);
+        }
+    }
+    return count;
+}
+
+static void fault_codes(struct diag_link *link, int clear, int trace) {
+    enum { clear_timeout = 15000 };
     const unsigned char clear_request[]={0x14,0xff,0xff,0xff}, clear_reply[]={0x54};
     unsigned char reply[4094];
     unsigned negative;
-    unsigned supported_fault_status;
+    unsigned mask=fault_status, supported_fault_status;
     int n, i, count=0, shown=0, full, extended=0;
     if (!diag_link_up(link)) { puts("Diagnostic gateway unavailable"); return; }
     if (clear) {
@@ -93,12 +111,16 @@ static void fault_codes(struct diag_link *link, int clear) {
         // and verify in the same session before restoring its default.
         code_wait(350);
     }
-    n=diag_link_request(link,0x12,read_request,3,read_reply,2,reply,sizeof reply,1800,&negative);
+    n=read_codes(link,reply,sizeof reply,&negative,trace,mask);
+    if (n==-2 && negative==0x31 && diag_running) {
+        mask=bmw_fault_status;
+        n=read_codes(link,reply,sizeof reply,&negative,trace,mask);
+    }
     if (clear && n<3 && diag_running) {
         // Recheck is read-only. Reconnect on a lost HSFZ link without issuing another clear.
         if (n==-1 && !diag_link_on_most(link)) diag_link_drop(link);
         if (diag_link_up(link))
-            n=diag_link_request(link,0x12,read_request,3,read_reply,2,reply,sizeof reply,1800,&negative);
+            n=read_codes(link,reply,sizeof reply,&negative,trace,mask);
     }
     if (extended) restore_code_session(link);
     if (n==-2) {
@@ -108,12 +130,13 @@ static void fault_codes(struct diag_link *link, int clear) {
     full = diag_link_on_most(link) && n==MOST_INNER_MAX;   /* the tunnel reply filled its cap */
     if (full) n-=(n-3)%4;   /* it may end mid-record */
     if (n<3 || (n-3)%4!=0) { puts(clear ? "Clear acknowledged; recheck unavailable" : "No valid code response"); return; }
-    supported_fault_status=reply[2] & fault_status;
+    supported_fault_status=reply[2] & mask;
     for (i=3;i<n;i+=4)
         if (reply[i+3] & supported_fault_status) ++count;
-    if (clear) printf("Clear accepted; %d engine %s remain%s\n",count,
-                      count==1 ? "code" : "codes",count==1 ? "s" : "");
-    else printf("Engine: %d %s\n",count,count==1 ? "code" : "codes");
+    const char *coverage=mask==bmw_fault_status ? " (pending/confirmed only)" : "";
+    if (clear) printf("Clear accepted; %d engine %s remain%s%s\n",count,
+                      count==1 ? "code" : "codes",count==1 ? "s" : "",coverage);
+    else printf("Engine: %d %s%s\n",count,count==1 ? "code" : "codes",coverage);
     for (i=3;i<n && shown<128;i+=4) {
         if (!(reply[i+3] & supported_fault_status)) continue;
         printf("%02X%02X%02X  status %02X\n",reply[i],reply[i+1],reply[i+2],reply[i+3]);
@@ -126,7 +149,7 @@ static void fault_codes(struct diag_link *link, int clear) {
 int main(int argc, char **argv) {
     const char *host=0;
     unsigned port=6801;
-    int mode=0, transport=DIAG_AUTO, i;
+    int mode=0, transport=DIAG_AUTO, trace=0, i;
     struct diag_link link;
     struct diag_link_cfg cfg;
     for (i=1;i<argc;++i) {
@@ -135,12 +158,13 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i],"--transport") && i+1<argc && !strcmp(argv[i+1],"auto")) ++i;
         else if (!strcmp(argv[i],"--transport") && i+1<argc && !strcmp(argv[i+1],"hsfz")) { transport=DIAG_HSFZ; ++i; }
         else if (!strcmp(argv[i],"--transport") && i+1<argc && !strcmp(argv[i+1],"most")) { transport=DIAG_MOST; ++i; }
+        else if (!strcmp(argv[i],"--trace")) trace=1;
         else if (!strcmp(argv[i],"--codes") && !mode) mode=1;
         else if (!strcmp(argv[i],"--clear") && !mode) mode=2;
         else break;
     }
-    if (i!=argc || !mode || (transport==DIAG_HSFZ && !host)) {
-        fprintf(stderr,"Usage: %s [--host IPv4] [--transport auto|hsfz|most] [--port 6801] (--codes | --clear)\n",argv[0]);
+    if (i!=argc || !mode || (trace && mode!=1) || (transport==DIAG_HSFZ && !host)) {
+        fprintf(stderr,"Usage: %s [--host IPv4] [--transport auto|hsfz|most] [--port 6801] (--codes [--trace] | --clear)\n",argv[0]);
         return 2;
     }
     diag_link_signals();
@@ -152,7 +176,7 @@ int main(int argc, char **argv) {
                                : "Could not reserve the diagnostics connection");
         return 0;
     }
-    fault_codes(&link,mode==2);
+    fault_codes(&link,mode==2,trace);
     result_done();
     diag_link_close(&link);
     return 0;

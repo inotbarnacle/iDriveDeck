@@ -210,7 +210,7 @@ for row,(label,choices) in enumerate(BOOST_SETTINGS):
         element(picker,'button',id=3500+offset,action=4000+offset,text=text)
 
 signals = []
-for line in (root/'native/telemetry/common/boost_signals.def').read_text().splitlines():
+for line in (root.parent/'native/src/common/boost_signals.def').read_text().splitlines():
     match=re.match(r'SIGNAL\(([A-Z_]+),\s*"([^"]+)"',line)
     if match:
         signals.append(match.groups())
@@ -268,7 +268,7 @@ with (output / 'modules.txt').open('w') as modules:
         entry = 200 + i
         selected = {entry}
         if item['id'] == 'BoostDeck':
-            selected.update((214, 215, 2180, *range(2160, 2170)))
+            selected.update((214, 215, 2180, *range(2160, 2160+len(BOOST_SETTINGS))))
         if item['id'] == 'ShiftDeck':
             selected.add(216)
         if item['id'] == 'EngineCodes':

@@ -49,19 +49,19 @@ static void restore_code_session(struct diag_link *link) {
 }
 
 /* Include active, pending, confirmed and historical failure bits, plus warnings. */
-enum { fault_status = 0xaf };
+enum { fault_status = 0xaf, bmw_fault_status = 0x0c };
 
 static int read_codes(struct diag_link *link, unsigned char *reply, unsigned capacity,
-                      unsigned *negative, int trace) {
-    const unsigned char request[]={0x19,0x02,fault_status}, prefix[]={0x59,0x02};
+                      unsigned *negative, int trace, unsigned mask) {
+    const unsigned char request[]={0x19,0x02,(unsigned char)mask}, prefix[]={0x59,0x02};
     const int count=diag_link_request(link,0x12,request,sizeof request,prefix,sizeof prefix,
-                                      reply,capacity,1800,negative);
+                                      reply,capacity,3500,negative);
     if (trace) {
         if (count<0) {
-            if (count==-2) fprintf(stderr,"DME 12 19 02 AF rejected (NRC %02X)\n",*negative);
-            else fprintf(stderr,"DME 12 19 02 AF returned no matching reply\n");
+            if (count==-2) fprintf(stderr,"DME 12 19 02 %02X rejected (NRC %02X)\n",mask,*negative);
+            else fprintf(stderr,"DME 12 19 02 %02X returned no matching reply\n",mask);
         } else {
-            fputs("DME 12 19 02 AF reply:",stderr);
+            fprintf(stderr,"DME 12 19 02 %02X reply:",mask);
             for (int i=0;i<count;++i) fprintf(stderr," %02X",reply[i]);
             fputc('\n',stderr);
         }
@@ -74,7 +74,7 @@ static void fault_codes(struct diag_link *link, int clear, int trace) {
     const unsigned char clear_request[]={0x14,0xff,0xff,0xff}, clear_reply[]={0x54};
     unsigned char reply[4094];
     unsigned negative;
-    unsigned supported_fault_status;
+    unsigned mask=fault_status, supported_fault_status;
     int n, i, count=0, shown=0, full, extended=0;
     if (!diag_link_up(link)) { puts("Diagnostic gateway unavailable"); return; }
     if (clear) {
@@ -111,12 +111,16 @@ static void fault_codes(struct diag_link *link, int clear, int trace) {
         // and verify in the same session before restoring its default.
         code_wait(350);
     }
-    n=read_codes(link,reply,sizeof reply,&negative,trace);
+    n=read_codes(link,reply,sizeof reply,&negative,trace,mask);
+    if (n==-2 && negative==0x31 && diag_running) {
+        mask=bmw_fault_status;
+        n=read_codes(link,reply,sizeof reply,&negative,trace,mask);
+    }
     if (clear && n<3 && diag_running) {
         // Recheck is read-only. Reconnect on a lost HSFZ link without issuing another clear.
         if (n==-1 && !diag_link_on_most(link)) diag_link_drop(link);
         if (diag_link_up(link))
-            n=read_codes(link,reply,sizeof reply,&negative,trace);
+            n=read_codes(link,reply,sizeof reply,&negative,trace,mask);
     }
     if (extended) restore_code_session(link);
     if (n==-2) {
@@ -126,12 +130,13 @@ static void fault_codes(struct diag_link *link, int clear, int trace) {
     full = diag_link_on_most(link) && n==MOST_INNER_MAX;   /* the tunnel reply filled its cap */
     if (full) n-=(n-3)%4;   /* it may end mid-record */
     if (n<3 || (n-3)%4!=0) { puts(clear ? "Clear acknowledged; recheck unavailable" : "No valid code response"); return; }
-    supported_fault_status=reply[2] & fault_status;
+    supported_fault_status=reply[2] & mask;
     for (i=3;i<n;i+=4)
         if (reply[i+3] & supported_fault_status) ++count;
-    if (clear) printf("Clear accepted; %d engine %s remain%s\n",count,
-                      count==1 ? "code" : "codes",count==1 ? "s" : "");
-    else printf("Engine: %d %s\n",count,count==1 ? "code" : "codes");
+    const char *coverage=mask==bmw_fault_status ? " (pending/confirmed only)" : "";
+    if (clear) printf("Clear accepted; %d engine %s remain%s%s\n",count,
+                      count==1 ? "code" : "codes",count==1 ? "s" : "",coverage);
+    else printf("Engine: %d %s%s\n",count,count==1 ? "code" : "codes",coverage);
     for (i=3;i<n && shown<128;i+=4) {
         if (!(reply[i+3] & supported_fault_status)) continue;
         printf("%02X%02X%02X  status %02X\n",reply[i],reply[i+1],reply[i+2],reply[i+3]);

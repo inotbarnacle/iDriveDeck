@@ -4,9 +4,10 @@
 #include "surface_session.h"
 #include "companions.h"
 #include "gauge_core.h"
+#include <stdlib.h>
 
 class CompanionSurface {
-    enum { pollKey=0x49443643u, routeCount=160 };
+    enum { pollKey=0x49443643u, updateKey=0x49443655u, routeCount=160 };
     struct Route {
         CompanionSurface *screen;
         unsigned page, selection;
@@ -16,13 +17,8 @@ class CompanionSurface {
             } else {
                 bool focused;
                 if (!data.readBool(focused)) return true;
-                if (focused) {
-                    const companion_page *detail=companion_lookup(ID6_MENU_SURFACE,page);
-                    screen->active_=page;
-                    screen->selected_=detail && detail->count ? companion_buttons[detail->first].select : 0;
-                } else if (screen->active_==page) {
-                    screen->active_=0;
-                }
+                screen->focus(page,focused);
+                return true;
             }
             screen->draw();
             screen->schedule();
@@ -33,13 +29,14 @@ class CompanionSurface {
     SurfaceSession renderer_;
     Route routes_[routeCount];
     unsigned used_, active_, selected_;
-    bool queued_, visible_;
+    bool queued_, updateQueued_;
     char models_[80][96];
     char mainStatus_[96];
 
     void draw() {
         renderer_.reap();
-        if (!active_ && !visible_) return;
+        if (!active_ && !renderer_.running()) return;
+        const uint64_t now = bd_mono_ms();
         surface_state state;
         memset(&state,0,sizeof state);
         state.magic=surface_magic;
@@ -59,17 +56,44 @@ class CompanionSurface {
                              static_cast<int>(sizeof state.values[i])-1,value);
                 }
             }
-            if (!renderer_.open("/var/opt/hmi/data/ID5/Plugins/ID6LibraryLab")) return;
+            if (ID6_MENU_SURFACE==surface_xdrive) {
+                for (unsigned i=0;i<2;++i)
+                    snprintf(state.values[i],sizeof state.values[i],"%.*s",
+                             static_cast<int>(sizeof state.values[i])-1,models_[51+i]);
+            }
+            if (ID6_MENU_SURFACE==surface_sport || ID6_MENU_SURFACE==surface_dpf) {
+                for (unsigned i=0;i<9;++i)
+                    snprintf(state.values[i],sizeof state.values[i],"%.*s",
+                             static_cast<int>(sizeof state.values[i])-1,models_[50+i]);
+            }
+            if (ID6_MENU_SURFACE==surface_sport && active_==100) {
+                char *lateralEnd, *longitudinalEnd;
+                const double lateral = strtod(models_[59],&lateralEnd);
+                const double longitudinal = strtod(models_[68],&longitudinalEnd);
+                state.road_has_scene = lateralEnd!=models_[59] && longitudinalEnd!=models_[68] &&
+                    lateral >= -10 && lateral <= 10 && longitudinal >= -10 && longitudinal <= 10;
+                if (state.road_has_scene) {
+                    state.road_lane = static_cast<unsigned>((lateral+10)*100);
+                    state.road_altitude = static_cast<unsigned>((longitudinal+10)*100);
+                }
+            }
+            if (ID6_MENU_SURFACE==surface_dpf && active_==100)
+                snprintf(state.status,sizeof state.status,"%.44s  |  %.44s",models_[56],models_[60]);
+            if (!renderer_.open("/var/opt/hmi/data/ID5/Plugins/ID6LibraryLab", now)) return;
         }
-        visible_=renderer_.sendState(state,bd_mono_ms()) && active_;
+        renderer_.sendState(state,now);
+    }
+
+    void post(unsigned key, unsigned delay) {
+        bmw::Parcel data;
+        data.writeUInt32(key);
+        app_->post(bmw::Message(0x40000003u,data),delay);
     }
 
     void schedule() {
-        if (!app_ || !active_ || queued_) return;
+        if (!app_ || (!active_ && !renderer_.running()) || queued_) return;
         queued_=true;
-        bmw::Parcel data;
-        data.writeUInt32(pollKey);
-        app_->post(bmw::Message(0x40000003u,data),60u);
+        post(pollKey,100u);
     }
 
     void registerRoute(unsigned page, unsigned selection) {
@@ -87,21 +111,33 @@ class CompanionSurface {
     }
 
 public:
-    CompanionSurface() : app_(0),used_(0),active_(0),selected_(0),queued_(false),visible_(false) {
+    CompanionSurface() : app_(0),used_(0),active_(0),selected_(0),queued_(false),updateQueued_(false) {
         memset(models_,0,sizeof models_);
         mainStatus_[0]=0;
     }
 
-    void bind(bmw::PluginApp& owner) {
+    void bind(bmw::PluginApp& owner, unsigned ownerFocus = 0) {
         app_=&owner;
         used_=0;
         for (unsigned i=0;i<sizeof companion_pages/sizeof companion_pages[0];++i) {
             const companion_page& page=companion_pages[i];
             if (page.kind!=ID6_MENU_SURFACE) continue;
-            registerRoute(page.id,0);
+            if (page.id!=ownerFocus) registerRoute(page.id,0);
             for (unsigned offset=0;offset<page.count;++offset)
                 registerRoute(page.id,companion_buttons[page.first+offset].select);
         }
+    }
+
+    void focus(unsigned page, bool focused) {
+        if (focused) {
+            const companion_page *detail=companion_lookup(ID6_MENU_SURFACE,page);
+            active_=page;
+            selected_=detail && detail->count ? companion_buttons[detail->first].select : 0;
+        } else if (active_==page) {
+            active_=0;
+        }
+        draw();
+        schedule();
     }
 
     void update(unsigned model, const char *value) {
@@ -111,10 +147,18 @@ public:
             if (*p=='\r' || *p=='\n') *p=' ';
         if (ID6_MENU_SURFACE==surface_mg && (model==50 || model==51))
             snprintf(mainStatus_,sizeof mainStatus_,"%s",models_[model]);
-        draw();
+        if (app_ && active_ && !updateQueued_) {
+            updateQueued_ = true;
+            post(updateKey,1u);
+        }
     }
 
     bool poll(unsigned key) {
+        if (key == updateKey) {
+            updateQueued_=false;
+            if (active_) draw();
+            return true;
+        }
         if (key!=pollKey) return false;
         queued_=false;
         draw();

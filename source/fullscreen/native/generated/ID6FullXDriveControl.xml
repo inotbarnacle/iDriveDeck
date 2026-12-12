@@ -21,63 +21,116 @@
     </actions>
     <models>
       <raDataModel id="50" modelType="Richtext" />
+      <raDataModel id="51" modelType="Richtext" />
+      <raDataModel id="52" modelType="Richtext" />
     </models>
     <hmiStates>
       <hmiState id="100" text="xDrive Control (experimental)">
         <components>
-          <button id="200" text="Read transfer case mode" action="21" selectAction="8124">
+          <button id="200" text="Refresh mode" action="21" selectAction="8124">
             <properties>
-              <property id="20" value="62" />
-              <property id="21" value="100" />
-              <property id="9" value="545" />
-              <property id="10" value="43" />
+              <property id="20" value="632" />
+              <property id="21" value="98" />
+              <property id="9" value="600" />
+              <property id="10" value="76" />
             </properties>
           </button>
           <button id="201" text="Request rear-wheel drive" action="11" selectAction="8125">
             <properties>
-              <property id="20" value="627" />
-              <property id="21" value="100" />
-              <property id="9" value="545" />
-              <property id="10" value="43" />
+              <property id="20" value="632" />
+              <property id="21" value="190" />
+              <property id="9" value="600" />
+              <property id="10" value="76" />
             </properties>
           </button>
           <button id="202" text="Restore all-wheel drive" action="12" selectAction="8126">
             <properties>
-              <property id="20" value="62" />
-              <property id="21" value="148" />
-              <property id="9" value="545" />
-              <property id="10" value="43" />
+              <property id="20" value="632" />
+              <property id="21" value="282" />
+              <property id="9" value="600" />
+              <property id="10" value="76" />
             </properties>
           </button>
-          <label id="203" model="50" />
+          <label id="203" model="50">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="375" />
+              <property id="9" value="1184" />
+              <property id="10" value="70" />
+            </properties>
+          </label>
+          <label id="210" model="51">
+            <properties>
+              <property id="20" value="25" />
+              <property id="21" value="14" />
+              <property id="9" value="673" />
+              <property id="10" value="51" />
+            </properties>
+          </label>
+          <label id="211" model="52">
+            <properties>
+              <property id="20" value="25" />
+              <property id="21" value="72" />
+              <property id="9" value="673" />
+              <property id="10" value="45" />
+            </properties>
+          </label>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Confirm rear-wheel drive">
         <components>
-          <label id="204" text="In Park, parking brake set. Engine off, or running on F-series DSC_25." />
+          <label id="204" text="In Park, parking brake set. Engine off, or running on F-series DSC_25.">
+            <properties>
+              <property id="20" value="25" />
+              <property id="21" value="155" />
+              <property id="9" value="1170" />
+              <property id="10" value="110" />
+            </properties>
+          </label>
           <button id="205" action="22" text="Confirm rear-wheel drive" selectAction="8127">
             <properties>
-              <property id="20" value="62" />
-              <property id="21" value="100" />
-              <property id="9" value="545" />
-              <property id="10" value="43" />
+              <property id="20" value="632" />
+              <property id="21" value="98" />
+              <property id="9" value="600" />
+              <property id="10" value="76" />
             </properties>
           </button>
-          <label id="206" model="50" />
+          <label id="206" model="50">
+            <properties>
+              <property id="20" value="25" />
+              <property id="21" value="301" />
+              <property id="9" value="1170" />
+              <property id="10" value="104" />
+            </properties>
+          </label>
         </components>
       </hmiState>
       <hmiState id="102" parentId="100" text="Confirm all-wheel drive">
         <components>
-          <label id="207" text="In Park, parking brake set. Engine off, or running on F-series DSC_25." />
+          <label id="207" text="In Park, parking brake set. Engine off, or running on F-series DSC_25.">
+            <properties>
+              <property id="20" value="25" />
+              <property id="21" value="155" />
+              <property id="9" value="1170" />
+              <property id="10" value="110" />
+            </properties>
+          </label>
           <button id="208" action="23" text="Confirm all-wheel drive" selectAction="8128">
             <properties>
-              <property id="20" value="62" />
-              <property id="21" value="100" />
-              <property id="9" value="545" />
-              <property id="10" value="43" />
+              <property id="20" value="632" />
+              <property id="21" value="98" />
+              <property id="9" value="600" />
+              <property id="10" value="76" />
             </properties>
           </button>
-          <label id="209" model="50" />
+          <label id="209" model="50">
+            <properties>
+              <property id="20" value="25" />
+              <property id="21" value="301" />
+              <property id="9" value="1170" />
+              <property id="10" value="104" />
+            </properties>
+          </label>
         </components>
       </hmiState>
     </hmiStates>

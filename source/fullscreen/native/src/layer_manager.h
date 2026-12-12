@@ -11,7 +11,7 @@ enum layer_result { layer_error = -1, layer_waiting = 0, layer_ready = 1 };
 bool layer_manager_available(void);
 bool layer_manager_size(int *width, int *height);
 bool layer_manager_surface_bound(void);
-enum layer_result layer_manager_show(int width, int height);
+enum layer_result layer_manager_show(int width, int height, bool *configured);
 void layer_manager_hide(void);
 
 #endif

@@ -41,10 +41,10 @@ static int request(struct diag_link *link, unsigned ecu, const unsigned char *re
 
 static int supported(struct diag_link *link) {
     const unsigned char identity[] = {0x22, 0xf1, 0x50};
-    const unsigned char expected[] = {0x62, 0xf1, 0x50, 0x0f, 0x16, 0xb0};
+    const unsigned char expected[] = {0x62, 0xf1, 0x50};
     const unsigned char capability[] = {0x22, 0xd5, 0x42}, positive[] = {0x62, 0xd5, 0x42};
     unsigned char reply[64];
-    return request(link, 0x40, identity, sizeof identity, expected, sizeof expected, reply) == sizeof expected &&
+    return request(link, 0x40, identity, sizeof identity, expected, sizeof expected, reply) > (int)sizeof expected &&
            request(link, 0x40, capability, sizeof capability, positive, sizeof positive, reply) > 3;
 }
 
@@ -67,14 +67,14 @@ static enum PulseResult pulse(struct diag_link *link, unsigned lamp) {
     if (cancelled) return PULSE_FAILED;
     int n = diag_link_request(link, 0x40, req, sizeof req, positive, sizeof positive,
                               reply, sizeof reply, 250, &negative);
-    if (n == sizeof positive) return PULSE_ACCEPTED;
+    if (n == (int)sizeof positive) return PULSE_ACCEPTED;
     if (n == -2 && negative == 0x31) return PULSE_UNSUPPORTED;
     return PULSE_FAILED;
 }
 
 static void wait_until(uint64_t deadline) {
     uint64_t now;
-    while (!cancelled && (now = bd_mono_ms()) < deadline) poll(0, 0, deadline - now);
+    while (!cancelled && diag_running && (now = bd_mono_ms()) < deadline) poll(0, 0, deadline - now);
 }
 
 static unsigned char show(struct diag_link *link, unsigned pattern) {
@@ -82,7 +82,7 @@ static unsigned char show(struct diag_link *link, unsigned pattern) {
     int accepted = 0;
     if (cancelled || !emit('S')) return 0;
 
-    for (unsigned i = 0; i < lengths[pattern] && !cancelled; ++i) {
+    for (unsigned i = 0; i < lengths[pattern] && !cancelled && diag_running; ++i) {
         unsigned beat = patterns[pattern][i];
         unsigned mask = (beat & ~QUICK) & ~unavailable;
         unsigned active = 0;
@@ -121,20 +121,27 @@ int main(int argc, char **argv) {
         if (*end || !value || value > 65535) return 2;
         port = (unsigned)value;
     }
-    struct diag_link_cfg config = {argv[2], port, DIAG_HSFZ, DIAG_ONESHOT, 0, 0};
+    struct diag_link_cfg config = {argv[2], port, DIAG_AUTO_LIGHTING, DIAG_ONESHOT, "beamer", 0};
     struct diag_link link;
     diag_link_signals();
+    diag_link_init(&link, &config);
     struct sigaction action;
     memset(&action, 0, sizeof action);
     action.sa_handler = stop;
     sigemptyset(&action.sa_mask);
-    sigaction(SIGTERM, &action, 0);
-    sigaction(SIGINT, &action, 0);
-    diag_link_init(&link, &config);
     unsigned char result;
     if (!diag_link_reserve_oneshot(&link)) result = 'B';
-    else if (!diag_link_up(&link)) result = 'G';
-    else if (cancelled) result = 0;
+    else if (!diag_link_up(&link)) {
+        wait_until(bd_mono_ms() + 250);
+        result = !cancelled && diag_link_up(&link) ? 0 : 'G';
+    } else result = 0;
+    if (!result && !diag_link_on_most(&link)) {
+        sigaction(SIGTERM, &action, 0);
+        sigaction(SIGINT, &action, 0);
+    }
+    if (result || cancelled || !diag_running) {
+        /* No lighting requests on a failed connection or cancelled start. */
+    }
     else if (!supported(&link)) result = 'U';
     else if ((result = motion_status(&link)) != 0) {
         /* Neither the diagnostic session nor the lamps have been changed. */
@@ -151,7 +158,7 @@ int main(int argc, char **argv) {
             (void)request(&link, 0x40, normal, sizeof normal, normal_ok, sizeof normal_ok, reply);
         }
     }
-    if (result && !cancelled) (void)emit(result);
+    if (result && !cancelled && diag_running) (void)emit(result);
     diag_link_close(&link);
     return 0;
 }

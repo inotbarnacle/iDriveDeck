@@ -1,0 +1,479 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pluginApps>
+  <pluginApp applicationType="VehicleInformation" applicationWeight="217" text="iDrive Appearance">
+    <entryButton id="1" action="10">
+      <properties>
+        <property id="23" value="2" />
+      </properties>
+    </entryButton>
+    <actions>
+      <hmiAction id="10" target="100" />
+      <hmiAction id="11" target="101" />
+      <hmiAction id="12" target="102" />
+      <raAction id="20" />
+      <raAction id="26" />
+      <raAction id="30" />
+      <raAction id="31" />
+      <raAction id="32" />
+      <raAction id="33" />
+      <raAction id="34" />
+      <raAction id="35" />
+      <raAction id="36" />
+      <raAction id="37" />
+      <raAction id="38" />
+      <raAction id="39" />
+      <raAction id="40" />
+      <raAction id="41" />
+      <raAction id="42" />
+      <raAction id="43" />
+      <raAction id="44" />
+      <raAction id="45" />
+      <raAction id="46" />
+      <raAction id="60" />
+      <raAction id="61" />
+      <raAction id="62" />
+      <raAction id="63" />
+      <raAction id="64" />
+      <raAction id="65" />
+      <raAction id="66" />
+      <raAction id="67" />
+      <raAction id="68" />
+      <raAction id="69" />
+      <raAction id="70" />
+      <raAction id="71" />
+      <raAction id="72" />
+      <raAction id="73" />
+      <raAction id="74" />
+      <raAction id="75" />
+      <raAction id="76" />
+      <raAction id="47" />
+      <raAction id="80" />
+      <raAction id="81" />
+      <raAction id="82" />
+      <raAction id="83" />
+      <raAction id="90" />
+      <raAction id="91" />
+      <raAction id="92" />
+      <raAction id="93" />
+    </actions>
+    <models>
+      <raDataModel id="50" modelType="Richtext" />
+      <raDataModel id="51" modelType="Richtext" />
+      <raDataModel id="52" modelType="Richtext" />
+    </models>
+    <hmiStates>
+      <hmiState id="100" text="iDrive Appearance">
+        <components>
+          <button id="120" action="11" text="Factory UI">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="40" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="121" action="12" text="iDriveDeck UI">
+            <properties>
+              <property id="20" value="360" />
+              <property id="21" value="40" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="266" action="46" text="Factory accent">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="107" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="366" action="76" text="Default accent">
+            <properties>
+              <property id="20" value="360" />
+              <property id="21" value="107" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="122" action="20" text="Toggle snow">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="174" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="123" action="26" text="Toggle rain">
+            <properties>
+              <property id="20" value="360" />
+              <property id="21" value="174" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <button id="450" action="47" text="Restart iDrive">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="241" />
+              <property id="9" value="320" />
+              <property id="10" value="54" />
+            </properties>
+          </button>
+          <label id="124" model="50">
+            <properties>
+              <property id="20" value="20" />
+              <property id="21" value="330" />
+              <property id="9" value="660" />
+              <property id="10" value="42" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+      <hmiState id="101" text="Factory UI">
+        <components>
+          <button id="250" action="30">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="251" action="31">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="252" action="32">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="253" action="33">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="254" action="34">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="255" action="35">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="256" action="36">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="257" action="37">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="258" action="38">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="259" action="39">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="260" action="40">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="261" action="41">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="262" action="42">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="263" action="43">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="264" action="44">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="265" action="45">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="550" action="80">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="551" action="81">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="552" action="82">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="553" action="83">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <label id="269" model="51">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="405" />
+              <property id="9" value="652" />
+              <property id="10" value="52" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+      <hmiState id="102" text="iDriveDeck UI">
+        <components>
+          <button id="350" action="60">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="351" action="61">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="352" action="62">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="353" action="63">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="354" action="64">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="24" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="355" action="65">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="356" action="66">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="357" action="67">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="358" action="68">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="359" action="69">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="118" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="360" action="70">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="361" action="71">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="362" action="72">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="363" action="73">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="364" action="74">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="212" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="365" action="75">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="560" action="90">
+            <properties>
+              <property id="20" value="157" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="561" action="91">
+            <properties>
+              <property id="20" value="292" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="562" action="92">
+            <properties>
+              <property id="20" value="427" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <button id="563" action="93">
+            <properties>
+              <property id="20" value="562" />
+              <property id="21" value="306" />
+              <property id="9" value="116" />
+              <property id="10" value="76" />
+            </properties>
+          </button>
+          <label id="369" model="52">
+            <properties>
+              <property id="20" value="22" />
+              <property id="21" value="405" />
+              <property id="9" value="652" />
+              <property id="10" value="52" />
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>

@@ -7,7 +7,7 @@ import re
 import xml.etree.ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from make_bars import COLORS, MULTICOLOR, THEMES
+from make_bars import COLORS, STEPS, bar_frame
 
 ROOT = Path(__file__).resolve().parents[1] / "native"
 XML = ROOT / "manifests/BoostDeck.xml"
@@ -16,7 +16,8 @@ SIGNALS = re.findall(r'^SIGNAL\(\w+, "([^"]+)"',
 SLOTS = 9
 BACKGROUND = 56300
 BAR_EMPTY = 55000
-VERTICAL_EMPTY = 56100
+VERTICAL_EMPTY = 58000
+VERTICAL_STEPS = 20
 ALERT_BACKGROUND = 56999
 TRANSPARENT = 57000
 DIAL_FIRST = 57001
@@ -123,17 +124,12 @@ def update_xml():
             choose(actions, 2000 + offset, 2400 + offset, 2800 + offset, 520)
             radio(options, 700 + offset, 2000 + offset, 5000 + offset,
                   text_model=700 + offset)
-    for model, target, title in ((110, 104, "Gauge color"), (360, 501, "Engine profile"),
+    for model, target, title in ((360, 501, "Engine profile"),
                                   (None, 500, "Configure gauges")):
         goto(actions, target, target)
         if model is not None:
             richtext(models, model)
         button(settings, 550 + target, target, "" if model else title, model)
-    colors = page(states, 104, 520, "Gauge color")
-    for i, name in enumerate(THEMES):
-        radio_model(models, 5200 + i)
-        choose(actions, 2200 + i, 40 + i, 3000 + i, 520)
-        radio(colors, 390 + i, 2200 + i, 5200 + i, name)
     profile = page(states, 501, 520, "Engine profile")
     for i, caption in enumerate(("Gasoline", "Diesel (standard OBD PIDs)")):
         radio_model(models, 5210 + i)
@@ -184,8 +180,10 @@ def update_images(source, dest):
         bitmap = BytesIO()
         background.save(bitmap, format="PNG", optimize=True)
         for entry in original.infolist():
-            if entry.filename.removesuffix(".png").isdigit() and int(entry.filename[:-4]) >= ALERT_BACKGROUND:
-                continue
+            if entry.filename.endswith(".png") and entry.filename[:-4].isdigit():
+                identifier = int(entry.filename[:-4])
+                if BAR_EMPTY <= identifier < BACKGROUND or identifier >= ALERT_BACKGROUND:
+                    continue
             updated.writestr(entry, bitmap.getvalue() if entry.filename == background_name else original.read(entry))
 
         def write(identifier, image):
@@ -193,36 +191,47 @@ def update_images(source, dest):
             image.save(bitmap, format="PNG", optimize=True)
             updated.writestr(ZipInfo(f"{identifier}.png"), bitmap.getvalue(), ZIP_DEFLATED)
 
+        for first, steps, size in ((BAR_EMPTY, STEPS, (240, 12)),
+                                   (VERTICAL_EMPTY, VERTICAL_STEPS, (40, 250))):
+            for palette, color in enumerate(COLORS):
+                for step in range(1 if palette else 0, steps + 1):
+                    write(first + palette * steps + step,
+                          bar_frame(step, color, size, steps, vertical=first == VERTICAL_EMPTY))
+
         warning = Image.new("RGBA", (WIDTH, 43))
         ImageDraw.Draw(warning).rounded_rectangle((0, 0, WIDTH-1, 42), radius=8, fill="#74252a")
         write(ALERT_BACKGROUND, warning)
         write(TRANSPARENT, Image.new("RGBA", (1, 1)))
 
-        face = Image.new("RGBA", (DIAL_SIZE, DIAL_SIZE))
+        scale = 3
+        face = Image.new("RGBA", (DIAL_SIZE * scale, DIAL_SIZE * scale))
+        bounds = tuple(v * scale for v in (7, 7, 89, 89))
         draw = ImageDraw.Draw(face)
-        draw.ellipse((3,3,92,92), fill="#18212b", outline="#354656", width=2)
-        draw.arc((9,9,86,86), 135, 405, fill="#596c80", width=5)
+        draw.ellipse(bounds, fill="#15191e")
+        draw.arc(bounds, 135, 405, fill="#4c555e", width=5 * scale)
 
         def point(angle, radius):
             radians = math.radians(angle)
-            center = DIAL_SIZE / 2
-            return center + radius * math.cos(radians), center + radius * math.sin(radians)
+            return tuple(round((48 + radius * v) * scale) for v in (math.cos(radians), math.sin(radians)))
 
-        for tick in range(5):
-            angle = 135 + 270*tick/4
-            draw.line((point(angle, 30), point(angle, 36)), fill="#c2ced9", width=2)
-        write(DIAL_FIRST, face)
-        for palette, color in enumerate(tuple(fill for _, fill in COLORS) + MULTICOLOR):
+        for tick in range(9):
+            angle = 135 + 270 * tick / 8
+            draw.line((point(angle, 30 if tick % 2 == 0 else 33), point(angle, 35)),
+                      fill="#a8afb6", width=scale)
+        def write_dial(identifier, image):
+            small = image.resize((DIAL_SIZE, DIAL_SIZE), Image.Resampling.LANCZOS)
+            write(identifier, small.quantize(colors=40, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE))
+        write_dial(DIAL_FIRST, face)
+        for palette, color in enumerate(COLORS):
             for step in range(DIAL_STEPS + 1):
                 image = face.copy()
                 draw = ImageDraw.Draw(image)
-                angle = 135 + 270*step/DIAL_STEPS
+                angle = 135 + 270 * step / DIAL_STEPS
                 if step:
-                    draw.arc((9,9,86,86), 135, angle, fill=color, width=5)
-                draw.line(((48,48), point(angle,33)), fill=color, width=3)
-                draw.ellipse((44,44,52,52), fill=color)
-                identifier = DIAL_FIRST + 1 + palette*(DIAL_STEPS+1) + step
-                write(identifier, image)
+                    draw.arc(bounds, 135, angle, fill=color, width=5 * scale)
+                draw.polygon([point(angle + 90, 2.5), point(angle, 32), point(angle - 90, 2.5)], fill="#f2f4f6")
+                draw.ellipse(tuple(v * scale for v in (44,44,52,52)), fill=color)
+                write_dial(DIAL_FIRST + 1 + palette * (DIAL_STEPS + 1) + step, image)
 
 
 if __name__ == "__main__":

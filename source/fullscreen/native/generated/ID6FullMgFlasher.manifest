@@ -8,6 +8,6 @@
     <dependencies><pluginAppConnector>
       <type>Etch</type><id>240</id><asyncCallbacks>yes</asyncCallbacks>
     </pluginAppConnector></dependencies>
-    <parameters><DescFile>{pluginDir}/ID6FullMgFlasher.xml</DescFile></parameters>
+    <parameters><DescFile>{pluginDir}/ID6FullMgFlasher.xml</DescFile><ImageDBFile>{pluginDir}/ID6FullMgFlasher_ALL_Images.zip</ImageDBFile></parameters>
   </config>
 </plugin>

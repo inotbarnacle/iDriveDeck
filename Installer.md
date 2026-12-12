@@ -1,6 +1,6 @@
-# iDriveDeck Desktop Installer v0.7.19
+# iDriveDeck Desktop Installer v0.7.20
 
-[Download the installer](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.19). The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 folder for Intel or AMD PCs, or the ARM64 folder for Windows on ARM.
+[Download the installer](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.20). The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 folder for Intel or AMD PCs, or the ARM64 folder for Windows on ARM.
 
 ## Enable temporary SSH on NBT Evo
 
@@ -65,4 +65,4 @@ If a reset leaves empty iDriveDeck folders, rerun the current installer. It back
 
 For a working previous setup, record the installer's backup location before changing menus. If you need to roll back, use the matching intact transaction backup and its original folders. See [restore directions](AgentReadMe.md#uninstall).
 
-Use **My Vehicle → ID6 App Updates** on full-screen ID6 for future signed USB packages. The desktop installer installs v0.7.19.
+Use **My Vehicle → ID6 App Updates** on full-screen ID6 for future signed USB packages. The desktop installer installs v0.7.20.

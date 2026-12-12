@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<plugin>
+  <name>WiredCarPlay</name>
+  <type>App</type>
+  <file>{pluginDir}/WiredCarPlay</file>
+  <config>
+    <autoStart>yes</autoStart>
+    <dependencies>
+      <pluginAppConnector>
+        <type>Etch</type>
+        <id>245</id>
+        <asyncCallbacks>yes</asyncCallbacks>
+      </pluginAppConnector>
+    </dependencies>
+    <parameters>
+      <DescFile>{pluginDir}/WiredCarPlay.xml</DescFile>
+    </parameters>
+  </config>
+</plugin>

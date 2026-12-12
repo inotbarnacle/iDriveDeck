@@ -199,6 +199,7 @@ static inline int find_gateways(const char *device, const char *to, unsigned por
     return (int)n_found;
 }
 
+#ifndef GATEWAY_TOOL
 /* Saves address for every app, as setup.sh does: written whole, then renamed into place. */
 static inline int save_gateway(const char *path, const char *address) {
     char temporary[256];
@@ -268,6 +269,7 @@ static inline int gateway_search_after_failure(struct gateway_search *search, ch
     }
     return 0;
 }
+#endif
 
 #ifdef ENGINE_CODES_ONLY
 /* engine-codes: the DME's fault memory, for the Engine Fault Codes app. It prints a header line, then one line per

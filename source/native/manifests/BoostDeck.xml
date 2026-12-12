@@ -240,63 +240,8 @@
           <hmiAction id="2945" target="520" />
         </actions>
       </combinedAction>
-      <hmiAction id="104" target="104" />
       <hmiAction id="501" target="501" />
       <hmiAction id="500" target="500" />
-      <combinedAction id="2200">
-        <actions>
-          <raAction id="40" />
-          <hmiAction id="3000" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2201">
-        <actions>
-          <raAction id="41" />
-          <hmiAction id="3001" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2202">
-        <actions>
-          <raAction id="42" />
-          <hmiAction id="3002" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2203">
-        <actions>
-          <raAction id="43" />
-          <hmiAction id="3003" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2204">
-        <actions>
-          <raAction id="44" />
-          <hmiAction id="3004" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2205">
-        <actions>
-          <raAction id="45" />
-          <hmiAction id="3005" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2206">
-        <actions>
-          <raAction id="46" />
-          <hmiAction id="3006" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2207">
-        <actions>
-          <raAction id="47" />
-          <hmiAction id="3007" target="520" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="2208">
-        <actions>
-          <raAction id="48" />
-          <hmiAction id="3008" target="520" />
-        </actions>
-      </combinedAction>
       <combinedAction id="2210">
         <actions>
           <raAction id="502" />
@@ -495,6 +440,12 @@
           <hmiAction id="4530" target="500" />
         </actions>
       </combinedAction>
+      <combinedAction id="3531">
+        <actions>
+          <raAction id="631" />
+          <hmiAction id="4531" target="500" />
+        </actions>
+      </combinedAction>
       <hmiAction id="510" target="510" />
       <hmiAction id="511" target="511" />
       <hmiAction id="512" target="512" />
@@ -593,17 +544,7 @@
       <raBoolModel id="5144" />
       <raDataModel id="845" modelType="Richtext" />
       <raBoolModel id="5145" />
-      <raDataModel id="110" modelType="Richtext" />
       <raDataModel id="360" modelType="Richtext" />
-      <raBoolModel id="5200" />
-      <raBoolModel id="5201" />
-      <raBoolModel id="5202" />
-      <raBoolModel id="5203" />
-      <raBoolModel id="5204" />
-      <raBoolModel id="5205" />
-      <raBoolModel id="5206" />
-      <raBoolModel id="5207" />
-      <raBoolModel id="5208" />
       <raBoolModel id="5210" />
       <raBoolModel id="5211" />
       <raBoolModel id="5300" />
@@ -637,6 +578,7 @@
       <raBoolModel id="5328" />
       <raBoolModel id="5329" />
       <raBoolModel id="5330" />
+      <raBoolModel id="5331" />
       <raDataModel id="300" modelType="Richtext" />
       <raDataModel id="340" modelType="Richtext" />
       <raDataModel id="370" modelType="Richtext" />
@@ -680,7 +622,7 @@
       <raDataModel id="308" modelType="Richtext" />
       <raDataModel id="348" modelType="Richtext" />
       <raDataModel id="378" modelType="Richtext" />
-      <imageIdModel id="328" imageId="56100" />
+      <imageIdModel id="328" imageId="58000" />
       <imageIdModel id="338" imageId="57000" />
     </models>
     <hmiStates>
@@ -1055,7 +997,6 @@
           <button id="125" action="526" text="" model="125" />
           <button id="126" action="527" text="" model="126" />
           <button id="127" action="528" text="" model="127" />
-          <button id="654" action="104" text="" model="110" />
           <button id="1051" action="501" text="" model="360" />
           <button id="1050" action="500" text="Configure gauges" />
         </components>
@@ -1129,19 +1070,6 @@
           <radiobutton id="845" action="2145" model="5145" text="" textModel="845" />
         </components>
       </hmiState>
-      <hmiState id="104" parentId="520" text="Gauge color">
-        <components>
-          <radiobutton id="390" action="2200" model="5200" text="BMW Orange" />
-          <radiobutton id="391" action="2201" model="5201" text="Blue" />
-          <radiobutton id="392" action="2202" model="5202" text="Green" />
-          <radiobutton id="393" action="2203" model="5203" text="White" />
-          <radiobutton id="394" action="2204" model="5204" text="Purple" />
-          <radiobutton id="395" action="2205" model="5205" text="Pink" />
-          <radiobutton id="396" action="2206" model="5206" text="Cyan" />
-          <radiobutton id="397" action="2207" model="5207" text="Red" />
-          <radiobutton id="398" action="2208" model="5208" text="Multicolor" />
-        </components>
-      </hmiState>
       <hmiState id="501" parentId="520" text="Engine profile">
         <components>
           <radiobutton id="591" action="2210" model="5210" text="Gasoline" />
@@ -1194,6 +1122,7 @@
           <radiobutton id="3528" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3529" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3530" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3531" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="511" parentId="500" text="Gauge 2">
@@ -1229,6 +1158,7 @@
           <radiobutton id="3568" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3569" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3570" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3571" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="512" parentId="500" text="Gauge 3">
@@ -1264,6 +1194,7 @@
           <radiobutton id="3608" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3609" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3610" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3611" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="513" parentId="500" text="Gauge 4">
@@ -1299,6 +1230,7 @@
           <radiobutton id="3648" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3649" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3650" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3651" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="514" parentId="500" text="Gauge 5">
@@ -1334,6 +1266,7 @@
           <radiobutton id="3688" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3689" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3690" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3691" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="515" parentId="500" text="Gauge 6">
@@ -1369,6 +1302,7 @@
           <radiobutton id="3728" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3729" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3730" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3731" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="516" parentId="500" text="Gauge 7">
@@ -1404,6 +1338,7 @@
           <radiobutton id="3768" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3769" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3770" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3771" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="517" parentId="500" text="Gauge 8">
@@ -1439,6 +1374,7 @@
           <radiobutton id="3808" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3809" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3810" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3811" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
       <hmiState id="518" parentId="500" text="Gauge 9">
@@ -1474,6 +1410,7 @@
           <radiobutton id="3848" action="3528" model="5328" text="Lambda target" />
           <radiobutton id="3849" action="3529" model="5329" text="Catalyst temp" />
           <radiobutton id="3850" action="3530" model="5330" text="Throttle target" />
+          <radiobutton id="3851" action="3531" model="5331" text="Intercooler coolant" />
         </components>
       </hmiState>
     </hmiStates>

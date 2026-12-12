@@ -8,14 +8,15 @@
 #include "warm_units.h"
 #include "launch_timer.h"
 #include "dme_descriptions.h"
+#include "deck_accent.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 enum { logical_width = 640, logical_height = 240 };
-enum { background = 0x050608, header = 0x101824, panel = 0x121a26,
-       frame = 0x2f4055, focused_panel = 0x173754, accent = 0x72caff,
+enum { background = 0x101113, panel = 0x1c1e22,
+       frame = 0x383b42,
        bright = 0xf4f8ff, muted = 0xa8b8cc, active = 0x67e4a9 };
 
 static unsigned canvas_color(struct canvas c, unsigned rgb)
@@ -35,16 +36,19 @@ static void fill(struct canvas c, int x, int y, int w, int h, unsigned rgb)
     if (bottom > c.height) bottom = c.height;
     if (left >= right || top >= bottom) return;
     rgb = canvas_color(c, rgb);
+    const unsigned char channels[4] = {rgb >> 16, rgb >> 8, rgb, 255};
     unsigned char *row = c.buffer + top * c.stride + left * 4;
-    for (int column = left; column < right; ++column) {
-        unsigned char *pixel = row + (column-left)*4;
-        pixel[0] = rgb >> 16;
-        pixel[1] = rgb >> 8;
-        pixel[2] = rgb;
-        pixel[3] = 255;
+    const int columns = right-left;
+    if ((uintptr_t)row % sizeof(uint32_t) == 0) {
+        uint32_t rgba;
+        memcpy(&rgba, channels, sizeof rgba);
+        uint32_t *pixels = (uint32_t *)row;
+        for (int i = 0; i < columns; ++i) pixels[i] = rgba;
+    } else {
+        for (int i = 0; i < columns; ++i) memcpy(row+i*4, channels, sizeof channels);
     }
     for (int line = top + 1; line < bottom; ++line)
-        memcpy(c.buffer+line*c.stride+left*4,row,(right-left)*4);
+        memcpy(c.buffer+line*c.stride+left*4,row,columns*4);
 }
 
 static const struct library_glyph *glyph_for(int size, unsigned char ch)
@@ -66,6 +70,17 @@ static int word_width(const char *label, int size)
     int width = 0;
     for (; *label; ++label) width += glyph_for(size,*label)->advance;
     return width*size/basis;
+}
+
+static unsigned sample_ink(const unsigned char *top, const unsigned char *bottom,
+                           int glyph_width, int at, unsigned fraction_y)
+{
+    const int left = at >> 8;
+    const int right = left + (left + 1 < glyph_width);
+    const unsigned fraction_x = at & 255;
+    const unsigned a = top[left]*(256-fraction_x) + top[right]*fraction_x;
+    const unsigned b = bottom[left]*(256-fraction_x) + bottom[right]*fraction_x;
+    return (a*(256-fraction_y) + b*fraction_y + 32768) >> 16;
 }
 
 static void text(struct canvas c, int x, int y, const char *label, unsigned color, int size)
@@ -92,11 +107,15 @@ static void text(struct canvas c, int x, int y, const char *label, unsigned colo
         offset += g->advance*size;
         if (left+span > c.width) break;
         if (left < 0 || top < 0 || bottom > c.height || !span || top == bottom) continue;
+        const int sx = ((int)g->width-1)*256/(span > 1 ? span-1 : 1);
+        const int sy = (rows-1)*256/(bottom-top > 1 ? bottom-top-1 : 1);
         for (int row=top; row<bottom; ++row) {
-            const unsigned char *mask = ink+g->offset+((row-top)*rows/(bottom-top))*g->width;
+            const int mask_y = (row-top)*sy;
+            const unsigned char *upper = ink+g->offset+(mask_y>>8)*g->width;
+            const unsigned char *lower = upper+((mask_y>>8) < rows-1 ? g->width : 0);
             unsigned char *pixel = c.buffer+row*c.stride+left*4;
             for (int col=0; col<span; ++col, pixel+=4) {
-                unsigned a = mask[col*g->width/span];
+                unsigned a = sample_ink(upper,lower,g->width,col*sx,mask_y&255);
                 if (!a) continue;
                 for (unsigned k=0; k<3; ++k)
                     pixel[k] = (channels[k]*a+pixel[k]*(255-a)+127)/255;
@@ -119,11 +138,19 @@ static void rounded(struct canvas c, int x, int y, int w, int h, unsigned color)
     fill(c,x+3,y+h-1,w-6,1,color);
 }
 
+static unsigned focus_background(unsigned rgb)
+{
+    const unsigned r = ((panel >> 16) * 4 + (rgb >> 16)) / 5;
+    const unsigned g = (((panel >> 8) & 255u) * 4 + ((rgb >> 8) & 255u)) / 5;
+    const unsigned b = ((panel & 255u) * 4 + (rgb & 255u)) / 5;
+    return (r << 16) | (g << 8) | b;
+}
+
 static void card(struct canvas c, int x, int y, int w, int h, bool selected)
 {
     const int edge=selected ? 2 : 1;
-    rounded(c,x,y,w,h,selected ? accent : frame);
-    rounded(c,x+edge,y+edge,w-2*edge,h-2*edge,selected ? focused_panel : panel);
+    rounded(c,x,y,w,h,selected ? c.accent_rgb : frame);
+    rounded(c,x+edge,y+edge,w-2*edge,h-2*edge,selected ? focus_background(c.accent_rgb) : panel);
 }
 
 static const char *value(const struct surface_state *s, unsigned i)
@@ -141,7 +168,7 @@ static void metric(struct canvas c, int x, int y, int w, const char *label, cons
 static void button(struct canvas c, int x, int y, int w, int h, const char *label, bool selected)
 {
     card(c,x,y,w,h,selected);
-    if (selected) fill(c,x+5,y+6,2,h-12,accent);
+    if (selected) fill(c,x+5,y+6,2,h-12,c.accent_rgb);
     text(c,x+12,y+(h-16)/2,label,bright,15);
 }
 
@@ -156,9 +183,8 @@ static void buttons(struct canvas c, const struct feature_button *items, unsigne
 
 static void titlebar(struct canvas c, const char *title)
 {
-    fill(c,0,0,logical_width,34,header);
     fill(c,0,34,logical_width,1,frame);
-    fill(c,14,9,3,17,accent);
+    fill(c,14,9,3,17,c.accent_rgb);
     text(c,24,3,title,bright,25);
 }
 
@@ -189,11 +215,93 @@ static void map_card(struct canvas c, int x, int y, int width, int height, unsig
                      const char *tag, bool focused)
 {
     card(c,x,y,width,height,focused);
-    if (focused) fill(c,x+6,y+8,2,height-16,accent);
+    if (focused) fill(c,x+6,y+8,2,height-16,c.accent_rgb);
     char number[8];
     snprintf(number,sizeof number,"%u",label);
     center(c,x+width/2,y+4,number,bright,33);
     center(c,x+width/2,y+46,tag,focused ? bright : muted,15);
+}
+
+static void draw_xdrive(struct canvas c, const struct surface_state *s, const struct companion_page *p)
+{
+    card(c,24,49,272,130,false);
+    text(c,38,59,"Transfer case",muted,15);
+    const char *mode = value(s,0);
+    text(c,38,82,mode,bright,word_width(mode,32)<238 ? 32 : 26);
+    if (s->values[1][0])
+        text(c,38,141,s->values[1],muted,word_width(s->values[1],16)<238 ? 16 : 13);
+
+    for (unsigned i=0;i<p->count;++i) {
+        const struct companion_button *control = &companion_buttons[p->first+i];
+        button(c,316,49+46*i,300,38,control->label,s->selection==control->select);
+    }
+    if (p->hint[0]) text(c,24,188,p->hint,muted,14);
+    if (s->status[0])
+        text(c,24,212,s->status,bright,word_width(s->status,16)<592 ? 16 : 13);
+}
+
+static void radar_ring(struct canvas c, int cx, int cy, int radius)
+{
+    for (int y=0,x=radius,error=1-radius; y<=x; ++y) {
+        const int offsets[8][2]={{x,y},{y,x},{-y,x},{-x,y},{-x,-y},{-y,-x},{y,-x},{x,-y}};
+        for (unsigned i=0;i<8;++i) fill(c,cx+offsets[i][0],cy+offsets[i][1],1,1,0x4b5964);
+        error += 2*y+3;
+        if (error>0) { --x; error-=2*x+2; }
+    }
+}
+
+static void draw_sport_companion(struct canvas c, const struct surface_state *s, const struct companion_page *p)
+{
+    static const char *const labels[]={"Power","Torque","Engine","Oil temp","Boost","Oil pressure","Coolant"};
+    static const unsigned readings[]={0,1,4,5,6,7,8};
+    for (unsigned i=0;i<3;++i)
+        metric(c,24+134*i,48,126,labels[i],value(s,readings[i]),22);
+    for (unsigned i=3;i<7;++i)
+        metric(c,24+101*(i-3),111,95,labels[i],value(s,readings[i]),15);
+    card(c,435,48,181,119,false);
+    text(c,448,54,"G-force",muted,15);
+    const int cx=525, cy=106, radius=30;
+    fill(c,cx-radius,cy,2*radius,1,0x4b5964);
+    fill(c,cx,cy-radius,1,2*radius,0x4b5964);
+    for (int r=10;r<=radius;r+=10) radar_ring(c,cx,cy,r);
+    if (s->road_has_scene) {
+        int x=(int)s->road_lane-1000, y=(int)s->road_altitude-1000;
+        int limit=abs(x)>abs(y)?abs(x):abs(y);
+        if (limit<150) limit=150;
+        rounded(c,cx+x*radius/limit-3,cy-y*radius/limit-3,7,7,c.accent_rgb);
+    }
+    center(c,cx,144,s->status,muted,13);
+    for (unsigned i=0;i<p->count;++i) {
+        const struct companion_button *control=&companion_buttons[p->first+i];
+        button(c,24+119*i,182,113,29,control->label,s->selection==control->select);
+    }
+}
+
+static void draw_dpf_companion(struct canvas c, const struct surface_state *s, const struct companion_page *p)
+{
+    static const char *const labels[]={"Differential press.","Inlet pressure","Outlet pressure",
+                                      "Inlet temperature","Outlet temperature","Coolant"};
+    for (unsigned i=0;i<COUNT(labels);++i)
+        metric(c,24+199*(i%3),48+61*(i/3),190,labels[i],value(s,i),22);
+    text(c,24,178,value(s,7),muted,15);
+    text(c,24,210,s->status,muted,word_width(s->status,14)<590 ? 14 : 11);
+    if (p->count) {
+        const struct companion_button *control=&companion_buttons[p->first];
+        button(c,468,183,148,28,control->label,s->selection==control->select);
+    }
+}
+
+static void draw_appearance_palette(struct canvas c, const struct surface_state *s,
+                                    const struct companion_page *page)
+{
+    for (unsigned i=0;i<page->count && i<COUNT(id6_accent_presets);++i) {
+        const int x=32+116*(i%5), y=43+39*(i/5);
+        const bool focused = s->selection==companion_buttons[page->first+i].select;
+        rounded(c,x,y,105,32,focused ? bright : frame);
+        const int inset = focused ? 3 : 1;
+        rounded(c,x+inset,y+inset,105-2*inset,32-2*inset,id6_hex_accent(id6_accent_presets[i]));
+    }
+    if (s->status[0]) text(c,32,208,s->status,muted,15);
 }
 
 static void draw_companion(struct canvas c, const struct surface_state *state)
@@ -201,6 +309,10 @@ static void draw_companion(struct canvas c, const struct surface_state *state)
     const struct companion_page *page=companion_lookup(state->page,state->launch_mode);
     if (!page) return;
     titlebar(c,page->title);
+    if (state->page==surface_appearance && page->id!=100) { draw_appearance_palette(c,state,page); return; }
+    if (state->page==surface_xdrive) { draw_xdrive(c,state,page); return; }
+    if (page->id==100 && state->page==surface_sport) { draw_sport_companion(c,state,page); return; }
+    if (page->id==100 && state->page==surface_dpf) { draw_dpf_companion(c,state,page); return; }
     if (state->page==surface_mg)
         draw_wordmark(c,mg_flasher_rgba,mg_flasher_width,mg_flasher_height);
     if (state->page==surface_bm3)
@@ -245,7 +357,7 @@ static void draw_companion(struct canvas c, const struct surface_state *state)
             const bool focused=control->select==state->selection;
             const int x=24+301*(i%2), y=47+25*(i/2);
             card(c,x,y,291,22,focused);
-            if (focused) fill(c,x+5,y+5,2,12,accent);
+            if (focused) fill(c,x+5,y+5,2,12,c.accent_rgb);
             text(c,x+12,y+3,control->label,bright,word_width(control->label,15)>269 ? 12 : 15);
         }
         if (page->count>per_screen) {
@@ -267,7 +379,7 @@ static void hub(struct canvas c, const struct surface_state *s)
     fill(c,98,43,1,177,frame);
     button(c,12,53,72,37,"Updates",s->selection == surface_updates);
     button(c,12,103,72,37,"System",s->selection == surface_system);
-    fill(c,12,system ? 104 : 54,3,35,accent);
+    fill(c,12,system ? 104 : 54,3,35,c.accent_rgb);
     if (s->page >= surface_update_confirm) {
         bool install = s->page == surface_install_confirm;
         text(c,121,47,install ? "Install new apps" : "Update installed apps",bright,24);
@@ -349,39 +461,55 @@ static const char *const boost_names[][2] = {
 
 static void dial(struct canvas c, int cx, int cy, unsigned level, unsigned color)
 {
-    static const signed char points[][2] = {
-        {-24,18},{-27,13},{-29,7},{-30,1},{-29,-5},{-28,-11},{-25,-17},
-        {-21,-22},{-16,-26},{-11,-28},{-5,-30},{0,-30},{5,-30},{11,-28},
-        {16,-26},{21,-22},{25,-17},{28,-11},{29,-5},{30,1},{29,7},{27,13},{24,18}
-    };
-    for (unsigned i=0;i<COUNT(points);++i) {
-        unsigned tint=(i+1)*1000<=level*COUNT(points) ? color : frame;
-        fill(c,cx+points[i][0]-2,cy+points[i][1]-2,5,5,tint);
+    /* Use device pixels so the sweep stays round on both wide and compact displays. */
+    int radius = 24 * artwork_height(c) / logical_height;
+    int stroke = radius / 8 + 1;
+    int ox = cx*c.width/logical_width, oy = cy*c.height/logical_height;
+    int inner = radius-stroke, outer2 = radius*radius, inner2 = inner*inner;
+    unsigned lit = canvas_color(c,color), track = canvas_color(c,frame);
+    if (radius < 2 || ox-radius < 0 || oy-radius < 0 ||
+        ox+radius >= c.width || oy+radius >= c.height) return;
+    for (int y=-radius; y<=radius; ++y) {
+        for (int x=-radius; x<=radius; ++x) {
+            int d=x*x+y*y;
+            if (d<inner2 || d>outer2) continue;
+            int ax=abs(x), ay=abs(y);
+            int angle=ax>=ay ? 45*ay/ax : 90-45*ax/ay;
+            if (x<0) angle=180-angle;
+            if (y<0) angle=360-angle;
+            int sweep=(angle+225)%360;
+            if (sweep>270) continue;
+            unsigned rgb=level && sweep*1000u<=level*270u ? lit : track;
+            int alpha=(outer2-d)*255/(2*radius);
+            int inside=(d-inner2)*255/(2*inner);
+            if (inside<alpha) alpha=inside;
+            if (alpha>255) alpha=255;
+            unsigned char *p=c.buffer+(oy+y)*c.stride+(ox+x)*4;
+            for (unsigned k=0;k<3;++k)
+                p[k]=(((rgb>>(16-8*k))&255u)*alpha+p[k]*(255-alpha)+127)/255;
+        }
     }
 }
 
 static void draw_boost(struct canvas c, const struct surface_state *s)
 {
-    static const unsigned palette[] = {
-        0xff6431,0x4baaff,0x60d697,0xf2f5fa,0x9b77f3,0xff86c5,0x42cfd1,0xff4b50
-    };
+    const unsigned color=c.accent_rgb;
     button(c,442,5,83,24,"Settings",s->selection==214);
     for (unsigned i=0;i<9;++i) {
         bool column=i==8;
         int x=column ? 537 : 24+(i/2)*128;
         int y=column ? 44 : 44+(i%2)*81;
         int w=column ? 79 : 120, h=column ? 156 : 75;
-        unsigned color=palette[s->boost_color<COUNT(palette) ? s->boost_color : i%COUNT(palette)];
         const unsigned signal=s->boost_signal[i];
         const char *label=signal<COUNT(boost_names) ? boost_names[signal][column] : "--";
         unsigned level=s->boost_level[i]<=1000 ? s->boost_level[i] : 0;
         card(c,x,y,w,h,false);
         if (s->boost_style) {
-            int center_x=x+w/2, center_y=y+(column ? 75 : 44);
-            center(c,center_x,y+3,label,muted,15);
+            int center_x=x+w/2, center_y=y+(column ? 79 : 48);
+            center(c,center_x,y+4,label,muted,word_width(label,14)>w-8 ? 11 : 14);
             dial(c,center_x,center_y,level,color);
             const char *reading=value(s,i);
-            center(c,center_x,center_y-8,reading,bright,word_width(reading,18)>55 ? 12 : 18);
+            center(c,center_x,center_y-8,reading,bright,word_width(reading,16)>40 ? 11 : 16);
         } else {
             text(c,x+9,y+5,label,muted,17);
             if (column) {
@@ -420,7 +548,7 @@ static void draw_warm(struct canvas c, const struct surface_state *s)
         complete=complete && reached;
         rounded(c,x+14,122,163,6,frame);
         int width=known && temp>0 ? reached ? 163 : (int)(163*temp/target) : 0;
-        if (width>=6) rounded(c,x+14,122,width,6,reached ? active : accent);
+        if (width>=6) rounded(c,x+14,122,width,6,reached ? active : c.accent_rgb);
         char label[24];
         snprintf(label,sizeof label,"Target %.0f %c",warm_display_temperature(target,s->warm_fahrenheit),
                  s->warm_fahrenheit ? 'F' : 'C');
@@ -467,9 +595,9 @@ static void draw_beamer(struct canvas c, const struct surface_state *s)
 
 static void draw_road(struct canvas c, const struct surface_state *state)
 {
-    const bool playing=state->road_mode==ROAD_JET_ACTIVE || state->road_mode==ROAD_JET_PEDAL_ONLY;
+    const bool playing=road_jet_has_input(state->road_mode);
     if (!playing && !state->road_has_scene) {
-        center(c,320,91,"Ready at 5 mph or less",bright,31);
+        center(c,320,91,"Waiting for pedal data",bright,31);
         return;
     }
 
@@ -485,8 +613,8 @@ static void draw_road(struct canvas c, const struct surface_state *state)
         int depth = y-horizon;
         int half = 24 + depth*2;
         fill(c,320-half,y,half*2,1,0x262638);
-        fill(c,320-half,y,2,1,accent);
-        fill(c,320+half-2,y,2,1,accent);
+        fill(c,320-half,y,2,1,c.accent_rgb);
+        fill(c,320+half-2,y,2,1,c.accent_rgb);
         if ((depth*1000u+scroll)%14000u < 6800u) {
             for (int lane=1; lane<5; ++lane)
                 fill(c,320-half+lane*half*2/5,y,1+depth/64,1,frame);
@@ -503,7 +631,7 @@ static void draw_road(struct canvas c, const struct surface_state *state)
     int altitude = state->road_altitude <= 1000 ? (int)state->road_altitude : 1000;
     int x = 320 + (lane-2)*103, y = 183 - altitude*73/1000;
     fill(c,x-13,192,26,4,0x171422);
-    fill(c,x-20,y+5,40,5,accent);
+    fill(c,x-20,y+5,40,5,c.accent_rgb);
     fill(c,x-9,y-5,18,15,0xb8dbff);
     fill(c,x-5,y-9,10,7,bright);
     fill(c,x-5,y+10,10,4,0xff946b);
@@ -569,7 +697,7 @@ void surface_draw(struct canvas c, const struct surface_state *s)
                         s->launch_run_state==LT_RUNNING ? "TIMING" :
                         s->launch_run_state==LT_DONE ? "RUN COMPLETE" : "WAITING",
                s->launch_run_state==LT_ARMED ? active : muted,17);
-        text(c,59,78,modes[s->launch_mode<4 ? s->launch_mode : 2],accent,19);
+        text(c,59,78,modes[s->launch_mode<4 ? s->launch_mode : 2],c.accent_rgb,19);
         center(c,320,65,!strcmp(value(s,1),"Ready") ? "0.00" : value(s,1),bright,62);
         fill(c,39,141,562,1,frame);
         static const char *const labels[]={"Live speed","Previous 1","Previous 2","Previous 3"};

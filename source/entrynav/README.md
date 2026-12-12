@@ -79,7 +79,6 @@ page is open.
 
 | Under OPTIONS | |
 |---|---|
-| *Gauge color* | The bars' colour: one of eight, or Multicolor for a different colour per reading |
 | *Temperature* | Celsius or Fahrenheit |
 
 The BMW-specific readings come from a 2016 340i with the B58 engine. Other engines may answer fewer of them or scale

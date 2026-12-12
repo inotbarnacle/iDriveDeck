@@ -2,17 +2,25 @@
 
 Vehicle gauges, tuning controls, diagnostics, and more under **My Vehicle** on BMW NBT Evo ID6 and EntryNav2.
 
-[Download v0.7.19 for macOS or Windows](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.19) · [Installation guide](Installer.md) · [Change notes](CHANGELOG.md)
+[Download v0.7.20 for macOS or Windows](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.20) · [Installation guide](Installer.md) · [Change notes](CHANGELOG.md)
 
 ## NBT Evo ID6
 
 Choose **NBT Evo** in the desktop installer. **Install** gives you the standard iDrive menus. **Install full-screen apps** gives each app its own entry under **My Vehicle**. Open an entry to go directly to its full-screen dashboard. Turn the iDrive knob to highlight a control and press it to select.
 
-Full-screen mode detects 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 or 1920 × 720 and uses the matching layout. The bundle includes BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, Engine Fault Codes, Road Jet, BEAMer and your choice of MHD+ Suite, Bootmod3 Suite, or MG Flasher. HybridDeck and experimental xDrive Control are optional.
+Full-screen mode detects 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 or 1920 × 720 and uses the matching layout. The bundle includes BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, Engine Fault Codes, Road Jet, BEAMer and your choice of MHD+ Suite, Bootmod3 Suite, or MG Flasher. HybridDeck, experimental xDrive Control, iDrive Appearance, SportDeck, and DPFDeck are optional.
 
 | Bootmod3 Suite | MG Flasher |
 | --- | --- |
 | ![Bootmod3 Suite full-screen on ID6](images/bootmod3-fullscreen.png) | ![MG Flasher full-screen on an 800 × 480 ID6 display](images/mg-flasher-fullscreen.png) |
+
+### New NBT Evo apps and phone options
+
+- **iDrive Appearance** controls snow and rain across iDrive menus and has separate 20-color palettes for the factory UI and iDriveDeck. Install it to change the shared app accent. Its parent menu includes **Restart iDrive**.
+- **SportDeck** displays vehicle performance data, including a G-force plot. Available readouts depend on the vehicle.
+- **DPFDeck** displays particulate-filter readings and regeneration status on supported diesel engines.
+- **Wired CarPlay** requires activated factory CarPlay and a paired iPhone. Restart iDrive after installation, then plug into the data USB port. The USB service starts automatically.
+- **Wired Android Auto** selects USB mode through the NBTApps agent. **CarPlayDeck** adds CarPlay navigation settings under **Media/Radio** for compatible clusters and head-up displays.
 
 ## EntryNav2 (early beta)
 
@@ -22,7 +30,7 @@ The available apps include BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, HybridDec
 
 ## Replacing older apps and future updates
 
-The new installer backs up and removes the previous iDriveDeck or ID6Apps menus that it manages, then installs your selected set. Select every app you want to keep. Record the backup location and restart iDrive after installation. HUD Gauges is retired from the installer.
+The new installer backs up and removes the previous iDriveDeck or ID6Apps menus that it manages, then installs your selected set. Select every app you want to keep. Record the backup location and restart iDrive after installation.
 
 Full-screen ID6 adds **My Vehicle → ID6 App Updates**. That menu will be used for future signed USB app updates. Use the desktop installer for this release.
 
@@ -44,13 +52,6 @@ Full-screen ID6 adds **My Vehicle → ID6 App Updates**. That menu will be used 
 - **Engine Fault Codes** reads engine/DME fault codes and shows descriptions when available. After a confirmed clear, it rereads the fault memory and reports codes that remain. Park with ignition on and the engine off before confirming a clear.
 - **Road Jet** uses throttle and steering to control the jet. It plays at up to 8 km/h (about 5 mph) and pauses when speed data is unavailable.
 - **BEAMer** offers Front, Rear, Both, and Insane patterns on supported lighting modules. It checks for a valid speed of 8 km/h (about 5 mph) or less before each lighting step.
-
-## Contributors and credits
-
-- **MG Flasher** branding in the tuning menu comes from [MG Flasher](https://mgflasher.com/).
-- **Ivan Hryhoriev** contributed the original WarmDeck prototype and warm-up dashboard design.
-- **EntryNav2** builds draw on the MIT-licensed [EntryNav-Apps project](https://github.com/CallMeLewis/EntryNav-Apps).
-- **NBT-AAD** by nanaisu supplied the QNX Screen interface used by the full-screen renderer. [NBT-AAD source and license](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
 
 ## iDrive menus
 

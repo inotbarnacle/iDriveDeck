@@ -15,6 +15,9 @@ apps = [
     ('MgFlasher', 41, 240, 242),
     ('XDriveControl', 42, 241, 241),
     ('HybridDeck', 43, 242, 240),
+    ('SportDeck', 44, 246, 239),
+    ('DPFDeck', 45, 247, 238),
+    ('DeckAppearance', 46, 248, 217),
 ]
 
 
@@ -61,6 +64,7 @@ def generate(source):
                 state.remove(options)
             for image in components.findall('image'):
                 components.remove(image)
+            palette = name == 'DeckAppearance' and state_id in (101, 102)
             if name == 'MgFlasher' and state_id == 100:
                 map_buttons = root.findall("hmiStates/hmiState[@id='101']/components/button")
                 navigation = components.find("button[@action='11']")
@@ -69,7 +73,7 @@ def generate(source):
                     button = deepcopy(original)
                     button.set('id',str(3990+offset))
                     components.insert(offset,button)
-            controls = components.findall('button')
+            controls = [c for c in components if c.tag in ('button', 'checkbox')]
             maps = (4 if name == 'Bootmod3Suite' and state_id == 100 else
                     5 if name == 'MgFlasher' and state_id in (100,101) else 0)
             title = state.get('text',name)
@@ -83,6 +87,18 @@ def generate(source):
             if name == 'HybridDeck':
                 status_model = 58
                 hint = ''
+            if name == 'SportDeck':
+                status_model = 70 if state_id != 100 else 69
+                hint = ''
+            if name == 'DPFDeck':
+                status_model = 56 if state_id == 100 else 58
+                hint = ''
+            if name == 'XDriveControl':
+                status_model = 50
+                if state_id == 100:
+                    result = components.find('label[@model="50"]')
+                    result.remove(result.find('properties'))
+                    position(result, 48, 375, 1184, 70)
             start = len(buttons)
             for offset, button in enumerate(controls):
                 action = int(button.get('action'))
@@ -91,15 +107,16 @@ def generate(source):
                     text=f'Map {action-20}'
                 if not text and name == 'MgFlasher' and 21 <= action <= 25:
                     text=f'Map slot {action-21}'
-                if not text:
+                if not text and not palette:
                     raise ValueError(f'{name} page {state_id}: action {action} needs a caption')
                 remote_id = 8000+len(buttons)
-                display_text = caption(text)
+                display_text = caption(text) if text else ''
                 if name == 'MgFlasher' and state_id == 100:
                     display_text = mg_root_captions.get(display_text, display_text)
                 buttons.append((remote_id, display_text))
                 item(actions,'raAction',id=remote_id)
-                button.set('text',text)
+                if text:
+                    button.set('text',text)
                 button.set('selectAction',str(remote_id))
                 button.attrib.pop('imageModel',None)
                 properties = button.find('properties')
@@ -113,6 +130,14 @@ def generate(source):
                     width = (590-10*(columns-1))//columns
                     index = offset-maps
                     position(button,2*(26+(index%columns)*(width+10)),206+50*(index//columns),2*width,44)
+                elif name == 'XDriveControl':
+                    position(button, 2*316, 2*(49+46*offset), 2*300, 76)
+                elif palette:
+                    position(button,64+232*(offset%5),86+78*(offset//5),210,64)
+                elif name == 'SportDeck' and state_id == 100:
+                    position(button,48+237*offset,364,226,58)
+                elif name == 'DPFDeck' and state_id == 100:
+                    position(button,936,365,296,56)
                 elif len(controls) <= 12:
                     position(button,62+565*(offset%2),100+48*(offset//2),545,43)
             rows.append((kind,state_id,status_model,start,len(controls),maps,caption(title),caption(hint)))
@@ -120,8 +145,8 @@ def generate(source):
         manifest = manifest.replace(f'<name>{name}</name>',f'<name>{full}</name>')
         manifest = manifest.replace(f'/'+name, f'/'+full)
         manifest = re.sub(r'<id>\d+</id>',f'<id>{connector}</id>',manifest,count=1)
-        manifest = re.sub(r'<ImageDBFile>[^<]*</ImageDBFile>','',manifest)
-        (generated/f'{full}.manifest').write_text(manifest)
+        manifest = re.sub(r'(?m)^[ \t]*<ImageDBFile>[^<]*</ImageDBFile>[ \t]*$', '', manifest)
+        (generated/f'{full}.manifest').write_text(manifest.rstrip()+'\n')
         ET.indent(tree,space='  ')
         tree.write(generated/f'{full}.xml',encoding='utf-8',xml_declaration=True)
         definitions.append(f'{full} {name} {kind}\n')

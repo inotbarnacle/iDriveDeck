@@ -255,61 +255,6 @@
           <hmiAction id="14129" target="214" />
         </actions>
       </combinedAction>
-      <combinedAction id="4130">
-        <actions>
-          <raAction id="5130" />
-          <hmiAction id="14130" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4131">
-        <actions>
-          <raAction id="5131" />
-          <hmiAction id="14131" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4132">
-        <actions>
-          <raAction id="5132" />
-          <hmiAction id="14132" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4133">
-        <actions>
-          <raAction id="5133" />
-          <hmiAction id="14133" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4134">
-        <actions>
-          <raAction id="5134" />
-          <hmiAction id="14134" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4135">
-        <actions>
-          <raAction id="5135" />
-          <hmiAction id="14135" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4136">
-        <actions>
-          <raAction id="5136" />
-          <hmiAction id="14136" target="214" />
-        </actions>
-      </combinedAction>
-      <hmiAction id="2169" target="2169" />
-      <combinedAction id="4144">
-        <actions>
-          <raAction id="5144" />
-          <hmiAction id="14144" target="214" />
-        </actions>
-      </combinedAction>
-      <combinedAction id="4145">
-        <actions>
-          <raAction id="5145" />
-          <hmiAction id="14145" target="214" />
-        </actions>
-      </combinedAction>
       <combinedAction id="4500">
         <actions>
           <raAction id="5500" />
@@ -472,6 +417,12 @@
           <hmiAction id="14526" target="215" />
         </actions>
       </combinedAction>
+      <combinedAction id="4527">
+        <actions>
+          <raAction id="5527" />
+          <hmiAction id="14527" target="215" />
+        </actions>
+      </combinedAction>
       <combinedAction id="4580">
         <actions>
           <raAction id="5580" />
@@ -549,7 +500,6 @@
       <raDataModel id="1806" modelType="Richtext" />
       <raDataModel id="1807" modelType="Richtext" />
       <raDataModel id="1808" modelType="Richtext" />
-      <raDataModel id="1809" modelType="Richtext" />
       <raDataModel id="1898" modelType="Richtext" />
       <raDataModel id="1820" modelType="Richtext" />
       <raDataModel id="1821" modelType="Richtext" />
@@ -743,7 +693,6 @@
           <button id="936" action="2166" text="" model="1806" />
           <button id="937" action="2167" text="" model="1807" />
           <button id="938" action="2168" text="" model="1808" />
-          <button id="939" action="2169" text="" model="1809" />
         </components>
       </hmiState>
       <hmiState id="215" parentId="214" text="Configure gauges">
@@ -828,23 +777,10 @@
           <button id="3617" action="4117" text="25 psi" />
         </components>
       </hmiState>
-      <hmiState id="2168" parentId="214" text="Gauge color">
+      <hmiState id="2168" parentId="214" text="Engine profile">
         <components>
-          <button id="3628" action="4128" text="BMW Orange" />
-          <button id="3629" action="4129" text="Blue" />
-          <button id="3630" action="4130" text="Green" />
-          <button id="3631" action="4131" text="White" />
-          <button id="3632" action="4132" text="Purple" />
-          <button id="3633" action="4133" text="Pink" />
-          <button id="3634" action="4134" text="Cyan" />
-          <button id="3635" action="4135" text="Red" />
-          <button id="3636" action="4136" text="Multicolor" />
-        </components>
-      </hmiState>
-      <hmiState id="2169" parentId="214" text="Engine profile">
-        <components>
-          <button id="3644" action="4144" text="Gasoline" />
-          <button id="3645" action="4145" text="Diesel" />
+          <button id="3628" action="4128" text="Gasoline" />
+          <button id="3629" action="4129" text="Diesel" />
         </components>
       </hmiState>
       <hmiState id="2180" parentId="215" text="Choose a gauge">
@@ -877,6 +813,7 @@
           <button id="3024" action="4524" text="Lambda target" />
           <button id="3025" action="4525" text="Catalyst temp" />
           <button id="3026" action="4526" text="Throttle target" />
+          <button id="3027" action="4527" text="Intercooler coolant" />
         </components>
       </hmiState>
     </hmiStates>

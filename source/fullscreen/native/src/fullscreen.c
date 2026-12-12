@@ -1,6 +1,8 @@
 /* Private QNX Screen surface. An inherited pipe carries state from RHMI. */
 #include "screen_video.h"
+#include "deck_accent.h"
 #include "surface_animation.h"
+#include "surface_stream.h"
 #include "layer_manager.h"
 #include <dlfcn.h>
 #include <errno.h>
@@ -25,8 +27,7 @@ static uint64_t monotonic_ms(void)
 
 static bool safe_size(int width, int height)
 {
-    return (height==480 && (width==800 || width==960 || width==1280)) ||
-           (height==540 && width==1440) || (height==720 && width==1920);
+    return width>=640 && width<=4096 && height>=360 && height<=2160 && width*3>=height*5 && width<=height*4;
 }
 
 static void clean_state(struct surface_state *state)
@@ -48,18 +49,20 @@ int main(int argc, char **argv)
 #endif
     char *end;
     long width = strtol(argv[1], &end, 10);
-    if (*end || width < 800 || width > 1920) return 2;
+    if (*end || width < 640 || width > 4096) return 2;
     long height = strtol(argv[2], &end, 10);
-    if (*end || height < 480 || height > 720 || !safe_size((int)width,(int)height)) return 2;
+    if (*end || height < 360 || height > 2160 || !safe_size((int)width,(int)height)) return 2;
+    if (fcntl(STDIN_FILENO, F_SETFL, O_NONBLOCK) != 0) return 2;
     signal(SIGINT, stop);
     signal(SIGTERM, stop);
 
+    const unsigned accent = id6_read_accent(ID6_APP_ACCENT_FILE);
     int result = 1, shown = 0, format = SCREEN_FORMAT_RGBA8888;
     int usage = SCREEN_USAGE_NATIVE | SCREEN_USAGE_WRITE;
     const char group[] = "ID6LibraryFullscreen";
     const char name[] = LIBRARY_SCREEN_ID;
     const bool use_layer_manager = layer_manager_available();
-    bool attached = false;
+    bool attached = false, layer_configured = false;
     const char *stage = "display discovery";
     unsigned retries = 0;
     screen_context_t context = 0;
@@ -71,9 +74,15 @@ int main(int argc, char **argv)
     void *screen_library = NULL;
     if (use_layer_manager) {
         int measured_width, measured_height;
-        if (layer_manager_surface_bound()) { fprintf(stderr,"Surface ID already bound\n"); return 1; }
-        if (layer_manager_size(&measured_width,&measured_height)) {
-            if (!safe_size(measured_width,measured_height)) return 2;
+        for (unsigned attempt = 0; layer_manager_surface_bound(); ++attempt) {
+            if (!running || attempt == 4) {
+                fprintf(stderr,"Surface ID already bound\n");
+                return 1;
+            }
+            const struct timespec pause = {0,100000000};
+            nanosleep(&pause,NULL);
+        }
+        if (layer_manager_size(&measured_width,&measured_height) && safe_size(measured_width,measured_height)) {
             width = measured_width;
             height = measured_height;
         }
@@ -126,7 +135,10 @@ int main(int argc, char **argv)
     memset(&rendered,0,sizeof rendered);
     unsigned last_page = surface_hidden;
     bool has_frame = false;
-    struct surface_state incoming;
+    struct surface_state incoming = {0};
+    incoming.page = surface_hidden;
+    struct surface_stream stream;
+    stream.used = 0;
     struct surface_animation animation = {0};
     uint64_t next_frame = 0;
     while (running && getppid() > 1) {
@@ -136,6 +148,10 @@ int main(int argc, char **argv)
             uint64_t now = monotonic_ms();
             deadline.tv_sec=0;
             deadline.tv_usec=now < next_frame ? (next_frame-now)*1000u : 0;
+        } else if (last_page == surface_hidden && retries == 0) {
+            // Let a submenu transition reuse the window, then release its shared surface ID.
+            deadline.tv_sec = 0;
+            deadline.tv_usec = 300000;
         }
         FD_ZERO(&available);
         FD_SET(STDIN_FILENO,&available);
@@ -147,11 +163,14 @@ int main(int argc, char **argv)
         }
         uint64_t now = monotonic_ms();
         if (ready) {
-            ssize_t count = read(STDIN_FILENO,&incoming,sizeof incoming);
-            if (count != (ssize_t)sizeof incoming || incoming.magic != surface_magic) {
-                if (count) fprintf(stderr,"State channel yielded %ld bytes (errno %d)\n",(long)count,errno);
+            bool changed_page;
+            enum surface_read received = surface_read_latest(STDIN_FILENO, &stream, &incoming, &changed_page);
+            if (received == surface_read_closed) break;
+            if (received == surface_read_error) {
+                fprintf(stderr,"Invalid renderer state channel (errno %d)\n",errno);
                 break;
             }
+            if (received == surface_read_idle) continue;
             if (incoming.page != last_page) {
                 fprintf(stderr,"page %lu\n",(unsigned long)incoming.page);
                 last_page=incoming.page;
@@ -172,6 +191,7 @@ int main(int argc, char **argv)
                 continue;
             }
             clean_state(&incoming);
+            if (changed_page) animation.page = surface_hidden;
             tach_animation_update(&animation,&incoming,now);
         }
         incoming.tach_visual = tach_animation_value(&animation,now);
@@ -180,7 +200,7 @@ int main(int argc, char **argv)
         stage = "Screen post";
         if (!has_frame || memcmp(&rendered,&incoming,sizeof incoming)) {
             // The NBT Evo OMAP compositor presents these Screen buffer bytes in B,G,R,A order.
-            struct canvas canvas = {pixels[index], (int)width, (int)height, strides[index], canvas_bgra};
+            struct canvas canvas = {pixels[index], (int)width, (int)height, strides[index], canvas_bgra, accent};
             surface_draw(canvas,&incoming);
             if (screen_post_window(window,buffers[index],1,rect,0) != 0) { result=1; break; }
             index ^= 1;
@@ -189,7 +209,7 @@ int main(int argc, char **argv)
         }
         if (!shown && use_layer_manager) {
             stage = "LayerManager attach";
-            enum layer_result layer = layer_manager_show((int)width,(int)height);
+            enum layer_result layer = layer_manager_show((int)width,(int)height,&layer_configured);
             if (layer == layer_error || (layer == layer_waiting && ++retries >= 16)) {
                 result=1;
                 break;

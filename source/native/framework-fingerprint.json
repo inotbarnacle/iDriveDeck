@@ -5,6 +5,8 @@
   "libBEAMer.so",
   "libBoostDeck.so",
   "libBootmod3Suite.so",
+  "libDPFDeck.so",
+  "libDeckAppearance.so",
   "libEngineCodes.so",
   "libHybridDeck.so",
   "libLaunchDeck.so",
@@ -12,7 +14,9 @@
   "libMhdMaps.so",
   "libRoadJet.so",
   "libShiftDeck.so",
+  "libSportDeck.so",
   "libWarmDeck.so",
+  "libWiredCarPlay.so",
   "libXDriveControl.so"
  ],
  "frameworks": {
@@ -56,10 +60,6 @@
      "bytes": 56,
      "prefix_sha256": "acd68bd363227bfd174158dfb3dc541745e231e31fcad233e896302c4bc10a1f"
     },
-    "_ZN3bmw9PluginApp10onFinalizeEv": {
-     "bytes": 12,
-     "prefix_sha256": "15030d6c2cf9d5052c392e4e2d89983be9b1b1b76788ab3c8006d5ffa4a8e2b1"
-    },
     "_ZN3bmw9PluginApp11handleEventEjjRKNS_6ParcelE": {
      "bytes": 116,
      "prefix_sha256": "756e45de6aa02d39ae820b28900b95b2d6f7c587c35752d0728c315e096abc09"
@@ -79,10 +79,6 @@
     "_ZN3bmw9PluginApp11updateModelEjb": {
      "bytes": 32,
      "prefix_sha256": "a4eb236565d923775033ca5648b366b740709e273952f5f48bf969d6a3fc9aaa"
-    },
-    "_ZN3bmw9PluginApp11updateModelEji": {
-     "bytes": 32,
-     "prefix_sha256": "a90c68ffc2ddfb6faa744e4dffce07ce3dbd0c2e368293647e4ce9634910be3d"
     },
     "_ZN3bmw9PluginApp13handleMessageERKNS_7MessageE": {
      "bytes": 1104,

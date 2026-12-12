@@ -315,20 +315,21 @@ static void test_most_closed_is_minus1_lost(void)
     finish(&l);
 }
 
-static void test_egs_on_most_is_minus3(void)
+static void test_egs_on_most_read(void)
 {
     static const unsigned char rq[] = {0x22,0xda,0x12}, prefix[] = {0x62,0xda,0x12};
     struct diag_link l;
     unsigned char reply[64];
     unsigned negative;
-    uint64_t t0;
+    static const unsigned char temperature[] = {0x62,0xda,0x12,0,120};
+    static const unsigned char write_mode[] = {0x2e,0xdb,0xe1,0};
     start(&l, "up", 0, 6801, DIAG_AUTO, DIAG_LOOP, 0);
     CHECK(diag_link_up(&l) == 1);
-    t0 = bd_mono_ms();
-    CHECK(diag_link_request(&l, 0x18, rq, 3, prefix, 3, reply, sizeof reply, 500, &negative) == -3);
-    CHECK(bd_mono_ms() - t0 < 100);
-    CHECK(fake_dme_count("22DA12") == 0);
-    CHECK(!diag_link_lost(&l));
+    fake_dme_raw("22DA12", temperature, sizeof temperature);
+    CHECK(diag_link_request(&l, 0x18, rq, 3, prefix, 3, reply, sizeof reply, 500, &negative) == 5);
+    CHECK(reply[4] == 120 && fake_dme_count("22DA12") == 1);
+    CHECK(diag_link_request(&l, 0x29, write_mode, 4, prefix, 3, reply, sizeof reply, 500, &negative) == -3);
+    CHECK(fake_dme_count("2EDBE1") == 0);
     finish(&l);
 }
 
@@ -657,7 +658,7 @@ int main(void)
     RUN(test_most_slot_echo);
     RUN(test_most_timeout_is_minus3_and_kept);
     RUN(test_most_closed_is_minus1_lost);
-    RUN(test_egs_on_most_is_minus3);
+    RUN(test_egs_on_most_read);
     RUN(test_most_wait_floor);
     RUN(test_failed_open_retries_after_30s);
     RUN(test_oneshot_failed_open_is_final);

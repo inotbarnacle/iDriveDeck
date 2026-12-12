@@ -12,8 +12,8 @@ int main() {
     assert(savePersistentBytes(path,legacy,sizeof legacy));
 
     BoostPreferences prefs;
-    prefs.load(path,9);
-    assert(prefs.color==5 && prefs.choice[BOOST_STYLE]==0);
+    prefs.load(path);
+    assert(prefs.choice[BOOST_STYLE]==0);
     assert(prefs.units(BD_SPEED)==1 && prefs.units(BD_COOLANT)==1 && prefs.units(BD_OIL)==1);
     prefs.choice[BOOST_PRESSURE]=2;
     prefs.choice[BOOST_SPEED]=0;
@@ -24,8 +24,8 @@ int main() {
     prefs.choice[BOOST_CHIME]=1;
     assert(prefs.save(path));
     BoostPreferences restarted;
-    restarted.load(path,9);
-    assert(restarted.color==prefs.color && !memcmp(restarted.choice,prefs.choice,sizeof prefs.choice));
+    restarted.load(path);
+    assert(!memcmp(restarted.choice,prefs.choice,sizeof prefs.choice));
     assert(fabs(bd_display_selected(BD_BOOST,14.5037738,restarted.units(BD_BOOST))-100.0)<1e-6);
     assert(fabs(bd_display_selected(BD_SPEED,100,restarted.units(BD_SPEED))-62.1371192)<1e-6);
     assert(bd_display_selected(BD_COOLANT,110,restarted.units(BD_COOLANT))==110);
@@ -34,7 +34,7 @@ int main() {
 
     prefs.choice[BOOST_OIL_PRESSURE_ALERT]=12;
     assert(prefs.save(path));
-    restarted.load(path,9);
+    restarted.load(path);
     prefs.choice[BOOST_OIL_PRESSURE_ALERT]=5;
     assert(!memcmp(restarted.choice,prefs.choice,sizeof prefs.choice));
     assert(fabs(bd_display_selected(BD_OIL,boostAlertThreshold(2,5),0)-25.0)<1e-6);
@@ -42,8 +42,8 @@ int main() {
     unsigned char corrupted[3+BOOST_SETTING_COUNT]={'G',2,4};
     corrupted[3]=3;
     assert(savePersistentBytes(path,corrupted,sizeof corrupted));
-    restarted.load(path,9);
-    assert(restarted.color==prefs.color && !memcmp(restarted.choice,prefs.choice,sizeof prefs.choice));
+    restarted.load(path);
+    assert(!memcmp(restarted.choice,prefs.choice,sizeof prefs.choice));
     unlink(path);
 
     BoostAlerts alerts;

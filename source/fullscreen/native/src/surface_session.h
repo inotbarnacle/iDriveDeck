@@ -17,16 +17,18 @@ class SurfaceSession {
     pid_t process_;
     surface_state lastState_;
     uint64_t lastSent_;
+    uint64_t retryAt_;
     bool hasState_;
 
 public:
-    SurfaceSession() : sender_(-1), reader_(-1), process_(-1), lastSent_(0), hasState_(false) {}
+    SurfaceSession() : sender_(-1), reader_(-1), process_(-1), lastSent_(0), retryAt_(0), hasState_(false) {}
     ~SurfaceSession() { closeChannel(); }
 
+    bool running() const { return process_ > 0; }
     void reap() {
         if (process_ <= 0) return;
         const pid_t result = waitpid(process_, 0, WNOHANG);
-        if (result == process_ || (result < 0 && errno == ECHILD)) {
+        if (result == process_ || (result < 0 && errno == ECHILD && kill(process_,0) < 0 && errno == ESRCH)) {
             process_ = -1;
             closeChannel();
         }
@@ -55,10 +57,11 @@ public:
         return false;
     }
 
-    bool open(const char* root) {
-        reap();
+    bool open(const char* root, uint64_t now) {
         if (sender_ >= 0) return true;
-        if (process_ > 0) return false;
+        reap();
+        if (running() || now < retryAt_) return false;
+        retryAt_ = now + 500;
         char path[180], settings[180], width[12], height[12];
         snprintf(path, sizeof path, "%s/id6-library-fullscreen-qnx", root);
         snprintf(settings, sizeof settings, "%s/screen-size.txt", root);

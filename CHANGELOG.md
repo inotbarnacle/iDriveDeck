@@ -7,6 +7,13 @@
 - WarmDeck counts the time spent waiting for a diagnostic reply against sample freshness.
 - MOST diagnostics keep the DSI client alive until an in-progress stop call returns.
 
+## v0.7.20
+
+- Adds iDrive Appearance with snow, rain, separate factory and app palettes, and a restart control.
+- Adds SportDeck and DPFDeck as optional NBT Evo apps.
+- Adds Wired CarPlay, Wired Android Auto, and CarPlayDeck installation options for NBT Evo.
+- Refreshes full-screen layouts and EntryNav2 support.
+
 ## v0.7.19
 
 - Recovers from empty managed plugin folders left behind after a reset.

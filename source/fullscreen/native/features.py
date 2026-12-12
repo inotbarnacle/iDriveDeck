@@ -34,6 +34,5 @@ BOOST_SETTINGS = (
     ('Coolant high', ('Off', *(f'{temp} °F' for temp in range(220, 261, 5)))),
     ('Oil temp high', ('Off', *(f'{temp} °F' for temp in range(220, 261, 5)))),
     ('Oil pressure low', ('Off', *(f'{pressure} psi' for pressure in range(5, 26, 5)))),
-    ('Gauge color', ('BMW Orange', 'Blue', 'Green', 'White', 'Purple', 'Pink', 'Cyan', 'Red', 'Multicolor')),
     ('Engine profile', ('Gasoline', 'Diesel')),
 )

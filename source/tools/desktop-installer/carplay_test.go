@@ -30,7 +30,7 @@ func (r *carPlayFixture) run(command string, input []byte, _ int) ([]byte, error
 
 func TestCarPlayPreviewAndInstall(t *testing.T) {
 	const stage = "/fs/sda1/opt/id6apps-carplay-fixture"
-	const command = "/bin/sh " + stage + "/carplay-advanced.sh install --mode hud --payload " + stage + "/plugin"
+	const command = "/bin/sh " + stage + "/carplay-advanced.sh install --kind id6 --mode hud --payload " + stage + "/plugin"
 	for _, tc := range []struct {
 		name                  string
 		preview, deny, writes bool

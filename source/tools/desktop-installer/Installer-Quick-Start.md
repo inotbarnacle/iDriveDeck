@@ -1,4 +1,4 @@
-# iDriveDeck Desktop Installer v0.7.20
+# iDriveDeck Desktop Installer v0.7.20-test.12
 
 The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 folder for Intel or AMD PCs, or the ARM64 folder for Windows on ARM.
 
@@ -16,11 +16,11 @@ The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 fo
 4. Choose **Check compatibility**. Verify the SSH fingerprint for your head unit when prompted. For NBT Evo, the check reports the firmware profile status, display size, and diagnostic gateway. See the [compatibility matrix](https://github.com/inotbarnacle/ID6_apps_prerelease/blob/main/source/docs/COMPATIBILITY.md) for the evidence behind each profile.
 5. Choose **Install selected menus**. Wait for verification and record the backup path. Restart iDrive while parked, then open the menus under **My Vehicle**.
 
-Display layouts follow Andreas Boehm’s measured RHMI coordinate rules.
-
 ## Uninstall
 
-1. Before removing an app, set the vehicle controls to the state you want to keep. Re-enable temporary SSH if iDrive has since rebooted.
+1. Before removing an app, set the vehicle controls to the state you want to keep.
+   To remove iDrive Appearance, choose **Factory accent** in the app first if
+   you want to restore the stock color. Re-enable temporary SSH if iDrive has rebooted.
 2. Open the installer, change **Operation** to **Uninstall**, and select only the menus you want to remove. Choose **Uninstall selected menus**.
 3. Record the backup path shown by the installer. Restart iDrive while parked and check **My Vehicle**. Follow the [restore directions](https://github.com/inotbarnacle/ID6_apps_prerelease/blob/main/AgentReadMe.md#uninstall) to move the original folder back if needed.
 
@@ -28,13 +28,14 @@ Display layouts follow Andreas Boehm’s measured RHMI coordinate rules.
 
 Select **NBT Evo** for the standard menus or choose **Install full-screen
 apps** to install the independent dashboards together. The full-screen
-installer supports 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 and
-1920 × 720. It detects the panel and installs the matching layout.
+installer reads the active iDrive layer or display. It fits the RHMI controls and artwork to that aspect ratio and passes the measured pixel dimensions to the full-screen renderer. Automatic uses the compact layout if the head unit reports no usable display dimensions.
 Unverified NBT Evo firmware is available as early beta. Installing backs up
-the previous ID6Apps menu set and retires managed menus outside the new
-selection. HUD Gauges is retired and excluded. The full-screen installer can
+the previous ID6Apps menu set and retires managed dashboards outside the new
+selection.
+The full-screen installer can
 also install full-screen Bootmod3 Suite or MG Flasher instead of MHD+ Suite,
-and can add full-screen xDrive Control or HybridDeck.
+and can add full-screen xDrive Control or HybridDeck. Select iDrive Appearance
+to change any iDriveDeck app color. Factory and app accents have separate controls. SportDeck and DPFDeck are optional native menus in either mode.
 Full-screen ShiftDeck has a 6,000–8,000 RPM
 target picker and a **Speed units** toggle under OPTIONS. The RPM number
 updates in 10 RPM steps. Standalone NBT Evo
@@ -48,8 +49,7 @@ status block recorded on an F82 M4.
 If the transmission does not return a usable value, the temperature stays blank.
 Use **OPTIONS → Temperature units** in WarmDeck to switch between Celsius and Fahrenheit.
 
-Select **EntryNav2 (early beta)** for native menus and choose 1280 × 480
-or the 6.5-inch 800 × 480 layout. Connect over wired ENET and supply the
+Select **EntryNav2 (early beta)** for native menus. Automatic reads the framebuffer and fits the layout to its aspect ratio. A manual override is available. Connect over wired ENET and supply the
 head unit IP and existing SSH password. The
 installer prefers an exact framework match and offers the reference beta
 builds for other firmware. Each archive still checks platform, storage,
@@ -61,5 +61,31 @@ checks. Confirm menu loading and vehicle functions while parked.
 
 ## BEAMer and Road Jet
 
-Both apps use a speed cutoff of 8 km/h (about 5 mph). They pause or stop if
-the reported speed exceeds the cutoff or the app loses the speed reading.
+BEAMer uses a speed cutoff of 8 km/h (about 5 mph). Road Jet only needs
+accelerator input and optionally reads steering.
+On NBT Evo, BEAMer tries the MOST diagnostic tunnel if ENET is unavailable.
+The head unit still needs access to the lighting controller and a vehicle
+speed reading. The installer reports a missing gateway separately from
+the SSH and display checks.
+
+
+## iDrive Appearance
+
+Open **My Vehicle → iDrive Appearance** for snow, rain and two independent
+accent pages. **Factory UI** changes the supported BMW theme. **iDriveDeck UI**
+changes the accent bar on native iDriveDeck screens and the highlights in
+full-screen apps. Each palette shows 20 color tiles. Select iDrive Appearance under **Install full-screen apps** for its full-screen layout. The Appearance menu has both reset options and **Restart iDrive**. BoostDeck bars
+and dials follow the iDriveDeck UI accent. Snow and rain stay on when you
+return to My Vehicle or the BMW main menu. Select the active effect again to
+turn it off.
+
+## Phone projection
+
+Choose the head unit, then **Phone projection**.
+
+| Head unit | Option | What to expect |
+| --- | --- | --- |
+| NBT Evo (iDrive 6) | Wired Android Auto | Start the NBTApps agent in iDrive. The installer verifies and installs the signed package, then selects USB mode. The standalone installer is linked for cars without the agent. |
+| NBT Evo (iDrive 6) | CarPlayDeck | Adds CarPlay navigation settings under Media/Radio. Requires active CarPlay and a supported cluster/HUD. Use **Check compatibility** for the package’s on-unit preflight. |
+| NBT Evo (iDrive 6) | Wired CarPlay | Requires activated factory CarPlay and a paired iPhone. Installs the USB bridge and PCM audio support. Restart iDrive to start the USB service. Turn Wi-Fi off in iPhone Settings and connect to the data USB port. If iDrive has stopped looking for the phone, select Apple CarPlay in Mobile devices. Firmware-specific cluster track metadata is separate. |
+| EntryNav / EntryNav2 | Phone projection | No supported package among these projects. The EntryNav2 vehicle menus remain available in Install menus. |

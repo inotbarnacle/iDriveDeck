@@ -64,12 +64,14 @@ func (f shellFixture) run(command string, input []byte, _ int) ([]byte, error) {
 	// Simulate the head unit with real local shell/filesystem semantics.
 	const missingUtilities = "printf() { return 126; }\nls() { return 126; }\nrmdir() { echo 'rmdir: cannot execute - No such file or directory' >&2; return 126; }\nmv() { return 126; }\n"
 	cmd := strings.ReplaceAll(command, root, f.dir)
+	staged := strings.Contains(command, "/"+fileOpsName+" stage ")
+	if staged || strings.Contains(command, "/"+fileOpsName+" readback ") {
+		args := strings.IndexByte(cmd, ' ')
+		cmd = hostFileOps + cmd[args:]
+	}
 	if strings.HasSuffix(command, "/"+fileOpsName+" check") {
 		start := strings.LastIndex(cmd, " && ")
 		cmd = cmd[:start] + " && " + hostFileOps + " check"
-	}
-	if f.corruptStagedRead && strings.HasPrefix(command, "cat ") && strings.HasSuffix(command, "/new-BoostDeck/BoostDeck.xml") {
-		return []byte("truncated upload"), nil
 	}
 	if strings.Contains(command, "find "+root+"/Plugins") {
 		cmd += " | sed 's|" + f.dir + "|" + root + "|'"
@@ -89,6 +91,10 @@ func (f shellFixture) run(command string, input []byte, _ int) ([]byte, error) {
 	process := exec.Command("sh", "-c", missingUtilities+cmd)
 	process.Stdin = bytes.NewReader(input)
 	out, err := process.Output()
+	if err == nil && staged && f.corruptStagedRead {
+		xml, _ := bundled.ReadFile("payload/BoostDeck/BoostDeck.xml")
+		out = bytes.Replace(out, xml, []byte("truncated upload"), 1)
+	}
 	if failure, ok := err.(*exec.ExitError); ok {
 		return out, fmt.Errorf("%w: %s", err, bytes.TrimSpace(failure.Stderr))
 	}
@@ -278,16 +284,18 @@ func TestStagedOnlyLockRecoveryInstallsAllApps(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(previous, "new-"+app.name)); err != nil {
 			t.Fatal("previous staging was changed", err)
 		}
-		if worker, err := os.Stat(filepath.Join(dir, "Plugins", app.name, app.worker)); err != nil || worker.Mode().Perm()&0111 == 0 {
-			t.Fatal("new worker is missing or not executable", err)
+		for _, name := range app.executables() {
+			if worker, err := os.Stat(filepath.Join(dir, "Plugins", app.name, name)); err != nil || worker.Mode().Perm()&0111 == 0 {
+				t.Fatalf("%s/%s is missing or not executable: %v", app.name, name, err)
+			}
 		}
 	}
 }
 
 type compatibilityFixture struct {
 	identifyOnly
-	app, core []byte
-	display   string
+	app, core      []byte
+	display, layer string
 }
 
 func (r compatibilityFixture) run(cmd string, _ []byte, _ int) ([]byte, error) {
@@ -300,6 +308,8 @@ func (r compatibilityFixture) run(cmd string, _ []byte, _ int) ([]byte, error) {
 		return r.app, nil
 	case "cat /opt/hmi/ID5/lib/" + coreFramework:
 		return r.core, nil
+	case "LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib /opt/sys/bin/LayerManagerControl get layer 0x80000000":
+		return []byte(r.layer), nil
 	case "LD_LIBRARY_PATH=/opt/sys/lib:/lib:/usr/lib /opt/sys/bin/LayerManagerControl get screen 0":
 		return []byte(r.display), nil
 	}
@@ -329,13 +339,18 @@ func TestInspectionAllowsUnverifiedFrameworksAndChecksActivePanel(t *testing.T) 
 	if !got.Ready || got.screen != (panel{1440, 540}) || !strings.Contains(got.Touch, "Touch coded") {
 		t.Fatal(got)
 	}
+	layer := fixture
+	layer.layer = "- original size: x=1366, y=768\n"
+	if got := inspect(layer, input, reportsHead); !got.Ready || got.screen != (panel{1366, 768}) || got.screen.layoutWidth() != 780 {
+		t.Fatal(got)
+	}
 	mismatch := fixture
 	mismatch.core = []byte("other core")
 	if got := inspect(mismatch, input, reportsHead); !got.Ready || !strings.Contains(got.Result, "Early beta") {
 		t.Fatal(got)
 	}
 	fixture.display = ""
-	if got := inspect(fixture, input, reportsHead); got.Ready || got.Display != "Unknown" {
+	if got := inspect(fixture, input, reportsHead); !got.Ready || got.screen != (panel{800, 480}) || !strings.Contains(got.Display, "compact layout") {
 		t.Fatal(got)
 	}
 	input.DisplayResolution = "1280x480"
@@ -359,7 +374,7 @@ func TestInspectionAllowsUnverifiedFrameworksAndChecksActivePanel(t *testing.T) 
 	}
 	fixture.display = ""
 	input.DisplayResolution = "1600x600"
-	if got := inspect(fixture, input, reportsHead); got.Ready || !strings.Contains(got.Result, "bundled") {
+	if got := inspect(fixture, input, reportsHead); !got.Ready || got.screen.layout() != (panel{1280, 480}) {
 		t.Fatal(got)
 	}
 	input.DisplayResolution = "800x720"
@@ -371,7 +386,7 @@ func TestInspectionAllowsUnverifiedFrameworksAndChecksActivePanel(t *testing.T) 
 	if got := inspect(fixture, input, reportsHead); !got.Ready || got.screen != (panel{800, 480}) {
 		t.Fatal(got)
 	}
-	if got := inspect(fixture, input, func(_, _ string) (string, error) { return "", fmt.Errorf("connection refused") }); got.Ready || !strings.Contains(got.Result, "port 6801") {
+	if got := inspect(fixture, input, func(_, _ string) (string, error) { return "", fmt.Errorf("connection refused") }); !got.Ready || !got.gatewayUnavailable || !strings.Contains(got.Result, "gateway did not answer") {
 		t.Fatal(got)
 	}
 	if got := inspect(fixture, input, func(_, _ string) (string, error) { return "169.254.21.100", nil }); got.Ready || !strings.Contains(got.Result, "different head unit") {
@@ -460,7 +475,7 @@ func TestFullscreenInstallBacksUpReplacedMenus(t *testing.T) {
 			if (err != nil) != fail {
 				t.Fatalf("install returned %q, %v", backup, err)
 			}
-			for _, name := range []string{"BoostDeck", "ShiftDeck", "AppUpdates", "HudTest"} {
+			for _, name := range []string{"BoostDeck", "ShiftDeck", "AppUpdates"} {
 				live := filepath.Join(dir, "Plugins", name)
 				_, err := os.Stat(live)
 				if fail && err != nil || !fail && !os.IsNotExist(err) {
@@ -475,10 +490,55 @@ func TestFullscreenInstallBacksUpReplacedMenus(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(dir, "Plugins", "ID6FullBoostDeck")); fail && !os.IsNotExist(err) || !fail && err != nil {
 				t.Fatalf("unexpected full-screen state: %v", err)
 			}
-			if _, err := os.Stat(filepath.Join(dir, "Plugins", "Bootmod3Suite")); err != nil {
-				t.Fatal(err)
+			for _, name := range []string{"Bootmod3Suite", "HudTest"} {
+				if _, err := os.Stat(filepath.Join(dir, "Plugins", name)); err != nil {
+					t.Fatal(err)
+				}
 			}
 		})
+	}
+}
+
+func TestFullscreenSettingsReplaceNativeMenus(t *testing.T) {
+	dir := t.TempDir()
+	native, err := choose([]string{"DeckAppearance"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner := shellFixture{dir: dir}
+	size := panel{800, 480}
+	const gateway = "169.254.21.3"
+	if _, err := install(runner, gateway, size, false, native...); err != nil {
+		t.Fatal(err)
+	}
+	selection := []plugin{fullscreenApps[0]}
+	for _, app := range fullscreenCompanions {
+		if app.name == "ID6FullDeckAppearance" {
+			selection = append(selection, app)
+		}
+	}
+	if len(selection) != 2 {
+		t.Fatal("missing full-screen settings app")
+	}
+	backup, err := installReplacing(runner, gateway, size, false, true, selection...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, app := range native {
+		if _, err := os.Stat(filepath.Join(dir, "Plugins", app.name)); !os.IsNotExist(err) {
+			t.Fatalf("duplicate native settings menu %s: %v", app.name, err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, filepath.Base(backup), "old-"+app.name, app.name+".manifest")); err != nil {
+			t.Fatalf("missing backup for %s: %v", app.name, err)
+		}
+	}
+	for _, app := range selection[1:] {
+		for _, worker := range app.executables() {
+			info, err := os.Stat(filepath.Join(dir, "Plugins", app.name, worker))
+			if err != nil || info.Mode().Perm() != 0755 {
+				t.Fatalf("%s/%s was not installed as an executable: %v", app.name, worker, err)
+			}
+		}
 	}
 }
 
@@ -527,7 +587,7 @@ func TestDesktopSelectionReplacesManagedSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"BoostDeck", "ID6LibraryLab", "ID6FullBoostDeck", "HudTest"} {
+	for _, name := range []string{"BoostDeck", "ID6LibraryLab", "ID6FullBoostDeck"} {
 		if _, err := os.Stat(filepath.Join(dir, "Plugins", name)); !os.IsNotExist(err) {
 			t.Fatalf("old menu %s remains active: %v", name, err)
 		}
@@ -535,7 +595,7 @@ func TestDesktopSelectionReplacesManagedSet(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"ShiftDeck", "ExternalApp"} {
+	for _, name := range []string{"ShiftDeck", "ExternalApp", "HudTest"} {
 		if _, err := os.Stat(filepath.Join(dir, "Plugins", name, name+".manifest")); err != nil {
 			t.Fatal(err)
 		}
@@ -588,7 +648,7 @@ func TestDesktopRecoversOnlyEmptyManagedFolders(t *testing.T) {
 func TestCompactInstallStagesDashboardArtwork(t *testing.T) {
 	for _, size := range []panel{{800, 480}, {960, 480}} {
 		t.Run(size.String(), func(t *testing.T) {
-			selection, err := choose([]string{"BoostDeck", "WarmDeck", "HybridDeck", "MgFlasher"})
+			selection, err := choose([]string{"BoostDeck", "WarmDeck", "HybridDeck", "MgFlasher", "RoadJet", "BEAMer", "DeckAppearance"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -603,6 +663,9 @@ func TestCompactInstallStagesDashboardArtwork(t *testing.T) {
 				"WarmDeck/WarmDeck.xml", "WarmDeck/WarmDeck_ALL_Images.zip",
 				"HybridDeck/HybridDeck.xml", "HybridDeck/HybridDeck_ALL_Images.zip",
 				"MgFlasher/MgFlasher.xml", "MgFlasher/MgFlasher_ALL_Images.zip",
+				"RoadJet/RoadJet.xml", "RoadJet/RoadJet_ALL_Images.zip",
+				"BEAMer/BEAMer.xml", "BEAMer/BEAMer_ALL_Images.zip",
+				"DeckAppearance/DeckAppearance.xml",
 			} {
 				want, err := bundled.ReadFile("payload/layouts/" + sizeDir + "/" + filepath.Base(name))
 				if err != nil {

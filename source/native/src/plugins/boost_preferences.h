@@ -13,23 +13,21 @@ enum BoostSetting {
 static const unsigned char kBoostChoices[] = {3, 2, 2, 2, 2, 10, 10, 6};
 
 struct BoostPreferences {
-    unsigned color;
     unsigned char choice[BOOST_SETTING_COUNT];
 
-    BoostPreferences() : color(0) {
+    BoostPreferences() {
         for (unsigned i=0; i<BOOST_SETTING_COUNT; ++i) choice[i]=0;
     }
 
-    void load(const char* path, unsigned colors) {
+    void load(const char* path) {
         FILE* file=fopen(path,"rb");
         if (!file) return;
         unsigned char data[3+BOOST_SETTING_COUNT];
         size_t length=fread(data,1,sizeof data,file);
         bool complete=fgetc(file)==EOF && !ferror(file);
         fclose(file);
-        if (!complete || length<4 || data[0]!='G' || data[2]>=colors) return;
+        if (!complete || length<4 || data[0]!='G') return;
         if (data[1]==1 && length==4 && data[3]<=1) {
-            color=data[2];
             choice[BOOST_PRESSURE]=choice[BOOST_SPEED]=choice[BOOST_TEMPERATURE]=data[3];
         } else if (data[1]==2 && length==sizeof data) {
             // Earlier beta builds offered pressure thresholds of up to 60 psi.
@@ -38,13 +36,13 @@ struct BoostPreferences {
             if (floor>maximum && floor<=12) floor=maximum;
             for (unsigned i=0; i<BOOST_SETTING_COUNT; ++i)
                 if (data[3+i]>=kBoostChoices[i]) return;
-            color=data[2];
             for (unsigned i=0; i<BOOST_SETTING_COUNT; ++i) choice[i]=data[3+i];
         }
     }
 
     bool save(const char* path) const {
-        unsigned char data[3+BOOST_SETTING_COUNT]={'G',2,static_cast<unsigned char>(color)};
+        // Byte 2 was the per-app color and is now reserved.
+        unsigned char data[3+BOOST_SETTING_COUNT]={'G',2,0};
         for (unsigned i=0; i<BOOST_SETTING_COUNT; ++i) data[3+i]=choice[i];
         return savePersistentBytes(path,data,sizeof data);
     }

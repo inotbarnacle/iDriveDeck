@@ -60,7 +60,6 @@ static const struct app {
     {"BEAMer", "beamer-qnx", 1, NULL, 1},
     {"RoadJet", "road-jet-qnx", 1, NULL, 1},
     {"LaunchDeck", "shift-deck-qnx", 1, NULL, 1},
-    {"HudTest", "hud-shape-qnx", 0, NULL, 1},
     {"WarmDeck", "warmdeck-collector-qnx", 1, NULL, 1},
 };
 #define APP_COUNT (sizeof apps / sizeof apps[0])

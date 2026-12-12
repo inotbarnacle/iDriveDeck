@@ -36,7 +36,7 @@ class RoadJet : public bmw::PluginApp {
     void reap() {
         if (child_ <= 0) return;
         pid_t ended = waitpid(child_, 0, WNOHANG);
-        if (ended == child_ || (ended < 0 && errno == ECHILD)) child_ = -1;
+        if (ended == child_ || (ended<0 && errno==ECHILD && kill(child_,0)!=0 && errno==ESRCH)) child_ = -1;
     }
 
     void shutdown() {
@@ -124,7 +124,6 @@ class RoadJet : public bmw::PluginApp {
             if (mode == ROAD_JET_ACTIVE) label = "Live vehicle data";
             if (mode == ROAD_JET_PEDAL_ONLY) label = "Live vehicle data  |  Pedal only";
             if (mode == ROAD_JET_MOST_PEDAL) label = "MOST  |  Pedal only";
-            if (mode == ROAD_JET_TOO_FAST) label = "Slow to 5 mph or less to play";
             if (mode == ROAD_JET_WAITING && frame_.started_ms) label = "Vehicle data paused";
             updateModel(52u, bmw::BasicString<char>(label));
             mode_ = mode;
@@ -211,15 +210,14 @@ public:
             ssize_t length = recv(socket_, &next, sizeof next, 0);
             if (length < 0) break;
             if (length == sizeof next && next.started_ms >= shown_at_ && next.started_ms <= bd_mono_ms() &&
-                next.started_ms >= frame_.started_ms && next.mode >= ROAD_JET_WAITING &&
-                next.mode <= ROAD_JET_TOO_FAST && next.pedal >= 0 && next.pedal <= 1000 &&
+                next.started_ms >= frame_.started_ms && road_jet_has_input(next.mode) && next.pedal >= 0 && next.pedal <= 1000 &&
                 next.steering >= -90000 && next.steering <= 90000) {
                 frame_ = next;
                 if (next.mode == ROAD_JET_ACTIVE) {
                     steering_at_ = next.started_ms;
                     steering_ = next.steering;
                 }
-                if (next.mode == ROAD_JET_MOST_PEDAL || next.mode == ROAD_JET_WAITING || next.mode == ROAD_JET_TOO_FAST)
+                if (next.mode == ROAD_JET_MOST_PEDAL)
                     steering_at_ = 0;
             }
         }
