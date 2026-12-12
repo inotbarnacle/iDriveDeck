@@ -10,10 +10,6 @@ Choose **NBT Evo** in the desktop installer. **Install** gives you the standard 
 
 Full-screen mode detects 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 or 1920 × 720 and uses the matching layout. The bundle includes BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, Engine Fault Codes, Road Jet, BEAMer and your choice of MHD+ Suite, Bootmod3 Suite, or MG Flasher. HybridDeck, experimental xDrive Control, iDrive Appearance, SportDeck, and DPFDeck are optional.
 
-| Bootmod3 Suite | MG Flasher |
-| --- | --- |
-| ![Bootmod3 Suite full-screen on ID6](images/bootmod3-fullscreen.png) | ![MG Flasher full-screen on an 800 × 480 ID6 display](images/mg-flasher-fullscreen.png) |
-
 ### New NBT Evo apps and phone options
 
 - **iDrive Appearance** controls snow and rain across iDrive menus and has separate 20-color palettes for the factory UI and iDriveDeck. Install it to change the shared app accent. Its parent menu includes **Restart iDrive**.
@@ -55,60 +51,60 @@ Full-screen ID6 adds **My Vehicle → ID6 App Updates**. That menu will be used 
 
 ## iDrive menus
 
-### General menus
+These screenshots were captured in an emulator. The highlight displays normally on the car's iDrive screen.
+
+The snow images preview the app's snow effect over emulator captures.
+
+### iDrive Appearance
 
 <table>
   <tr>
-    <td><img src="images/boostdeck-circular-gauges.png" alt="BoostDeck with larger circular gauges" width="300"><br>BoostDeck circular gauges</td>
-    <td><img src="images/hybriddeck.png" alt="HybridDeck showing high-voltage battery health and other readings" width="300"><br>HybridDeck</td>
+    <td width="50%"><a href="images/v0.7.20/idrive-main-menu-green.png"><img src="images/v0.7.20/idrive-main-menu-green.png" alt="iDrive main menu in green" width="360"></a><br>iDrive main menu in green</td>
+    <td width="50%"><a href="images/v0.7.20/idrive-main-menu-snow.png"><img src="images/v0.7.20/idrive-main-menu-snow.png" alt="Snow over the iDrive main menu" width="360"></a><br>Snow over the iDrive main menu</td>
   </tr>
   <tr>
-    <td><img src="images/01-boostdeck.png" alt="BoostDeck on iDrive" width="300"><br>BoostDeck</td>
-    <td><img src="images/02-shiftdeck.png" alt="ShiftDeck on iDrive" width="300"><br>ShiftDeck</td>
+    <td width="50%"><a href="images/v0.7.20/idrive-appearance.png"><img src="images/v0.7.20/idrive-appearance.png" alt="iDrive Appearance" width="360"></a><br>iDrive Appearance</td>
+    <td width="50%"><a href="images/v0.7.20/idrive-appearance-snow.png"><img src="images/v0.7.20/idrive-appearance-snow.png" alt="Snow on in Appearance" width="360"></a><br>Snow on in Appearance</td>
   </tr>
   <tr>
-    <td><img src="images/10-launchdeck.png" alt="LaunchDeck ready for a 0–60 mph run" width="300"><br>LaunchDeck</td>
-    <td><img src="images/11-warmdeck.png" alt="WarmDeck showing the three temperature targets reached" width="300"><br>WarmDeck</td>
-  </tr>
-  <tr>
-    <td><img src="images/06-engine-fault-codes.png" alt="Engine Fault Codes on iDrive" width="300"><br>Engine Fault Codes</td>
-    <td><img src="images/07-road-jet.png" alt="Road Jet on iDrive" width="300"><br>Road Jet</td>
-  </tr>
-  <tr>
-    <td><img src="images/08-beamer.png" alt="BEAMer on iDrive" width="300"><br>BEAMer</td>
-    <td><img src="images/09-xdrive-control.png" alt="xDrive Control main menu" width="300"><br>xDrive Control (experimental)</td>
+    <td width="50%"><a href="images/v0.7.20/idrive-appearance-factory-ui.png"><img src="images/v0.7.20/idrive-appearance-factory-ui.png" alt="Factory UI palette" width="360"></a><br>Factory UI palette</td>
+    <td width="50%"><a href="images/v0.7.20/idrive-appearance-app-ui.png"><img src="images/v0.7.20/idrive-appearance-app-ui.png" alt="iDriveDeck UI palette" width="360"></a><br>iDriveDeck UI palette</td>
   </tr>
 </table>
 
-### MHD specific
+### Apps
 
 <table>
   <tr>
-    <td><img src="images/03-mhd-suite.png" alt="MHD+ Suite on iDrive" width="300"><br>MHD+ Suite</td>
-    <td><img src="images/04-exhaust-flap.png" alt="Exhaust Flap on iDrive" width="300"><br>Exhaust Flap</td>
+    <td width="50%"><a href="images/v0.7.20/boostdeck.png"><img src="images/v0.7.20/boostdeck.png" alt="BoostDeck" width="360"></a><br>BoostDeck</td>
+    <td width="50%"><a href="images/v0.7.20/boostdeck-circular-gauges.png"><img src="images/v0.7.20/boostdeck-circular-gauges.png" alt="BoostDeck - Circular gauges" width="360"></a><br>BoostDeck - Circular gauges</td>
   </tr>
   <tr>
-    <td><img src="images/05-max-cooling.png" alt="Max Cooling on iDrive" width="300"><br>Max Cooling</td>
-  </tr>
-</table>
-
-### MG Flasher
-
-<table>
-  <tr>
-    <td><img src="images/mg-flasher-map-switcher.png" alt="MG Flasher map slot selection" width="300"><br>Map Switcher</td>
-  </tr>
-</table>
-
-### Bootmod3 specific
-
-<table>
-  <tr>
-    <td><img src="images/bootmod3-map-switcher.png" alt="Bootmod3 map switcher" width="300"><br>Map Switcher</td>
-    <td><img src="images/bootmod3-exhaust-flap.png" alt="Bootmod3 Exhaust Flap" width="300"><br>Exhaust Flap</td>
+    <td width="50%"><a href="images/v0.7.20/shiftdeck.png"><img src="images/v0.7.20/shiftdeck.png" alt="ShiftDeck" width="360"></a><br>ShiftDeck</td>
+    <td width="50%"><a href="images/v0.7.20/warmdeck.png"><img src="images/v0.7.20/warmdeck.png" alt="WarmDeck" width="360"></a><br>WarmDeck</td>
   </tr>
   <tr>
-    <td><img src="images/bootmod3-active-sound.png" alt="Bootmod3 Active Sound" width="300"><br>Active Sound</td>
-    <td><img src="images/bootmod3-burbles.png" alt="Bootmod3 Burbles" width="300"><br>Burbles</td>
+    <td width="50%"><a href="images/v0.7.20/launchdeck.png"><img src="images/v0.7.20/launchdeck.png" alt="LaunchDeck" width="360"></a><br>LaunchDeck</td>
+    <td width="50%"><a href="images/v0.7.20/sportdeck.png"><img src="images/v0.7.20/sportdeck.png" alt="SportDeck" width="360"></a><br>SportDeck</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="images/v0.7.20/hybriddeck.png"><img src="images/v0.7.20/hybriddeck.png" alt="HybridDeck" width="360"></a><br>HybridDeck</td>
+    <td width="50%"><a href="images/v0.7.20/dpfdeck.png"><img src="images/v0.7.20/dpfdeck.png" alt="DPFDeck" width="360"></a><br>DPFDeck</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="images/v0.7.20/engine-fault-codes.png"><img src="images/v0.7.20/engine-fault-codes.png" alt="Engine Fault Codes" width="360"></a><br>Engine Fault Codes</td>
+    <td width="50%"><a href="images/v0.7.20/road-jet.png"><img src="images/v0.7.20/road-jet.png" alt="Road Jet" width="360"></a><br>Road Jet</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="images/v0.7.20/beamer.png"><img src="images/v0.7.20/beamer.png" alt="BEAMer" width="360"></a><br>BEAMer</td>
+    <td width="50%"><a href="images/v0.7.20/xdrive-control.png"><img src="images/v0.7.20/xdrive-control.png" alt="xDrive Control" width="360"></a><br>xDrive Control</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="images/v0.7.20/mhd-suite.png"><img src="images/v0.7.20/mhd-suite.png" alt="MHD+ Suite" width="360"></a><br>MHD+ Suite</td>
+    <td width="50%"><a href="images/v0.7.20/bootmod3-suite.png"><img src="images/v0.7.20/bootmod3-suite.png" alt="Bootmod3 Suite" width="360"></a><br>Bootmod3 Suite</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="images/v0.7.20/mg-flasher.png"><img src="images/v0.7.20/mg-flasher.png" alt="MG Flasher" width="360"></a><br>MG Flasher</td>
+    <td width="50%"><a href="images/v0.7.20/id6-app-updates.png"><img src="images/v0.7.20/id6-app-updates.png" alt="ID6 App Updates" width="360"></a><br>ID6 App Updates</td>
   </tr>
 </table>
