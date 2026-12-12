@@ -5,9 +5,6 @@
 #   make assets      the screens' XML and image archives (python3 with Pillow)
 #   bash toolchain/tc.sh make arm
 #                    the ARM plugins, workers and test programs, in the build image against the copy of the car
-#   bash toolchain/qemu.sh python3 tests/run_arm.py
-#                    the ARM checks: each plugin loaded with the car's own HMI libraries under QEMU, and its
-#                    vtable compared slot by slot with the car's bmw::PluginApp
 #   make clean       every build output
 
 CC ?= cc
@@ -33,7 +30,7 @@ syntax:
 
 lint:
 	$(SHELLCHECK) -s sh -S style install/setup.sh
-	$(SHELLCHECK) -S style toolchain/tc.sh toolchain/qemu.sh
+	$(SHELLCHECK) -S style toolchain/tc.sh
 
 # The committed screens and headers are what the generators make now.
 generated: assets

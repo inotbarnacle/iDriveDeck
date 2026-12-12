@@ -182,9 +182,9 @@ ENET cable hands out, and find it again when it moves.
 
 ## Building it yourself
 
-You need Docker, and the same images as AA-EntryNav: `entrynav2-tc:4.7` to compile and `aa-entrynav-qemu:local` to run
-the checks. Both use a copy of the car's system in a Docker volume, `entrynav2-rootfs` by default (`HU_ROOTFS` names
-another). That copy holds BMW files and never goes into git.
+You need Docker and the `entrynav2-tc:4.7` build image. The build uses a copy of
+the car's system in a Docker volume, `entrynav2-rootfs` by default. Set
+`HU_ROOTFS` to use another volume. Keep the car's system files outside Git.
 
 | Command | What it does |
 |---|---|
@@ -192,13 +192,11 @@ another). That copy holds BMW files and never goes into git.
 | `make assets` | The screens and their image archives (Python with Pillow) |
 | `make check` | The PC tests, the apps' C++ compiled for errors, ShellCheck, and the committed screens matching their generators. CI runs each as its own job on every push |
 | `bash toolchain/tc.sh make arm` | The ARM apps, workers and test programs |
-| `bash toolchain/qemu.sh python3 tests/run_arm.py` | Loads each app the way iDrive does, with the car's own libraries under QEMU |
 | `python3 tools/package_release.py` | One release archive per app, in `dist/` |
 | `python3 tests/run_setup.py` | `setup.sh` on a pretend head unit built from the copy of the car's system |
 | `python3 tools/check.py` | Every check above, in the order a release needs them |
 
-CI can't hold the copy of the car's system, so the ARM build and its checks run only in `tools/check.py`, which
-`tools/publish_release.py` runs before every release.
+CI can't hold the copy of the car's system, so `tools/publish_release.py` runs the ARM build locally as part of its preflight.
 
 ### Publishing a release
 

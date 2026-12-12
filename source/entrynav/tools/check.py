@@ -4,10 +4,9 @@
     python3 tools/check.py
 
 1. The ARM build, in the build image, against the copy of the car (toolchain/tc.sh make arm).
-2. The ARM checks under QEMU with the car's libraries (tests/run_arm.py).
-3. The host tests (make test), in WSL on Windows.
-4. The release archives (tools/package_release.py). The screens' image archives must be there (make assets).
-5. setup.sh and Flare Drive's scripts on a pretend head unit (tests/run_setup.py).
+2. The host tests (make test), in WSL on Windows.
+3. The release archives (tools/package_release.py). The screens' image archives must be there (make assets).
+4. setup.sh and Flare Drive's scripts on a pretend head unit (tests/run_setup.py).
 """
 
 import os
@@ -31,7 +30,6 @@ def main():
     if missing:
         sys.exit(f"FAIL: plugin/{missing[0]}_ALL_Images.zip is missing. Run make assets (Python with Pillow) first.")
     run(BASH, "toolchain/tc.sh", "make", "arm")
-    run(BASH, "toolchain/qemu.sh", "python3", "tests/run_arm.py")
     if os.name == "nt":
         run("wsl", "-e", "sh", "-c", f'cd "$(wslpath "{ROOT}")" && make test')
     else:

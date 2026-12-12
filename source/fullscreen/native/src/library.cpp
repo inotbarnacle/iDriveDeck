@@ -12,10 +12,6 @@
 #include "road_jet_frame.h"
 #include "launch_records.h"
 #include "surface_session.h"
-#ifdef ID6_EMULATOR
-#include "emulator_telemetry.h"
-#include "surface_assets.h"
-#endif
 #include <arpa/inet.h>
 #include <stdio.h>
 #include <sys/socket.h>
@@ -31,11 +27,7 @@ enum { boost = surface_boost, shift = surface_shift, mhd = surface_mhd, codes = 
 enum { live_poll_ms = 16, working_poll_ms = 40, idle_poll_ms = 100 };
 const unsigned kEntryPage = ID6_ENTRY_PAGE;
 enum { shift_target_min=6000, shift_target_step=100, shift_target_count=21 };
-#ifdef ID6_EMULATOR
-const char kShiftPreferences[] = "/dev/shmem/ID6FullShiftDeck.prefs";
-#else
 const char kShiftPreferences[] = "/var/opt/hmi/data/ID5/ID6FullShiftDeck.prefs";
-#endif
 const char kLaunchPreferences[] = "/var/opt/hmi/data/ID5/ID6LibraryLab.launch.prefs";
 const char kBoostPrefs[] = ID6_BOOST_PREFS;
 const char kBoostLayout[] = ID6_BOOST_LAYOUT;
@@ -75,9 +67,6 @@ class ID6LibraryLab : public bmw::PluginApp {
     BoostLayout boostLayout_;
     BoostAlerts boostAlerts_;
     uint16_t boostLevels_[9];
-#ifdef ID6_EMULATOR
-    unsigned boostFiles_;
-#endif
     unsigned boostSlot_;
     pid_t tone_;
     uint64_t lastTone_;
@@ -196,9 +185,6 @@ class ID6LibraryLab : public bmw::PluginApp {
             }
             chime=chime || entered;
         }
-#ifdef ID6_EMULATOR
-        status(boost,*warning ? warning : "IDEmu simulated telemetry");
-#else
         status(boost,*warning ? warning : "");
         if (chime && !boostPrefs_.choice[BOOST_CHIME] && tone_<0 &&
             (!lastTone_ || now-lastTone_>=12000)) {
@@ -208,7 +194,6 @@ class ID6LibraryLab : public bmw::PluginApp {
             tone_=launch(args,-1);
             lastTone_=now;
         }
-#endif
         (void)chime;
         (void)lastTone_;
     }
@@ -252,13 +237,9 @@ class ID6LibraryLab : public bmw::PluginApp {
     template<unsigned Action> bool mhdAction(const bmw::Parcel&) {
         if (page_ != mhd) return true;
         const unsigned index = Action - 240;
-#ifdef ID6_EMULATOR
-        previewControl(mhd, mhd_controls[index].title);
-#else
         if (index < 4) startControl("mhd-maps-qnx","--map",index+1);
         else if (index < 7) startControl("exhaust-flap-worker-qnx","--flap",index-4);
         else startControl("mhd-maps-qnx","--cooling",index-7);
-#endif
         return true;
     }
     template<unsigned Action> bool beamAction(const bmw::Parcel&) {
@@ -268,21 +249,10 @@ class ID6LibraryLab : public bmw::PluginApp {
             lamps_ = 0;
             status(beamer,"Stopped");
         } else {
-#ifdef ID6_EMULATOR
-            previewControl(beamer, beamer_controls[Action-250].title);
-#else
             startControl("beamer-qnx",0,Action-250);
-#endif
         }
         return true;
     }
-#ifdef ID6_EMULATOR
-    void previewControl(unsigned page, const char* title) {
-        char text[64];
-        snprintf(text,sizeof text,"IDEmu: %s selected",title);
-        status(page,text);
-    }
-#endif
     template<unsigned Page, unsigned Action> bool selectControl(const bmw::Parcel&) {
         if (page_ == Page && controlFocus_ != Action) {
             controlFocus_ = Action;
@@ -667,76 +637,6 @@ class ID6LibraryLab : public bmw::PluginApp {
         if (!received_) { if (page_!=boost) status(page_, "Worker connected"); received_ = true; }
         lastPacket_ = now;
     }
-#ifdef ID6_EMULATOR
-    void pollEmulator() {
-        const uint64_t now = bd_mono_ms();
-        emulator_telemetry sample;
-        const int fd = open(IDEMU_TELEMETRY_FILE,O_RDONLY);
-        const bool got = fd >= 0 && read(fd,&sample,sizeof sample) == sizeof sample;
-        if (fd >= 0) close(fd);
-        if (!got || !fresh(now,sample.sampled_ms,500)) {
-            if (received_) {
-                if (page_ == road) setRoadMode(ROAD_JET_WAITING);
-                else clear(page_);
-                if (page_ == launchPage) resetLaunch();
-                received_ = false;
-            }
-            status(page_,"Waiting for IDEmu telemetry");
-            return;
-        }
-        if (lastPacket_ && sample.sampled_ms <= lastPacket_) return;
-        const int rpm = sample.ignition >= 69 ? sample.rpm : 0;
-        if (page_ == boost) {
-            // IDEmu supplies RPM, pedal and coolant. The remaining gauges use
-            // simple test values so the layout can be checked under changing load.
-            bd_frame frame;
-            memset(&frame,0,sizeof frame);
-            frame.sent_ms = sample.sampled_ms;
-            frame.valid = (1u<<BD_BOOST)|(1u<<BD_RPM)|(1u<<BD_IAT)|
-                          (1u<<BD_COOLANT)|(1u<<BD_OIL)|(1u<<BD_ETHANOL);
-            frame.value[BD_BOOST] = rpm ? sample.pedal_tenths * rpm / 270000.0 : 0;
-            frame.value[BD_RPM] = rpm;
-            frame.value[BD_IAT] = 22.0 + sample.pedal_tenths / 35.0;
-            frame.value[BD_COOLANT] = sample.coolant;
-            frame.value[BD_OIL] = rpm ? 1.4 + rpm/2500.0 : 0;
-            frame.value[BD_ETHANOL]=10;
-            frame.valid |= (1u<<BD_AFR)|(1u<<BD_TIMING)|(1u<<BD_TRANS)|(1u<<BD_RAIL)|
-                           (1u<<BD_SPEED)|(1u<<BD_OIL_TEMP)|(1u<<BD_LOAD)|(1u<<BD_MAF)|
-                           (1u<<BD_MAP)|(1u<<BD_ACCELERATOR);
-            frame.value[BD_AFR]=14.7;
-            frame.value[BD_TIMING]=rpm ? 7+sample.pedal_tenths/100.0 : 0;
-            frame.value[BD_TRANS]=sample.coolant*0.82;
-            frame.value[BD_RAIL]=rpm ? 95+sample.pedal_tenths/8.0 : 0;
-            frame.value[BD_SPEED]=sample.kph;
-            frame.value[BD_OIL_TEMP]=sample.coolant*0.88;
-            frame.value[BD_LOAD]=frame.value[BD_ACCELERATOR]=sample.pedal_tenths/10.0;
-            frame.value[BD_MAF]=rpm/45.0;
-            frame.value[BD_MAP]=100+frame.value[BD_BOOST]*6.89476;
-            char packet[BD_MAX_PACKET];
-            int length = bd_encode(&frame,packet,sizeof packet);
-            if (length > 0) render(packet,unsigned(length),now);
-        } else if (page_ == shift || page_ == launchPage) {
-            const drive_frame frame = {sample.sampled_ms,rpm,sample.kph};
-            render(reinterpret_cast<const char*>(&frame),sizeof frame,now);
-            if (page_ == shift) {
-                const char gear[] = {"PRND"[sample.gear],0};
-                strcpy(last_[2],gear);
-            }
-        } else if (page_ == warm) {
-            const warm_frame frame = {
-                {sample.sampled_ms,sample.sampled_ms,sample.sampled_ms},
-                {sample.coolant*0.88,double(sample.coolant),sample.coolant*0.82}
-            };
-            render(reinterpret_cast<const char*>(&frame),sizeof frame,now);
-        } else if (page_ == road) {
-            const road_jet_frame frame = {sample.sampled_ms,ROAD_JET_ACTIVE,sample.pedal_tenths,sample.steering_hundredths};
-            updateRoad(frame,now);
-        }
-        lastPacket_ = sample.sampled_ms;
-        received_ = true;
-        if (page_ != road && page_ != boost) status(page_,"IDEmu simulated telemetry");
-    }
-#endif
     const char* recordPath() const {
         static const char* const paths[] = {
             "/var/opt/hmi/data/ID5/ID6LibraryLab.0-60",
@@ -789,13 +689,6 @@ class ID6LibraryLab : public bmw::PluginApp {
         codesStarted_ = true;
         codeSize_ = codeOffset_ = 0;
         codeBuffer_[0] = 0;
-#ifdef ID6_EMULATOR
-        snprintf(codeBuffer_,sizeof codeBuffer_,"%s",clear ?
-                 "IDEmu: Confirmed clear in the test fixture\n" :
-                 "IDEmu: 3 sample engine codes\n100213  status 01\n120308  status 04\nFFFFFF  status 08\n");
-        codeSize_=strlen(codeBuffer_);
-        showCodes();
-#else
         int channel[2];
         if (pipe(channel) < 0) { status(codes,"Cannot open diagnostics"); return; }
         char path[176], gatewayPath[176], gateway[16] = "auto";
@@ -818,7 +711,6 @@ class ID6LibraryLab : public bmw::PluginApp {
         workerPage_ = codes;
         childStopping_ = false;
         status(codes,clear ? "Clearing engine fault memory" : "Reading engine fault memory");
-#endif
     }
     void pollCodes() {
         if (!codesStarted_ && child_ < 0) {
@@ -953,15 +845,7 @@ class ID6LibraryLab : public bmw::PluginApp {
 
     bool saveShiftSettings(unsigned target, bool mph) {
         const unsigned char value[] = {'G', 1, static_cast<unsigned char>(target), static_cast<unsigned char>(mph)};
-#ifdef ID6_EMULATOR
-        // QNX shared memory does not provide an atomic rename.
-        FILE* file = fopen(kShiftPreferences, "wb");
-        if (!file) return false;
-        const bool saved = fwrite(value, 1, sizeof value, file) == sizeof value;
-        return fclose(file) == 0 && saved;
-#else
         return savePersistentBytes(kShiftPreferences, value, sizeof value);
-#endif
     }
 
     template<unsigned Target> bool saveShiftTarget(const bmw::Parcel&) {
@@ -1059,9 +943,6 @@ public:
         : bmw::PluginApp(dispatcher, name, major, minor, version, cfg, res),
           page_(inactive), workerPage_(inactive), socket_(-1), child_(-1),
           queued_(false), childStopping_(false), received_(false), telemetryFailed_(false), lastPacket_(0),
-  #ifdef ID6_EMULATOR
-          boostFiles_(0),
-#endif
           boostSlot_(9), tone_(-1), lastTone_(0),
           shiftTarget_(5), shiftMph_(false), warmFahrenheit_(false), launchMode_(LT_0_100), codesStarted_(false),
           codeSize_(0), codeOffset_(0), controlFocus_(0), lamps_(0), map_(0),
@@ -1159,17 +1040,6 @@ public:
         surface_.reap();
         pollUsb();
         reapTone();
-#ifdef ID6_EMULATOR
-        if (kEntryPage == boost && boostFiles_ != 3) {
-            const unsigned found=(access(kBoostPrefs,F_OK)==0 ? 1u : 0u) |
-                                 (access(kBoostLayout,F_OK)==0 ? 2u : 0u);
-            if (boostFiles_!=found) {
-                boostFiles_=found;
-                loadBoostConfiguration();
-                refreshBoostSettings();
-            }
-        }
-#endif
         const bool wasRunning = child_ > 0 && !childStopping_;
         reap();
         if (page_ == inactive) {
@@ -1177,9 +1047,6 @@ public:
             if (surface_.running() || child_ > 0 || usbChild_ > 0 || usbRead_ >= 0 || tone_>0) schedule();
             return true;
         }
-#ifdef ID6_EMULATOR
-        if (usesWorker(page_)) { pollEmulator(); finishPoll(); return true; }
-#endif
         if (page_ == codes) { pollCodes(); finishPoll(); return true; }
         if (page_ == mhd || page_ == beamer) { pollControl(); finishPoll(); return true; }
         if (!usesWorker(page_) || telemetryFailed_) { finishPoll(); return true; }

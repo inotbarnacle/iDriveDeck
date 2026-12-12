@@ -4,9 +4,9 @@ For NBT Evo ID6. The reference head unit is `NBTevo_N18032I`. The desktop
 installer sets the renderer and iDrive layout for 800 × 480, 960 × 480,
 1280 × 480, 1440 × 540 or 1920 × 720.
 
-## Open in IDEmu
+## Open an app
 
-Start **ID6 Full-screen Apps**. Each dashboard has its own **My Vehicle** entry.
+Each dashboard has its own entry under **My Vehicle**.
 Select ShiftDeck, BoostDeck, the chosen tuning suite, Engine Fault Codes,
 Road Jet, BEAMer, LaunchDeck or WarmDeck to open it. xDrive Control and
 HybridDeck are optional full-screen menus. Press Back to return to
@@ -18,8 +18,7 @@ lights use the latest sample. Its tach bar eases over 32 ms. Select **Target RPM
 skips unchanged frames and the app sends a periodic keepalive at idle.
 
 Turn the iDrive knob to move the blue highlight between buttons. Press the
-knob to activate the highlighted button. In IDEmu, MHD+ Suite and BEAMer show
-the selected control in the status line.
+knob to activate the highlighted button.
 
 ## BoostDeck settings
 
@@ -31,8 +30,7 @@ previous menu with the saved choice visible.
 
 Gasoline and diesel retain separate assignments. The Library reads standalone
 BoostDeck preferences as its initial defaults when available and saves its
-own choices separately. IDEmu keeps the Library's files in its test profile
-across cold boots.
+own choices separately.
 
 ## USB packages
 
@@ -126,13 +124,3 @@ excluded from this project.
 - The Redline contributors for the shift-dashboard reference. [Redline](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/docs/media/redline.gif)
 - Jeremy Tribby for Barlow Condensed. [Font license](native/fonts/OFL.txt)
 - ID6Apps contributors for the existing apps and screens. Credit for WarmDeck goes to Ivan Hryhoriev and credit for CarPlay Advanced goes to st1ng. [ID6Apps credits](https://github.com/inotbarnacle/ID6_apps_prerelease#contributors-and-credits)
-
-## IDEmu telemetry
-
-In **ID6 Full-screen Apps**, the dashboards receive RPM, speed, coolant, gear, pedal
-and steering from IDEmu's vehicle controls. BoostDeck and WarmDeck label the
-feed as simulated. Boost, intake temperature, oil pressure, ethanol, oil
-temperature and transmission temperature use emulator-only test values because
-IDEmu does not provide those readings in its standard signal list. LaunchDeck
-uses the normal timer with IDEmu's speed. Road Jet uses IDEmu's speed,
-pedal and steering. Physical builds continue to use their diagnostic workers.

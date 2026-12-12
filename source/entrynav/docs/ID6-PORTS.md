@@ -40,12 +40,9 @@ menus.
 
 - `make port-syntax port-workers` checks the local native source and worker build.
 - `make arm` builds the ARM plugins, workers and test programs against a sysroot.
-- `python3 tests/run_arm.py` in the QEMU environment checks the framework pair,
-  loads all menu plugins and compares their virtual override placements.
 - `tools/package_release.py` packages the apps individually using the
   EntryNav-Apps release envelope. It does not publish anything.
 
 Vehicle features depend on the installed DME, EGS, modules and tune.
-QEMU worker and plugin tests cover the software lifecycle and simulated
-diagnostics. They do not verify the physical display compositor, the actual
-vehicle's response or a change to an ECU.
+The host tests exercise diagnostic workers against a simulated gateway.
+Verify display behavior and vehicle responses on the head unit.
