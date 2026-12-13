@@ -35,6 +35,24 @@ int main() {
     assert(model(82).empty() && model(92).empty());
     app.nextCodes(bmw::Parcel());
     assert(model(81)=="ABC123  [0x09]");
+    // Bit 20 selects the record. Bit 40 is outside AF but the ECU supports it.
+    show(app,"DTC1 AF FF 1\nABC123  status 60\n");
+    assert(model(81)=="ABC123  [0x60]" && model(91)=="Failed since clear");
+    assert(model(92)=="Test incomplete this cycle");
+    show(app,"DTC1 AF 2F 1\nABC123  status 60\n");
+    assert(model(80)=="1 match | Limited AF | ECU 2F");
+    assert(model(91)=="Failed since clear" && model(92).empty());
+    show(app,"DTC1 0C 04 0\n");
+    assert(model(80)=="0 | Pending only");
+    show(app,"DTC1 AF FF 0");
+    assert(model(80)=="Invalid diagnostic result");
+    show(app,"DTC1 AF FF 2\nABC123  status 08\n");
+    assert(model(80)=="Incomplete diagnostic result" && model(81).empty());
+    std::string capped="DTC1 AF FF 200\n";
+    for (int i=0;i<128;++i) capped+="ABC123  status 08\n";
+    capped+="More codes returned; first 128 shown\n";
+    show(app,capped.c_str(),32);
+    assert(model(91)=="More codes returned; first 128 shown");
     show(app,"DTC1 AF 08 1\nABC123  status 89\n");
     assert(model(91)=="Confirmed" && model(92).empty() && model(80)=="1 | Confirmed only");
     show(app,"DTC1 0C FF 1\nABC123  status 89\n");

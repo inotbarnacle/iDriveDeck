@@ -20,7 +20,7 @@ BM3_CLEAR = ("2c03f301", ["6c03f301"])
 
 class DriveAppsTest(unittest.TestCase):
     def run_worker(self, worker, args, transactions, env=None, stream="stdout", targets=None,
-                   reconnect=False, binary=False):
+                   reconnect=False, binary=False, close_timeout=3):
         errors = []
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -57,8 +57,7 @@ class DriveAppsTest(unittest.TestCase):
                         if conn is not None:
                             if transactions and not transactions[-1][1]:
                                 conn.shutdown(socket.SHUT_WR)
-                            if transactions and transactions[-1][1]==["7f1978"]:
-                                conn.settimeout(5)  # wait past EngineCodes' 3.5 s read deadline
+                            conn.settimeout(close_timeout)
                             self.assertEqual(conn.recv(1), b"", "Unexpected repeat or extra command")
                 except Exception as error:
                     errors.append(error)
@@ -102,6 +101,7 @@ class DriveAppsTest(unittest.TestCase):
     def test_engine_status_header_and_unchanged_requests(self):
         env=dict(os.environ, ID6_DTC_STATUS="1")
         for reply, expected in [
+            ("5902ffabc12360", "DTC1 AF FF 1\nABC123  status 60\n"),
             ("590208abc12389", "DTC1 AF 08 1\nABC123  status 89\n"),
             ("5902ff", "DTC1 AF FF 0\n"),
             ("590200", "DTC1 AF 00 0\n"),
@@ -111,7 +111,7 @@ class DriveAppsTest(unittest.TestCase):
         ]:
             with self.subTest(reply=reply):
                 self.assertEqual(self.run_worker("engine-codes", ["--codes"],
-                    [("1902af", [reply])], env=env), expected)
+                    [("1902af", [reply])], env=env, close_timeout=5), expected)
         for reply, expected in [
             ("5902ffabc12389abc12401", "DTC1 0C FF 1\nABC123  status 89\n"),
             ("5902ff", "DTC1 0C FF 0\n"),

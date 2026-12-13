@@ -1,6 +1,6 @@
 # EngineCodes • status and scan coverage
 
-The standard ID5/ID6 plugin shows the raw engine DTC and status byte on the left. Each set, supported flag has its own meaning. The same code may span several lines or pages. The header counts matching records, not display lines. Use **Next page** to continue. Existing descriptions follow the flags where available. A generic engine description is not an ECU-specific diagnosis.
+The standard ID5/ID6 plugin shows the raw engine DTC and status byte on the left. Each set, supported flag has its own meaning. The header counts matching records. A single record may occupy several display lines. Use **Next page** to continue. Existing descriptions follow the flags where available. A generic engine description is not an ECU-specific diagnosis.
 
 ## Example
 
@@ -10,6 +10,8 @@ With all flags available, a synthetic record previously shown as `ABC123   Activ
     ABC123  [0x89]    Warning indicator requested
 
 With ECU availability `08` the same raw record shows only `Confirmed`. A confirmed DTC alone does not establish present or historical status. A request for an indicator does not show whether the driver saw a warning. Status does not provide dates, distance, frequency, cause or evidence of repair.
+
+A second example shows why both masks matter. For status `60` with availability `FF`, bit `20` matches the standard `AF` read. The display also shows bit `40` because the ECU supports it. The owner sees both **Failed since clear** and **Test incomplete this cycle**. A pending/confirmed-only read would miss that record.
 
 ## Reading the masks
 
