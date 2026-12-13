@@ -57,6 +57,8 @@ class DriveAppsTest(unittest.TestCase):
                         if conn is not None:
                             if transactions and not transactions[-1][1]:
                                 conn.shutdown(socket.SHUT_WR)
+                            if transactions and transactions[-1][1]==["7f1978"]:
+                                conn.settimeout(5)  # wait past EngineCodes' 3.5 s read deadline
                             self.assertEqual(conn.recv(1), b"", "Unexpected repeat or extra command")
                 except Exception as error:
                     errors.append(error)
@@ -96,6 +98,28 @@ class DriveAppsTest(unittest.TestCase):
         self.assertIn("DME 12 19 02 AF reply: 59 02 FF 00 00 02 23 00 00 01 23",trace)
         result=self.run_worker("engine-codes", ["--codes","--trace"], response)
         self.assertEqual(result,"Engine: 2 codes\n000002  status 23\n000001  status 23\n")
+
+    def test_engine_status_header_and_unchanged_requests(self):
+        env=dict(os.environ, ID6_DTC_STATUS="1")
+        for reply, expected in [
+            ("590208abc12389", "DTC1 AF 08 1\nABC123  status 89\n"),
+            ("5902ff", "DTC1 AF FF 0\n"),
+            ("590200", "DTC1 AF 00 0\n"),
+            ("5902ffabc123", "No valid code response\n"),
+            ("7f1922", "Read rejected (NRC 22)\n"),
+            ("7f1978", "No valid code response\n"),  # pending, then timeout
+        ]:
+            with self.subTest(reply=reply):
+                self.assertEqual(self.run_worker("engine-codes", ["--codes"],
+                    [("1902af", [reply])], env=env), expected)
+        for reply, expected in [
+            ("5902ffabc12389abc12401", "DTC1 0C FF 1\nABC123  status 89\n"),
+            ("5902ff", "DTC1 0C FF 0\n"),
+            ("7f1931", "Read rejected (NRC 31)\n"),
+        ]:
+            with self.subTest(fallback=reply):
+                self.assertEqual(self.run_worker("engine-codes", ["--codes"],
+                    [("1902af", ["7f1931"]), ("19020c", [reply])], env=env), expected)
 
     def test_clear_fault_memory_rechecks_before_restoring_session(self):
         result=self.run_worker("engine-codes", ["--clear"], [

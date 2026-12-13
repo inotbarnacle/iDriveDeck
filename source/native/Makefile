@@ -113,6 +113,9 @@ PLUGIN_FAKE = tests/fake_bmw.cpp tests/fake_bmw.h build/gauge_core.o build/launc
 build/gauge_core.o: src/common/gauge_core.c src/common/gauge_core.h | build
 	$(CC) -O2 -std=c99 -Isrc/common -c $< -o $@
 
+build/test-engine-status: tests/test_engine_status.cpp src/plugins/engine_codes.cpp src/plugins/engine_status.h src/common/diagnostic_worker.h src/common/dme_descriptions.h $(PLUGIN_FAKE) | build
+	$(PLUGIN_HOST) $< tests/fake_bmw.cpp build/gauge_core.o -lm -o $@
+
 build/test-boost-deck: tests/test_boost_deck_host.cpp src/plugins/boost_deck.cpp $(PLUGIN_FAKE) | build
 	$(PLUGIN_HOST) -DBOOST_DECK_SOURCE='"$(abspath src/plugins/boost_deck.cpp)"' $< tests/fake_bmw.cpp build/gauge_core.o -lm -o $@
 
@@ -144,7 +147,8 @@ check-poll-coverage:
 	  case " boost_deck shift_deck launch_deck $(POLL_NAMES) $(POLL_EXEMPT) " in *" $$b "*) ;; \
 	  *) echo "$$b polls on a timer but has no hidden-polling test (see POLL_LIFECYCLE in the Makefile)"; exit 1;; esac; done
 
-test-plugins: check-poll-coverage build/test-boost-deck build/test-shift-deck build/test-launch-deck $(foreach n,$(POLL_NAMES),test-plugins-$(n))
+test-plugins: check-poll-coverage build/test-engine-status build/test-boost-deck build/test-shift-deck build/test-launch-deck $(foreach n,$(POLL_NAMES),test-plugins-$(n))
+	./build/test-engine-status
 	./build/test-boost-deck display | diff - tests/golden/boost-deck-display.txt
 	./build/test-shift-deck display | diff - tests/golden/shift-deck-display.txt
 	./build/test-launch-deck display | diff - tests/golden/launch-deck-display.txt
