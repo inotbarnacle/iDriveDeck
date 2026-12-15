@@ -1,16 +1,16 @@
 # iDriveDeck Desktop Installer v0.7.20-test.12
 
-The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 folder for Intel or AMD PCs, or the ARM64 folder for Windows on ARM.
+The macOS app supports Apple silicon and Intel Macs. On Windows, open the `x64` folder for Intel or AMD PCs, or the `arm64` folder for Windows on ARM. On Linux, extract the `.tar.gz` archive and run `x64/ID6AppsInstaller` (Intel/AMD) or `arm64/ID6AppsInstaller` (ARM64).
 
 ## Enable temporary SSH first
 
-1. Park the car, wake iDrive, and connect the computer to the car with a wired ENET adapter.
+1. Park the car, wake iDrive, and connect the computer to the car with a wired ENET adapter. On Linux, configure the wired Ethernet connection's IPv4 method as **Link-Local Only** (`169.254.x.x`) so automatic ENET discovery can reach the car (for example with NetworkManager: `nmcli connection add type ethernet ifname <eth-iface> con-name BMW-ENET ipv4.method link-local ipv4.never-default yes ipv6.method disabled`, then `nmcli connection up BMW-ENET`). Setting `ipv4.never-default yes` keeps Wi-Fi or a phone hotspot active for internet access. Ensure your firewall permits UDP replies on the ENET interface.
 2. Download the [Bavarian SSH Client](https://ssh.bavarian-aa.uk/) for your computer. Open it and choose **Enable SSH**. Leave the SSH IP field blank for automatic discovery unless you already know the head unit address.
 3. Wait for the client to report that SSH is enabled. Keep iDrive awake and the network connected. Temporary SSH ends when the head unit reboots.
 
 ## Check compatibility and install
 
-1. Unzip the download and open **ID6Apps Installer**. It opens a page in your browser on the local computer.
+1. Extract the download and open **ID6Apps Installer** (on Linux, run `./x64/ID6AppsInstaller` or `./arm64/ID6AppsInstaller`). It opens a page in your browser on the local computer and prints the local URL to stdout (pass `-no-browser` if you prefer to open the URL manually).
 2. Choose the adapter. Leave the head unit IP blank for automatic discovery. Enter the IP in **Connection settings** if you know it or discovery fails. The installer uses the default SSH password.
 3. Select the menus you want. Choose MHD+ Suite, Bootmod3 Suite, MG Flasher, or no tuning suite. WarmDeck shows engine oil, coolant, and transmission warm-up progress. xDrive Control is experimental and depends on the DSC controller.
 4. Choose **Check compatibility**. Verify the SSH fingerprint for your head unit when prompted. For NBT Evo, the check reports the firmware profile status, display size, and diagnostic gateway. See the [compatibility matrix](https://github.com/inotbarnacle/ID6_apps_prerelease/blob/main/source/docs/COMPATIBILITY.md) for the evidence behind each profile.

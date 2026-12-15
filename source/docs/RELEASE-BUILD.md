@@ -7,7 +7,7 @@ The v0.7.20 tag contains the desktop installer, native QNX source, and EntryNav2
 | Standard NBT Evo menus, workers, and resource generators | [native](../native/) and [tools](../tools/) |
 | Full-screen NBT Evo menus, renderer, and USB updater | [fullscreen](../fullscreen/) |
 | EntryNav2 plugins, workers, and package installer | [entrynav](../entrynav/) |
-| macOS and Windows desktop installer | [desktop-installer](../tools/desktop-installer/) |
+| macOS, Windows, and Linux desktop installer | [desktop-installer](../tools/desktop-installer/) |
 
 ## Build inputs
 
@@ -17,11 +17,13 @@ The v0.7.20 tag contains the desktop installer, native QNX source, and EntryNav2
 
 ## Build the desktop installer from the release payloads
 
-From the repository root on macOS, copy the archive's `payload/` and `installer-profiles.json` next to `source/tools/desktop-installer/main.go`. Then run:
+From the repository root on macOS or Linux, copy the archive's `payload/` and `installer-profiles.json` next to `source/tools/desktop-installer/main.go`. Then run:
 
 ```sh
 installer="$PWD/source/tools/desktop-installer"
 sh "$installer/build-release.sh" "$installer/template" "$PWD/dist"
 ```
+
+On macOS, `build-release.sh` produces the macOS `.zip`, Windows `.zip`, and Linux `.tar.gz` archives. On Linux, it builds the Windows and Linux archives and skips macOS bundling (set `TARGETS=linux` to build only the Linux archive, or run `CGO_ENABLED=0 go build -trimpath -o ID6AppsInstaller .` inside `source/tools/desktop-installer` for a single local binary).
 
 To regenerate staging from standalone QNX packages, a staged full-screen bundle, and EntryNav2 ARM tar archives, run `python3 "$installer/stage-payload.py" --help`. Archived releases use the same project and in-car app names to preserve upgrade and backup behavior. Host toolchains, regenerated graphics and code signing can affect binary and archive bytes.
