@@ -238,7 +238,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         if (page_ != mhd) return true;
         const unsigned index = Action - 240;
         if (index < 4) startControl("mhd-maps-qnx","--map",index+1);
-        else if (index < 7) startControl("exhaust-flap-worker-qnx","--flap",index-4);
+        else if (index < 7) startControl("exhaust-flap-worker-qnx","--flap",index == 4 ? 1u : index == 5 ? 0u : 2u);
         else startControl("mhd-maps-qnx","--cooling",index-7);
         return true;
     }
