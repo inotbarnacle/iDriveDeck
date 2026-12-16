@@ -20,7 +20,12 @@ static void start() {
     app = new PLUGIN_CLASS(d, bmw::BasicString<char>("Deck"), 1u, 0u, version, b, b);
     app->onInit();
 }
-static void set_visible(bool v) { bmw::Parcel e(v); fake_fire(100u, 11u, e); }
+static void set_visible(bool visible) {
+    bmw::Parcel event(visible);
+    fake_fire(100u,11u,event); // Legacy Parcel-based plugins.
+    fake_state(100u,11u,23u,visible);
+    fake_state(100u,1u,4u,visible); // Focus is a separate HMI event.
+}
 static void tick() {
     std::vector<FakePost> due;
     due.swap(fake_posts);

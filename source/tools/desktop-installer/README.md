@@ -6,6 +6,12 @@ extract `tools/gaugedeck-fileops` from the matching release QNX archive. The
 package ZIPs in the repository's `packages/` are the source for the embedded
 payload and display variants.
 
+SportDeck includes the native performance display. To include the N57 profile,
+recording and saved RPM curves, add `--candidate /path/to/candidate.zip` to the
+staging command after building the checked [N57 bundle](../../docs/N57.md).
+The candidate supplies both SportDeck workers. Existing `PowerDeck.last.csv`
+measurements remain in place and are read by SportDeck; no migration is needed.
+
 Run these commands from this directory, substituting the helper and output paths.
 
 ```sh

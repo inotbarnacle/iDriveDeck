@@ -21,6 +21,7 @@ shared="${ID6_STANDARD_NATIVE_DIR:-../native}/src"
 telemetry=native/telemetry
 c() { qcc -V4.4.2,gcc_ntoarmv7le -Wc,-std=c99 -include stddef.h -mno-unaligned-access -Wall -Wextra -Werror "$@"; }
 c -I"$shared/common" -fPIC -O2 -c "$shared/common/gauge_core.c" -o native/out/gauge_core.o
+c -I"$shared/common" -fPIC -O2 -c "$shared/common/n57.c" -o native/out/n57.o
 build_plugin() {
     name="$1"
     source="$2"
@@ -36,7 +37,7 @@ build_plugin() {
 c -I"$shared/common" -fPIC -O2 -c "$shared/common/launch_timer.c" -o native/out/launch_timer.o
 while read -r name page; do
     build_plugin "$name" library "-DID6_PLUGIN_NAME=\"$name\"" "-DID6_ENTRY_PAGE=$page" \
-        native/out/gauge_core.o native/out/launch_timer.o
+        native/out/gauge_core.o native/out/launch_timer.o native/out/n57.o
 done < native/generated/modules.txt
 if test -n "${ID6_STANDARD_NATIVE_DIR:-}"; then
     . native/build-companions.sh
@@ -46,7 +47,7 @@ worker() {
     output="$1"
     shift
     c -I"$telemetry/ipc" -I"$shared/common" -I"$shared/ipc" -I"$shared/workers" -O2 "$@" native/out/gauge_core.o \
-        "$shared/common/diag_link.c" "$shared"/common/most/*.c -Lnative/out/link -lm -lsocket \
+        "$shared/common/diag_link.c" "$shared/common/n57.c" "$shared"/common/most/*.c -Lnative/out/link -lm -lsocket \
         -o "native/out/ID6LibraryLab/$output"
 }
 worker boostdeck-collector-qnx "$shared/workers/boost_deck_worker.c" "$shared/workers/boost_tone.c"

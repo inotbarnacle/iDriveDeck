@@ -533,26 +533,26 @@ class ID6LibraryLab : public bmw::PluginApp {
             stopWorker();
             return false;
         }
-        char path[176], gatewayPath[176], udp[12], mask[16];
+        char path[176], gatewayPath[176], udp[12], mask[24];
         snprintf(path, sizeof path, "%s/%s", kRoot, worker(page_));
         snprintf(gatewayPath, sizeof gatewayPath, "%s/gateway-ip.txt", kRoot);
         snprintf(udp, sizeof udp, "%u", port(page_));
         char gateway[16] = "auto";
         if (!readDiagnosticGateway(gatewayPath, gateway))
             readDiagnosticGateway(ID6_GATEWAY_SETTINGS, gateway);
-        unsigned selected=0;
-        for (unsigned i=0;i<9;++i) selected|=1u<<boostLayout_.signal[boostLayout_.diesel][i];
+        bd_mask selected=0;
+        for (unsigned i=0;i<9;++i) selected|=BD_BIT(boostLayout_.signal[boostLayout_.diesel][i]);
         for (unsigned i=0;i<3;++i)
-            if (boostPrefs_.choice[BOOST_COOLANT_ALERT+i]) selected|=1u<<kAlertSignals[i];
-        if (boostPrefs_.choice[BOOST_OIL_PRESSURE_ALERT]) selected|=1u<<BD_RPM;
-        snprintf(mask,sizeof mask,"%u",selected);
+            if (boostPrefs_.choice[BOOST_COOLANT_ALERT+i]) selected|=BD_BIT(kAlertSignals[i]);
+        if (boostPrefs_.choice[BOOST_OIL_PRESSURE_ALERT]) selected|=BD_BIT(BD_RPM);
+        snprintf(mask,sizeof mask,"%llu",static_cast<unsigned long long>(selected));
         const char *base[] = {path, "--host", gateway, "--udp-port", udp, 0};
         const char *launchArgs[] = {path, "--host", gateway, "--udp-port", udp, "--speed-only", 0};
         const char *roadArgs[] = {path, "--host", gateway, 0};
         const char *boostArgs[] = {path, "--host", gateway, "--udp-port", udp,
                                   "--session", "--signals", mask, 0, 0, 0};
         unsigned next=8;
-        if (selected&(1u<<BD_ETHANOL)) boostArgs[next++]="--ethanol";
+        if (selected&BD_BIT(BD_ETHANOL)) boostArgs[next++]="--ethanol";
         if (boostLayout_.diesel) boostArgs[next]="--diesel";
         child_ = launch(page_ == boost ? boostArgs : page_ == launchPage ? launchArgs : page_ == road ? roadArgs : base, -1);
         if (child_ <= 0) { stopWorker(); return false; }

@@ -30,7 +30,7 @@ class CompanionSurface {
     Route routes_[routeCount];
     unsigned used_, active_, selected_;
     bool queued_, updateQueued_;
-    char models_[80][96];
+    char models_[128][96];
     char mainStatus_[96];
 
     void draw() {
@@ -45,7 +45,7 @@ class CompanionSurface {
         state.launch_mode=active_;
         if (active_) {
             const companion_page *page=companion_lookup(ID6_MENU_SURFACE,active_);
-            if (page && page->status_model<80)
+            if (page && page->status_model<128)
                 snprintf(state.status,sizeof state.status,"%s",models_[page->status_model]);
             if (ID6_MENU_SURFACE==surface_mg && active_==100 && mainStatus_[0])
                 snprintf(state.status,sizeof state.status,"%s",mainStatus_);
@@ -67,6 +67,9 @@ class CompanionSurface {
                              static_cast<int>(sizeof state.values[i])-1,models_[50+i]);
             }
             if (ID6_MENU_SURFACE==surface_sport && active_==100) {
+                // The renderer uses the main power/torque fields; its unused alternate-power slot carries peak G.
+                snprintf(state.values[2],sizeof state.values[2],"%.*s",
+                         static_cast<int>(sizeof state.values[2])-1,models_[69]);
                 char *lateralEnd, *longitudinalEnd;
                 const double lateral = strtod(models_[59],&lateralEnd);
                 const double longitudinal = strtod(models_[68],&longitudinalEnd);
@@ -80,6 +83,10 @@ class CompanionSurface {
             if (ID6_MENU_SURFACE==surface_dpf && active_==100)
                 snprintf(state.status,sizeof state.status,"%.44s  |  %.44s",models_[56],models_[60]);
             if (!renderer_.open("/var/opt/hmi/data/ID5/Plugins/ID6LibraryLab", now)) return;
+            if (ID6_MENU_SURFACE==surface_sport) {
+                state.reserved |= surface_sport_extended;
+                if (renderer_.wide()) state.reserved |= surface_sport_wide;
+            }
         }
         renderer_.sendState(state,now);
     }
@@ -116,19 +123,25 @@ public:
         mainStatus_[0]=0;
     }
 
-    void bind(bmw::PluginApp& owner, unsigned ownerFocus = 0) {
+    void bind(bmw::PluginApp& owner, unsigned ownerFocus = 0, unsigned secondOwnerFocus = 0) {
         app_=&owner;
         used_=0;
         for (unsigned i=0;i<sizeof companion_pages/sizeof companion_pages[0];++i) {
             const companion_page& page=companion_pages[i];
             if (page.kind!=ID6_MENU_SURFACE) continue;
-            if (page.id!=ownerFocus) registerRoute(page.id,0);
+            if (page.id!=ownerFocus && page.id!=secondOwnerFocus) registerRoute(page.id,0);
             for (unsigned offset=0;offset<page.count;++offset)
                 registerRoute(page.id,companion_buttons[page.first+offset].select);
         }
     }
 
     void focus(unsigned page, bool focused) {
+        if (focused && ID6_MENU_SURFACE==surface_sport && page==111) {
+            // The saved graph is a native RHMI page; the overlay must leave it visible.
+            active_=0;
+            draw();
+            return;
+        }
         if (focused) {
             const companion_page *detail=companion_lookup(ID6_MENU_SURFACE,page);
             active_=page;
@@ -141,7 +154,7 @@ public:
     }
 
     void update(unsigned model, const char *value) {
-        if (model>=80 || !strcmp(models_[model],value)) return;
+        if (model>=128 || !strcmp(models_[model],value)) return;
         snprintf(models_[model],sizeof models_[model],"%s",value);
         for (char *p=models_[model];*p;++p)
             if (*p=='\r' || *p=='\n') *p=' ';

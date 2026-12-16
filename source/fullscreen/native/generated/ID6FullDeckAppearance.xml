@@ -55,9 +55,6 @@
       <raAction id="91" />
       <raAction id="92" />
       <raAction id="93" />
-      <raAction id="8154" />
-      <raAction id="8155" />
-      <raAction id="8156" />
       <raAction id="8157" />
       <raAction id="8158" />
       <raAction id="8159" />
@@ -102,6 +99,9 @@
       <raAction id="8198" />
       <raAction id="8199" />
       <raAction id="8200" />
+      <raAction id="8201" />
+      <raAction id="8202" />
+      <raAction id="8203" />
     </actions>
     <models>
       <raDataModel id="50" modelType="Richtext" />
@@ -111,7 +111,7 @@
     <hmiStates>
       <hmiState id="100" text="iDrive Appearance">
         <components>
-          <button id="120" action="11" text="Factory UI" selectAction="8154">
+          <button id="120" action="11" text="Factory UI" selectAction="8157">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -119,7 +119,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="121" action="12" text="iDriveDeck UI" selectAction="8155">
+          <button id="121" action="12" text="iDriveDeck UI" selectAction="8158">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -127,7 +127,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="266" action="46" text="Factory accent" selectAction="8156">
+          <button id="266" action="46" text="Factory accent" selectAction="8159">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />
@@ -135,7 +135,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="366" action="76" text="Default accent" selectAction="8157">
+          <button id="366" action="76" text="Default accent" selectAction="8160">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="148" />
@@ -143,7 +143,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="122" action="20" text="Toggle snow" selectAction="8158">
+          <button id="122" action="20" text="Toggle snow" selectAction="8161">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="196" />
@@ -151,7 +151,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="123" action="26" text="Toggle rain" selectAction="8159">
+          <button id="123" action="26" text="Toggle rain" selectAction="8162">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="196" />
@@ -159,7 +159,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="450" action="47" text="Restart iDrive" selectAction="8160">
+          <button id="450" action="47" text="Restart iDrive" selectAction="8163">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="244" />
@@ -179,7 +179,7 @@
       </hmiState>
       <hmiState id="101" text="Factory UI">
         <components>
-          <button id="250" action="30" selectAction="8161">
+          <button id="250" action="30" selectAction="8164">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="86" />
@@ -187,7 +187,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="251" action="31" selectAction="8162">
+          <button id="251" action="31" selectAction="8165">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="86" />
@@ -195,7 +195,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="252" action="32" selectAction="8163">
+          <button id="252" action="32" selectAction="8166">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="86" />
@@ -203,7 +203,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="253" action="33" selectAction="8164">
+          <button id="253" action="33" selectAction="8167">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="86" />
@@ -211,7 +211,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="254" action="34" selectAction="8165">
+          <button id="254" action="34" selectAction="8168">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="86" />
@@ -219,7 +219,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="255" action="35" selectAction="8166">
+          <button id="255" action="35" selectAction="8169">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="164" />
@@ -227,7 +227,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="256" action="36" selectAction="8167">
+          <button id="256" action="36" selectAction="8170">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="164" />
@@ -235,7 +235,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="257" action="37" selectAction="8168">
+          <button id="257" action="37" selectAction="8171">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="164" />
@@ -243,7 +243,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="258" action="38" selectAction="8169">
+          <button id="258" action="38" selectAction="8172">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="164" />
@@ -251,7 +251,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="259" action="39" selectAction="8170">
+          <button id="259" action="39" selectAction="8173">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="164" />
@@ -259,7 +259,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="260" action="40" selectAction="8171">
+          <button id="260" action="40" selectAction="8174">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="242" />
@@ -267,7 +267,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="261" action="41" selectAction="8172">
+          <button id="261" action="41" selectAction="8175">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="242" />
@@ -275,7 +275,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="262" action="42" selectAction="8173">
+          <button id="262" action="42" selectAction="8176">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="242" />
@@ -283,7 +283,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="263" action="43" selectAction="8174">
+          <button id="263" action="43" selectAction="8177">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="242" />
@@ -291,7 +291,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="264" action="44" selectAction="8175">
+          <button id="264" action="44" selectAction="8178">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="242" />
@@ -299,7 +299,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="265" action="45" selectAction="8176">
+          <button id="265" action="45" selectAction="8179">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="320" />
@@ -307,7 +307,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="550" action="80" selectAction="8177">
+          <button id="550" action="80" selectAction="8180">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="320" />
@@ -315,7 +315,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="551" action="81" selectAction="8178">
+          <button id="551" action="81" selectAction="8181">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="320" />
@@ -323,7 +323,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="552" action="82" selectAction="8179">
+          <button id="552" action="82" selectAction="8182">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="320" />
@@ -331,7 +331,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="553" action="83" selectAction="8180">
+          <button id="553" action="83" selectAction="8183">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="320" />
@@ -351,7 +351,7 @@
       </hmiState>
       <hmiState id="102" text="iDriveDeck UI">
         <components>
-          <button id="350" action="60" selectAction="8181">
+          <button id="350" action="60" selectAction="8184">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="86" />
@@ -359,7 +359,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="351" action="61" selectAction="8182">
+          <button id="351" action="61" selectAction="8185">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="86" />
@@ -367,7 +367,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="352" action="62" selectAction="8183">
+          <button id="352" action="62" selectAction="8186">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="86" />
@@ -375,7 +375,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="353" action="63" selectAction="8184">
+          <button id="353" action="63" selectAction="8187">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="86" />
@@ -383,7 +383,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="354" action="64" selectAction="8185">
+          <button id="354" action="64" selectAction="8188">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="86" />
@@ -391,7 +391,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="355" action="65" selectAction="8186">
+          <button id="355" action="65" selectAction="8189">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="164" />
@@ -399,7 +399,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="356" action="66" selectAction="8187">
+          <button id="356" action="66" selectAction="8190">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="164" />
@@ -407,7 +407,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="357" action="67" selectAction="8188">
+          <button id="357" action="67" selectAction="8191">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="164" />
@@ -415,7 +415,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="358" action="68" selectAction="8189">
+          <button id="358" action="68" selectAction="8192">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="164" />
@@ -423,7 +423,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="359" action="69" selectAction="8190">
+          <button id="359" action="69" selectAction="8193">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="164" />
@@ -431,7 +431,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="360" action="70" selectAction="8191">
+          <button id="360" action="70" selectAction="8194">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="242" />
@@ -439,7 +439,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="361" action="71" selectAction="8192">
+          <button id="361" action="71" selectAction="8195">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="242" />
@@ -447,7 +447,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="362" action="72" selectAction="8193">
+          <button id="362" action="72" selectAction="8196">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="242" />
@@ -455,7 +455,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="363" action="73" selectAction="8194">
+          <button id="363" action="73" selectAction="8197">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="242" />
@@ -463,7 +463,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="364" action="74" selectAction="8195">
+          <button id="364" action="74" selectAction="8198">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="242" />
@@ -471,7 +471,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="365" action="75" selectAction="8196">
+          <button id="365" action="75" selectAction="8199">
             <properties>
               <property id="20" value="64" />
               <property id="21" value="320" />
@@ -479,7 +479,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="560" action="90" selectAction="8197">
+          <button id="560" action="90" selectAction="8200">
             <properties>
               <property id="20" value="296" />
               <property id="21" value="320" />
@@ -487,7 +487,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="561" action="91" selectAction="8198">
+          <button id="561" action="91" selectAction="8201">
             <properties>
               <property id="20" value="528" />
               <property id="21" value="320" />
@@ -495,7 +495,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="562" action="92" selectAction="8199">
+          <button id="562" action="92" selectAction="8202">
             <properties>
               <property id="20" value="760" />
               <property id="21" value="320" />
@@ -503,7 +503,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="563" action="93" selectAction="8200">
+          <button id="563" action="93" selectAction="8203">
             <properties>
               <property id="20" value="992" />
               <property id="21" value="320" />

@@ -21,6 +21,11 @@ import (
 //go:embed index.html
 var page embed.FS
 
+func installerHTML() []byte {
+	html, _ := page.ReadFile("index.html")
+	return html
+}
+
 func main() {
 	noBrowser := flag.Bool("no-browser", false, "print the local app URL for development")
 	flag.Parse()
@@ -40,7 +45,7 @@ func main() {
 	url := origin + prefix
 	var operations sync.Mutex
 	mux := http.NewServeMux()
-	html, _ := page.ReadFile("index.html")
+	html := installerHTML()
 	mux.HandleFunc(prefix, func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != host {
 			http.Error(w, "Invalid host", 403)

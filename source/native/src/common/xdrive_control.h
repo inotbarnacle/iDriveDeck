@@ -3,6 +3,11 @@
 
 #include "dsc_control_table.h"
 #include "xdrive_report.h"
+#ifdef ID6_N57_CONTROL
+#include "n57.h"
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 enum park_check { PARK_OK, PARK_DATA_MISSING, PARK_NOT_SELECTED, ENGINE_DATA_MISSING,
                   ENGINE_MUST_RUN, ENGINE_MUST_STOP, SPEED_DATA_MISSING, VEHICLE_MOVING };
@@ -13,6 +18,7 @@ struct xdrive_request {
     int rhmi;
     const char *host;
     unsigned port;
+    unsigned n57_index;
 };
 
 struct xdrive_mode_read {
@@ -33,6 +39,7 @@ static int xdrive_args(int argc, char **argv, struct xdrive_request *out)
     out->host = argv[2];
     out->port = 6801;
     out->rhmi = 0;
+    out->n57_index = 0;
     int port_set = 0;
     for (int i = 5; i < argc; ++i) {
         if (!strcmp(argv[i], "--rhmi") && !out->rhmi) {
@@ -44,6 +51,11 @@ static int xdrive_args(int argc, char **argv, struct xdrive_request *out)
             if (!*value || *end || !port || port > 65535) return 0;
             out->port = (unsigned)port;
             port_set = 1;
+#ifdef ID6_N57_CONTROL
+        } else if (!strcmp(argv[i],"--n57-sgbd") && !out->n57_index && i+1<argc) {
+            out->n57_index=n57_parse_index(argv[++i]);
+            if (!out->n57_index) return 0;
+#endif
         } else {
             return 0;
         }
@@ -86,8 +98,67 @@ static struct xdrive_mode_read read_drive_mode(xdrive_link *link, int fseries, u
     return result;
 }
 
-static enum park_check check_park(xdrive_link *link, int running)
+
+#ifdef ID6_N57_CONTROL
+#ifndef ID6_XDRIVE_OWNER
+#define ID6_XDRIVE_OWNER "/var/opt/hmi/data/ID5/xdrive-owner-vin.txt"
+#endif
+static uint64_t parked_at;
+enum { N57_PARK_SNAPSHOT_MS=750 };
+
+static int n57_control_exchange(void *ctx, unsigned ecu, const unsigned char *req, unsigned n,
+                                const unsigned char *prefix, unsigned pn, unsigned char *reply,
+                                unsigned cap, unsigned timeout, unsigned *negative) {
+    return exchange((xdrive_link *)ctx,ecu,req,n,prefix,pn,reply,cap,timeout,negative);
+}
+
+static int owner_consent(xdrive_link *link) {
+    const char *want=getenv("NBTEVO_OWN_VIN");
+    char saved[18], extra;
+    unsigned char reply[32];
+    const unsigned char req[]={0x22,0xf1,0x90}, ack[]={0x62,0xf1,0x90};
+    unsigned negative, i;
+    int n, start=3;
+    if (!want) {
+        struct stat st;
+        FILE *file;
+        if (lstat(ID6_XDRIVE_OWNER,&st) || !S_ISREG(st.st_mode) || st.st_uid!=geteuid() || (st.st_mode & 0777)!=0600)
+            return 0;
+        file=fopen(ID6_XDRIVE_OWNER,"r");
+        if (!file) return 0;
+        n=fscanf(file,"%17s %c",saved,&extra);
+        fclose(file);
+        if (n!=1) return 0;
+        want=saved;
+    }
+    if (strlen(want)!=17) return 0;
+    for (i=0;i<17;i++)
+        if (!((want[i]>='A' && want[i]<='Z') || (want[i]>='0' && want[i]<='9')) ||
+            want[i]=='I' || want[i]=='O' || want[i]=='Q') return 0;
+    n=exchange(link,0x12,req,3,ack,3,reply,sizeof reply,800,&negative);
+    if (n<20) return 0;
+    while (n>start && (reply[n-1]==0 || reply[n-1]==' ')) n--;
+    while (start<n && (reply[start]==0 || reply[start]==' ')) start++;
+    return n-start==17 && !memcmp(reply+start,want,17);
+}
+
+#endif
+static enum park_check check_park(xdrive_link *link, int running, unsigned n57_index)
 {
+#ifdef ID6_N57_CONTROL
+    if (n57_index) {
+        double rpm_value, speed_value;
+        parked_at=bd_mono_ms();
+        if (!running || n57_park(n57_control_exchange,link)!=1) return PARK_DATA_MISSING;
+        if (n57_match(n57_control_exchange,link,n57_index)!=1) return ENGINE_DATA_MISSING;
+        if (n57_read_drive(n57_control_exchange,link,&rpm_value,&speed_value)!=1) return SPEED_DATA_MISSING;
+        if (rpm_value<=0) return ENGINE_MUST_RUN;
+        if (speed_value!=0) return VEHICLE_MOVING;
+        return bd_mono_ms()-parked_at<=N57_PARK_SNAPSHOT_MS ? PARK_OK : PARK_DATA_MISSING;
+    }
+#else
+    (void)n57_index;
+#endif
     const unsigned char speed[] = {1, 0x0d}, speed_ack[] = {0x41, 0x0d};
     const unsigned char gear[] = {0x22, 0xda, 0x2e}, gear_ack[] = {0x62, 0xda, 0x2e};
     const unsigned char selector[] = {0x22, 0xda, 0x27}, selector_ack[] = {0x62, 0xda, 0x27};
@@ -171,12 +242,25 @@ static int identify_transfer_case(xdrive_link *link, unsigned expected, struct x
     return 0;
 }
 
-static void write_drive_mode(xdrive_link *link, unsigned enabled, int fseries, struct xdrive_report *report)
+static void write_drive_mode(xdrive_link *link, unsigned enabled, int fseries, unsigned n57_index,
+                             struct xdrive_report *report)
 {
     const unsigned char request[] = {0x2e, 0xdb, 0xe1, (unsigned char)enabled};
     const unsigned char ack[] = {0x6e, 0xdb, 0xe1};
     unsigned char reply[64];
     unsigned negative;
+#ifdef ID6_N57_CONTROL
+    if (n57_index && bd_mono_ms()-parked_at>N57_PARK_SNAPSHOT_MS) {
+        set_message(report,"Park/drive snapshot expired. No mode change sent.");
+        return;
+    }
+    if (diag_link_on_most(link)) {
+        link->xdrive_write_once=(int)enabled+1;
+        link->xdrive_write_until=parked_at+N57_PARK_SNAPSHOT_MS;
+    }
+#else
+    (void)n57_index;
+#endif
     const int n = exchange(link, 0x29, request, sizeof request, ack, sizeof ack,
                            reply, sizeof reply, 2400, &negative);
     if (n == -2) {
@@ -290,12 +374,22 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
         set_message(report, "Cycle the ignition to restore AWD on this DSC.");
         return;
     }
-    enum park_check check = check_park(link, fseries);
+#ifdef ID6_N57_CONTROL
+    if (command->n57_index && !fseries) {
+        set_message(report,"N57 mode changes require DSC_25 0F1860 with LMV 0F1480. No mode change sent.");
+        return;
+    }
+    if (!owner_consent(link)) {
+        set_message(report,"Owner VIN missing, unreadable or mismatched. No mode change sent.");
+        return;
+    }
+#endif
+    enum park_check check = check_park(link, fseries, command->n57_index);
     if (check != PARK_OK) {
         park_message(report, check, fseries, command->rhmi);
         return;
     }
-    write_drive_mode(link, command->enabled, fseries, report);
+    write_drive_mode(link, command->enabled, fseries, command->n57_index, report);
 }
 
 static int emit_xdrive_report(const struct xdrive_request *request, const struct xdrive_report *report)

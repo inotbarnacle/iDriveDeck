@@ -1,5 +1,5 @@
 == init (9 updates)
-  55 text 'DCT temperature (experimental): Off'
+  55 text 'DCT temp (exp.): Off'
   56 text 'Temperature units: Celsius'
   70 text 'Target 85 C'
   71 text 'Target 75 C'
@@ -9,7 +9,7 @@
   52 text '--'
   53 text 'Waiting for temperature readings'
 == shown (5 updates)
-  55 text 'DCT temperature (experimental): Off'
+  55 text 'DCT temp (exp.): Off'
   56 text 'Temperature units: Celsius'
   70 text 'Target 85 C'
   71 text 'Target 75 C'
@@ -17,7 +17,7 @@
 == next tick (0 updates)
 == hidden (0 updates)
 == shown again (5 updates)
-  55 text 'DCT temperature (experimental): Off'
+  55 text 'DCT temp (exp.): Off'
   56 text 'Temperature units: Celsius'
   70 text 'Target 85 C'
   71 text 'Target 75 C'

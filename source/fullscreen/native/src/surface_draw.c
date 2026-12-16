@@ -270,10 +270,13 @@ static void draw_sport_companion(struct canvas c, const struct surface_state *s,
         if (limit<150) limit=150;
         rounded(c,cx+x*radius/limit-3,cy-y*radius/limit-3,7,7,c.accent_rgb);
     }
-    center(c,cx,144,s->status,muted,13);
+    center(c,cx,144,(s->reserved & surface_sport_extended) ? value(s,2) : s->status,muted,13);
+    if ((s->reserved & surface_sport_extended) && s->status[0])
+        text(c,170,17,s->status,muted,word_width(s->status,12)<448 ? 12 : 10);
     for (unsigned i=0;i<p->count;++i) {
         const struct companion_button *control=&companion_buttons[p->first+i];
-        button(c,24+119*i,182,113,29,control->label,s->selection==control->select);
+        if (!sport_control_visible(control->action,s->reserved)) continue;
+        button(c,24+150*(i%4),182+28*(i/4),143,25,control->label,s->selection==control->select);
     }
 }
 

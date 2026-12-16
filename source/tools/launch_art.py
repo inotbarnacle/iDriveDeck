@@ -1,8 +1,8 @@
 """Generate the LaunchDeck acceleration timers RHMI resources.
 
 Writes native/manifests/LaunchDeck.manifest, manifests/LaunchDeck.xml, manifests/LaunchDeck_ALL_Images.zip,
-src/plugins/launch_assets.h and a preview PNG. Layout targets the 1280 x 480 panel content area
-used by ShiftDeck (x 52..1156, y 10..430).
+src/plugins/launch_assets.h and preview PNGs. XML and artwork use the same coordinates
+inside the native 400-pixel-high work area (x 52..1156, y 4..396).
 """
 from io import BytesIO
 from pathlib import Path
@@ -17,7 +17,7 @@ PLUGIN = NATIVE / "manifests"
 NAME, TITLE, CONNECTOR, WEIGHT = "LaunchDeck", "LaunchDeck", 120, 219
 
 # Panel geometry (content area).
-LEFT, TOP, WIDTH, HEIGHT = 52, 10, 1104, 420
+LEFT, TOP, WIDTH, HEIGHT = 52, 4, 1104, 392
 
 # Image IDs: one private block that no other packaged app uses.
 BACKGROUND = 57800
@@ -39,12 +39,12 @@ CARD_EDGE = (52, 63, 80)
 # Component geometry.
 BIG_W, BIG_H, BIG_CHARS = 112, 168, 5
 BIG_X = LEFT + 150
-BIG_Y = TOP + 74
+BIG_Y = TOP + 60
 SECONDS_X = BIG_X + BIG_W * BIG_CHARS + 18
-STATUS_RECT = (LEFT + 24, TOP + 14, WIDTH - 48, 46)
-BAR_RECT = (LEFT + 48, TOP + 262, WIDTH - 96, 22)
+STATUS_RECT = (LEFT + 24, TOP + 12, WIDTH - 48, 42)
+BAR_RECT = (LEFT + 48, TOP + 246, WIDTH - 96, 20)
 SMALL_W, SMALL_H = 34, 50
-CARD_Y, CARD_H, CARD_W, CARD_GAP = TOP + 300, 104, 258, 12
+CARD_Y, CARD_H, CARD_W, CARD_GAP = TOP + 278, 104, 258, 12
 CARDS = ("LIVE SPEED", "PREVIOUS 1", "PREVIOUS 2", "PREVIOUS 3")
 MODES = (("0–60", "MPH"), ("60–130", "MPH"), ("0–100", "KM/H"), ("100–200", "KM/H"))
 CARD_CHARS = (3, 5, 5, 5)

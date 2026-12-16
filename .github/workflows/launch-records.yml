@@ -22,8 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: N57 resource test dependency
+        run: python3 -m pip install Pillow
       - name: Native regressions and real failing stdio streams
-        run: make -C source/native test CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}
+        run: make -C source/native assets test CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}
       - name: Production syntax and static analysis
         run: |
           ${{ matrix.cxx }} -std=gnu++98 -Wall -Wextra -Werror -Isource/native/sdk -Isource/native/src/common -Isource/native/src/ipc -fsyntax-only source/native/src/plugins/launch_deck.cpp

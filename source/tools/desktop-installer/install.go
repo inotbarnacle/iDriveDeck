@@ -325,6 +325,7 @@ var fullscreenReplacedMenus = []plugin{
 	{"EngineCodes", "", "102"}, {"RoadJet", "", "217"}, {"BEAMer", "", "218"},
 	{"LaunchDeck", "", "120"}, {"WarmDeck", "", "115"}, {"ExhaustFlap", "", "120"},
 	{"AppUpdates", "", "121"},
+	{"PowerDeck", "", "121"}, // Retired standalone menu; its CSV is outside Plugins.
 	{"ID6AirPlayLab", "", "230"},
 }
 
@@ -335,9 +336,11 @@ func replacedMenuBackups(r remoteRunner, selection []plugin, replaceAll bool) ([
 		candidates = append(candidates, fullscreenCompanions...)
 	}
 	for _, app := range selection {
+		if app.name == "SportDeck" || app.name == "ID6FullSportDeck" {
+			candidates = append(candidates, plugin{name: "PowerDeck", connector: "121"})
+		}
 		if app.name == "ID6LibraryLab" {
 			candidates = append(candidates, fullscreenReplacedMenus...)
-			break
 		}
 	}
 	seen := make(map[string]bool)
@@ -378,6 +381,9 @@ func (p plugin) executables() []string {
 
 	if p.name == "DeckAppearance" || p.name == "ID6FullDeckAppearance" {
 		return []string{p.worker, "deck-accent-qnx"}
+	}
+	if p.name == "SportDeck" || p.name == "ID6FullSportDeck" {
+		return []string{p.worker, "boostdeck-collector-qnx"}
 	}
 	if p.name == "MhdMaps" {
 		return []string{p.worker, "exhaust-flap-worker-qnx"}
@@ -453,7 +459,7 @@ func install(r remoteRunner, gateway string, screen panel, recoverLock bool, sel
 
 func installReplacing(r remoteRunner, gateway string, screen panel, recoverLock, replaceAll bool, selection ...plugin) (string, error) {
 	if len(selection) == 0 {
-		selection = apps
+		selection = installableMenus()
 	}
 	if _, err := usableIP(gateway); err != nil {
 		return "", err

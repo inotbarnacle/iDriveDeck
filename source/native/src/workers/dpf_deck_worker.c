@@ -25,7 +25,7 @@ static int number(const char *text,uint64_t maximum,uint64_t *out) {
 }
 
 int main(int argc,char **argv) {
-    struct diag_link_cfg cfg={0,6801,DIAG_AUTO,DIAG_LOOP,"dpfdeck",1};
+    struct diag_link_cfg cfg={0,6801,DIAG_AUTO,DIAG_LOOP,"dpfdeck",1,0};
     struct diag_link link;
     struct obd_capabilities caps={{0},{0},0};
     struct dpf_regen_capabilities regen_caps={0,0,0};

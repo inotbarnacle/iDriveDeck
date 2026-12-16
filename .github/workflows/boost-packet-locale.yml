@@ -19,8 +19,13 @@ jobs:
             cxx: clang++
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: N57 resource test dependency
+        run: python3 -m pip install Pillow
       - name: Host regressions
-        run: make -C source/native test CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}
+        run: make -C source/native assets test CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}
       - name: Comma-decimal locale without changing system configuration
         run: sh source/native/tests/run_codec_locale_tests.sh source/native/build/test-core-locale "$RUNNER_TEMP/idrive-locales"
       - name: Static analysis

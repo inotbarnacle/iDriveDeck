@@ -15,7 +15,7 @@
       <raAction id="23" />
     </actions>
     <models>
-      <raDataModel id="50" modelType="Richtext" />
+      <raListModel id="50" modelType="Richtext" />
       <raDataModel id="51" modelType="Richtext" />
       <raDataModel id="52" modelType="Richtext" />
     </models>
@@ -46,14 +46,15 @@
               <property id="10" value="54" />
             </properties>
           </button>
-          <label id="203" model="50">
+          <list id="203" model="50">
             <properties>
               <property id="20" value="25" />
               <property id="21" value="329" />
               <property id="9" value="1170" />
               <property id="10" value="82" />
+              <property id="2" value="false" />
             </properties>
-          </label>
+          </list>
           <label id="210" model="51">
             <properties>
               <property id="20" value="25" />
@@ -90,14 +91,15 @@
               <property id="10" value="74" />
             </properties>
           </button>
-          <label id="206" model="50">
+          <list id="206" model="50">
             <properties>
               <property id="20" value="25" />
               <property id="21" value="301" />
               <property id="9" value="1170" />
               <property id="10" value="104" />
+              <property id="2" value="false" />
             </properties>
-          </label>
+          </list>
         </components>
       </hmiState>
       <hmiState id="102" parentId="100" text="Confirm all-wheel drive">
@@ -118,14 +120,15 @@
               <property id="10" value="74" />
             </properties>
           </button>
-          <label id="209" model="50">
+          <list id="209" model="50">
             <properties>
               <property id="20" value="25" />
               <property id="21" value="301" />
               <property id="9" value="1170" />
               <property id="10" value="104" />
+              <property id="2" value="false" />
             </properties>
-          </label>
+          </list>
         </components>
       </hmiState>
     </hmiStates>

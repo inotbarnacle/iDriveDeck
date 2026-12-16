@@ -11,10 +11,19 @@ enum surface_page {
 };
 enum { surface_text_size = 36 };
 enum { surface_magic = 0x49443653 };
+enum { surface_sport_wide = 1, surface_sport_extended = 2 };
 enum { surface_bm3=40, surface_mg, surface_xdrive, surface_hybrid, surface_sport, surface_dpf, surface_appearance };
 
 static inline int companion_surface_page(unsigned page) {
     return page>=surface_bm3 && page<=surface_appearance;
+}
+
+static inline int sport_control_visible(unsigned action, unsigned flags) {
+    if (action == 163) return (flags & surface_sport_extended) != 0;
+    if (action == 160 || action == 161)
+        return (flags & (surface_sport_wide | surface_sport_extended)) ==
+               (surface_sport_wide | surface_sport_extended);
+    return 1;
 }
 
 struct surface_state {
