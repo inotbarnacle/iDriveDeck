@@ -333,6 +333,24 @@ static void test_egs_on_most_read(void)
     finish(&l);
 }
 
+static void test_xdrive_write_on_most(void)
+{
+    static const unsigned char write_mode[] = {0x2e,0xdb,0xe1,0}, ack[] = {0x6e,0xdb,0xe1};
+    static const unsigned char other_did[] = {0x2e,0xdb,0xe2,0}, egs_write[] = {0x2e,0xdb,0xe1,0};
+    struct diag_link l;
+    unsigned char reply[64];
+    unsigned negative;
+    start(&l, "up", 0, 6801, DIAG_AUTO_XDRIVE, DIAG_ONESHOT, 0);
+    CHECK(diag_link_up(&l) == 1);
+    fake_dme_raw("2EDBE1", ack, sizeof ack);
+    CHECK(diag_link_request(&l, 0x29, write_mode, 4, ack, 3, reply, sizeof reply, 500, &negative) == 3);
+    CHECK(fake_dme_count("2EDBE1") == 1);
+    CHECK(diag_link_request(&l, 0x29, other_did, 4, ack, 3, reply, sizeof reply, 500, &negative) == -3);
+    CHECK(diag_link_request(&l, 0x18, egs_write, 4, ack, 3, reply, sizeof reply, 500, &negative) == -3);
+    CHECK(fake_dme_count("2EDBE2") == 0 && fake_dme_count("2EDBE1") == 1);
+    finish(&l);
+}
+
 static void *late_reply(void *arg)
 {
     (void)arg;
@@ -659,6 +677,7 @@ int main(void)
     RUN(test_most_timeout_is_minus3_and_kept);
     RUN(test_most_closed_is_minus1_lost);
     RUN(test_egs_on_most_read);
+    RUN(test_xdrive_write_on_most);
     RUN(test_most_wait_floor);
     RUN(test_failed_open_retries_after_30s);
     RUN(test_oneshot_failed_open_is_final);

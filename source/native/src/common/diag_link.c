@@ -294,7 +294,9 @@ static int most_request_link(struct diag_link *l, unsigned ecu, const unsigned c
     if (!diag_running || n == 0 || n > 16) return -3;
     if (ecu > UINT8_MAX) return -3;
     if (ecu != MOST_ECU_DME && uds[0] != 0x22 &&
-        !(l->cfg.transport == DIAG_AUTO_LIGHTING && ecu == 0x40)) return -3;
+        !(l->cfg.transport == DIAG_AUTO_LIGHTING && ecu == 0x40) &&
+        !(l->cfg.transport == DIAG_AUTO_XDRIVE && ecu == 0x29 && n == 4 &&
+          uds[0] == 0x2e && uds[1] == 0xdb && uds[2] == 0xe1)) return -3;
     if (l->cfg.kind == DIAG_LOOP) {
         pause_until(l->most_yield_until);   /* a yield does not count against the 300 ms */
         if ((lock = take_lease(LOOP_LEASE_WAIT_MS)) < 0) return -3;

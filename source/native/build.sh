@@ -38,6 +38,7 @@ worker src/workers/hybrid_deck_worker.c out/core.o -o out/hybriddeck-collector-q
 worker src/workers/xdrive_control_worker.c out/core.o -o out/xdrive-control-qnx
 worker src/workers/beamer_worker.c out/core.o -o out/beamer-qnx
 worker src/workers/road_jet_worker.c out/core.o -o out/road-jet-qnx
+worker src/workers/most_probe_worker.c out/core.o -o out/most-probe-qnx
 
 worker src/workers/warm_deck_worker.c out/core.o -o out/warmdeck-collector-qnx
 worker src/workers/sport_deck_worker.c out/core.o -o out/sportdeck-collector-qnx
