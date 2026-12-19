@@ -2,6 +2,7 @@
 #include "diagnostic_worker.h"
 #include "diagnostic_gateway.h"
 #include "dme_descriptions.h"
+#include "engine_status.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <sys/wait.h>
@@ -11,17 +12,43 @@ const unsigned kCodesPollKey = 0x4543504cu;
 const unsigned kCodePageSize = 4;
 const char kEngineWorker[] = "/var/opt/hmi/data/ID5/Plugins/EngineCodes/engine-codes-qnx";
 
-void format_code_line(char* text, size_t size, const char* line, int length, char* detail, size_t detail_size) {
-    detail[0]=0;
-    unsigned code, status;
-    int used=0;
-    if (sscanf(line,"%6x  status %2x%n",&code,&status,&used)!=2 || used!=length) {
-        snprintf(text,size,"%.*s",length,line);
-        return;
+// Count all display rows but keep only the requested page. Repeat the raw
+// code and status on continuation rows, including across a page boundary.
+struct CodePage {
+    unsigned start, rows, records;
+    char left[kCodePageSize][48], right[kCodePageSize][160];
+    void add(const char *label,const char *detail) {
+        const unsigned row=rows++;
+        if (row<start || row>=start+kCodePageSize) return;
+        const unsigned slot=row-start;
+        snprintf(left[slot],sizeof left[slot],"%s",label);
+        snprintf(right[slot],sizeof right[slot],"%s",detail);
     }
-    snprintf(text,size,"%06X   %s",code,(status & 1u) ? "Active" : (status & 4u) ? "Pending" : "Stored");
-    snprintf(detail,detail_size,"%s",dme_code_description(code));
-}
+    void record(const char *line,int length,unsigned available) {
+        unsigned code,status;
+        int used=0;
+        if (length!=static_cast<int>(sizeof("XXXXXX  status SS")-1) ||
+            sscanf(line,"%6x  status %2x%n",&code,&status,&used)!=2 || used!=length) {
+            char message[160];
+            snprintf(message,sizeof message,"%.*s",length,line);
+            add("",message);
+            return;
+        }
+        ++records;
+        char label[32], detail[engine_status::width+1];
+        snprintf(label,sizeof label,"%06X  [0x%02X]",code,status);
+        // The request selects matching records. Other supported bits on
+        // those records still describe the test, including incomplete tests.
+        unsigned flags=status & available;
+        const char *description=dme_code_description(code);
+        const bool show_description=!flags || strcmp(description,"Description unavailable");
+        while (flags) {
+            engine_status::next_flags(detail,flags);
+            add(label,detail);
+        }
+        if (show_description) add(label,description);
+    }
+};
 }
 
 #if defined(__arm__)
@@ -128,8 +155,11 @@ void EngineCodes::startCodes(bool clear) {
     const DiagnosticGateway gateway("/var/opt/hmi/data/ID5/Plugins/" "EngineCodes" "/gateway-ip.txt");
     const char *args[]={worker_,"--host",gateway.host(),clear ? "--clear" : "--codes",0};
     if (fcntl(channel[0],F_SETFL,O_NONBLOCK)>=0 &&
-        fcntl(channel[0],F_SETFD,FD_CLOEXEC)>=0 && fcntl(channel[1],F_SETFD,FD_CLOEXEC)>=0)
-        codes_pid_=launch(args,channel[1]);
+        fcntl(channel[0],F_SETFD,FD_CLOEXEC)>=0 && fcntl(channel[1],F_SETFD,FD_CLOEXEC)>=0) {
+        // An older worker ignores this hint. A new argument would prevent it starting.
+        char status_env[]="ID6_DTC_STATUS=1";
+        codes_pid_=launch(args,channel[1],clear ? 0 : status_env);
+    }
     close(channel[1]);
     if (codes_pid_<0) {
         close(channel[0]);
@@ -165,29 +195,45 @@ void EngineCodes::pollCodes() {
 void EngineCodes::renderCodes() {
     if (!code_size_) return;
     const char *first=strchr(code_result_,'\n');
-    unsigned lines=0;
-    for (const char *line=first;line && line[1];line=strchr(line+1,'\n')) ++lines;
-    unsigned pages=lines ? (lines+kCodePageSize-1)/kCodePageSize : 1;
-    code_page_%=pages;
-    char text[160];
-    int header=first ? static_cast<int>(first-code_result_) : static_cast<int>(code_size_);
-    if (header>110) header=110;
-    if (pages>1) snprintf(text,sizeof text,"%.*s  (%u/%u)",header,code_result_,code_page_+1,pages);
-    else snprintf(text,sizeof text,"%.*s",header,code_result_);
-    updateModel(80u,bmw::BasicString<char>(text));
-    const char *line=first ? first+1 : "";
-    for (unsigned i=0;i<code_page_*kCodePageSize && *line;++i) {
-        const char *end=strchr(line,'\n');
-        line=end ? end+1 : "";
+    const int length=first ? static_cast<int>(first-code_result_) : static_cast<int>(code_size_);
+    engine_status::Scan scan;
+    const bool enriched=!strncmp(code_result_,"DTC1 ",5);
+    if (enriched && (code_result_[code_size_-1]!='\n' || !scan.parse(code_result_,length))) {
+        clearRows();
+        updateModel(80u,bmw::BasicString<char>("Invalid diagnostic result"));
+        return;
     }
+    char header[112], text[160];
+    if (enriched) scan.title(header,sizeof header);
+    else snprintf(header,sizeof header,"%.*s",length,code_result_);
+    CodePage page;
+    for (;;) {
+        page.start=code_page_*kCodePageSize;
+        page.rows=page.records=0;
+        for (const char *line=first ? first+1 : "";*line;) {
+            const char *end=strchr(line,'\n');
+            page.record(line,end ? static_cast<int>(end-line) : static_cast<int>(strlen(line)),
+                        enriched ? scan.available : 0);
+            if (!end) break;
+            line=end+1;
+        }
+        if (!code_page_ || page.start<page.rows) break;
+        code_page_=0;
+    }
+    // A pipe can close between records. Never present a partial report as complete.
+    if (enriched && page.records!=scan.expected_records()) {
+        clearRows();
+        updateModel(80u,bmw::BasicString<char>("Incomplete diagnostic result"));
+        return;
+    }
+    const unsigned pages=(page.rows+kCodePageSize-1)/kCodePageSize;
+    if (pages>1) snprintf(text,sizeof text,"%s  (%u/%u)",header,code_page_+1,pages);
+    else snprintf(text,sizeof text,"%s",header);
+    updateModel(80u,bmw::BasicString<char>(text));
     for (unsigned i=0;i<kCodePageSize;++i) {
-        const char *end=strchr(line,'\n');
-        int length=end ? static_cast<int>(end-line) : static_cast<int>(strlen(line));
-        char detail[160];
-        format_code_line(text,sizeof text,line,length,detail,sizeof detail);
-        updateModel(81u+i,bmw::BasicString<char>(text));
-        updateModel(91u+i,bmw::BasicString<char>(detail));
-        line=end ? end+1 : "";
+        const bool show=page.start+i<page.rows;
+        updateModel(81u+i,bmw::BasicString<char>(show ? page.left[i] : ""));
+        updateModel(91u+i,bmw::BasicString<char>(show ? page.right[i] : ""));
     }
 }
 

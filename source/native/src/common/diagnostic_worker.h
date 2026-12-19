@@ -8,11 +8,11 @@
 #include <string.h>
 #include <unistd.h>
 
-static inline pid_t launch(const char *const *args,int output) {
+static inline pid_t launch(const char *const *args,int output,char *extra_env=0) {
     pid_t child=-1;
     // /opt/sys/lib holds the DSI libraries the workers' MOST fallback opens.
     char library_path[] = "LD_LIBRARY_PATH=/lib:/usr/lib:/boot/lib:/opt/sys/lib";
-    char *environment[] = {library_path, 0};
+    char *environment[] = {library_path, extra_env, 0};
     int error;
 #ifdef __QNX__
     // Explicitly pass only stdin, stdout and stderr to the diagnostic process.

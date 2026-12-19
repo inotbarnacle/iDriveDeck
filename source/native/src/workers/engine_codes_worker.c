@@ -136,6 +136,10 @@ static void fault_codes(struct diag_link *link, int clear, int trace) {
     const char *coverage=mask==bmw_fault_status ? " (pending/confirmed only)" : "";
     if (clear) printf("Clear accepted; %d engine %s remain%s%s\n",count,
                       count==1 ? "code" : "codes",count==1 ? "s" : "",coverage);
+    /* Opt-in header for the standard plugin. Keep CLI, clear and all record lines stable.
+     * Older workers ignore the environment hint and return their legacy header. */
+    else if (getenv("ID6_DTC_STATUS") && !strcmp(getenv("ID6_DTC_STATUS"),"1"))
+        printf("DTC1 %02X %02X %d\n",mask,reply[2],count);
     else printf("Engine: %d %s%s\n",count,count==1 ? "code" : "codes",coverage);
     for (i=3;i<n && shown<128;i+=4) {
         if (!(reply[i+3] & supported_fault_status)) continue;
