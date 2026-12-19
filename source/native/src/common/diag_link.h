@@ -6,7 +6,9 @@
 #include <signal.h>
 #include <stdint.h>
 
-enum { DIAG_AUTO, DIAG_HSFZ, DIAG_MOST, DIAG_AUTO_LIGHTING };   /* transport */
+/* DIAG_AUTO_LIGHTING / DIAG_AUTO_XDRIVE: DIAG_AUTO that also lets writes to the FEM (0x40) / the DSC's
+   xDrive DID (2E DBE1 to 0x29) through the MOST tunnel. */
+enum { DIAG_AUTO, DIAG_HSFZ, DIAG_MOST, DIAG_AUTO_LIGHTING, DIAG_AUTO_XDRIVE };   /* transport */
 enum { DIAG_LOOP, DIAG_ONESHOT };           /* kind */
 struct diag_link_cfg { const char *host; unsigned port; int transport; int kind;
                        const char *dsi_name; int session; };
