@@ -81,7 +81,7 @@ static int read_did(struct diag_link *link, unsigned ecu, unsigned did, double *
 
 /* dids[] index of the EGS transmission-temperature read (DA12 by default; identify_egs may
  * replace both the DID and its decode, same as identify_dme does for the DME slots). */
-enum { TRANS_SLOT = 5 };
+enum { TRANS_SLOT = 5, OIL_SLOT = 7 }; /* OIL_SLOT: dids[] index of 586F oil pressure */
 
 /* Reads 22 F150 on the DME once per connection. A car reporting an SGBD that dme_signal_table.h has a
  * row for reads only that row's DIDs, with its scaling; a signal the row lacks is read from its PID where
@@ -142,6 +142,7 @@ static const struct {
     {0x0c, BD_RPM, PID_ONLY, LIVE_PID_MS}, {0x0d, BD_SPEED, PID_ONLY, LIVE_PID_MS},
     {0x04, BD_LOAD, PID_ONLY, LIVE_PID_MS}, {0x0b, BD_MAP, PID_ONLY, LIVE_PID_MS},
     {0x10, BD_MAF, PID_ONLY, LIVE_PID_MS}, {0x11, BD_THROTTLE, PID_ONLY, LIVE_PID_MS},
+    /* The pedal is read from accel_sources below, not from this pid. */
     {0x49, BD_ACCELERATOR, PID_ONLY, LIVE_PID_MS}, {0x0b, BD_BOOST, PID_FIRST, LIVE_PID_MS},
     {0x5c, BD_OIL_TEMP, PID_ONLY, SLOW_PID_MS}, {0x42, BD_BATTERY, PID_ONLY, SLOW_PID_MS},
     {0x46, BD_AMBIENT, PID_ONLY, SLOW_PID_MS}, {0x5e, BD_FUEL_RATE, PID_ONLY, SLOW_PID_MS},
@@ -154,6 +155,15 @@ static const struct {
     {0x09, BD_LTFT_B2, PID_ONLY, SLOW_PID_MS}, {0x44, BD_LAMBDA_TARGET, PID_ONLY, SLOW_PID_MS},
     {0x3c, BD_CAT_TEMP, PID_ONLY, SLOW_PID_MS}, {0x4c, BD_THROTTLE_TARGET, PID_ONLY, SLOW_PID_MS}
 };
+
+/* Accelerator pedal sources, best first. 01 49 is the sensor's absolute position and rests near 15%
+ * (0x25 on an NBTevo_Y23236I car), so it is the last resort. The BMW DIDs and 01 5A read 0 with no
+ * input; that car refuses 5A (NRC 12). A source that fails hands over to the next one; after the
+ * last, the list starts again after a pause. */
+static const struct { unsigned char pid; unsigned did; } accel_sources[] = {
+    {0, 0x480b}, {0, 0x5814}, {0x5a, 0}, {0x49, 0}
+};
+enum { ACCEL_SOURCES = sizeof accel_sources / sizeof accel_sources[0] };
 
 /* Same contract as read_did: 1 decoded, 0 unavailable or refused, -1 link lost, -3 kept. */
 static int read_pid(struct diag_link *link, unsigned char pid, double *value, unsigned *negative) {
@@ -242,6 +252,7 @@ int main(int argc, char **argv) {
     int no_default_dids = 0; /* the SGBD has a row: only its DIDs are read */
     const unsigned pid_first_slots = (1u<<BD_BOOST)|(1u<<BD_IAT)|(1u<<BD_RAIL)|(1u<<BD_COOLANT);
     int check_fuel_support=1, fuel_supported=1;
+    unsigned accel_source=0; /* index into accel_sources */
     unsigned selected=(1u << 8) - 1;
     uint64_t next_ethanol=0;
     uint64_t obd_due[sizeof obd_pids/sizeof obd_pids[0]] = {0};
@@ -330,7 +341,8 @@ int main(int argc, char **argv) {
                 if (no_default_dids && i != TRANS_SLOT && !scale[i].present) continue;
                 /* The PID answers for these four slots until the car refuses it. */
                 if (i && (pid_first_slots & (1u << (i-1))) && !pid_refused[i-1] && !scale[i].present) continue;
-                if (!(selected & (1u << (i ? i-1 : BD_BOOST)))) continue;
+                /* Ambient (i == 0) serves both boost and oil pressure, which are absolute readings. */
+                if (!(selected & (i ? 1u << (i-1) : (1u << BD_BOOST) | (1u << BD_OIL)))) continue;
                 if (no_trans && i == TRANS_SLOT) continue;
                 if (start < failed_until[i]) continue;
                 if (!full_scan && periods[i] && start < due[i]) continue;
@@ -384,6 +396,17 @@ int main(int argc, char **argv) {
                     if (!have_ambient || bd_mono_ms()-ambient_time > 1800) continue;
                     v = (v-ambient) * .145037738; /* kPa absolute - measured ambient -> gauge psi */
                 }
+                if (i == OIL_SLOT) {
+                    /* 586F is the sensor's absolute pressure (about 1 bar / 14.7 psi with the engine off).
+                     * Show gauge pressure: subtract ambient, measured by the DME DID or the 01 33 PID,
+                     * else one standard atmosphere, and never show less than zero. */
+                    double ambient_kpa = 101.325;
+                    if (have_ambient && bd_mono_ms()-ambient_time <= 1800) ambient_kpa = ambient;
+                    else if ((f.valid & (1u<<BD_BARO)) && bd_mono_ms()-observed[BD_BARO] < BD_TEMP_STALE_MS)
+                        ambient_kpa = f.value[BD_BARO];
+                    v -= ambient_kpa / 100.0; /* kPa -> bar */
+                    if (v < 0) v = 0;
+                }
                 if (i == 2) v *= 14.7; /* measured lambda -> gasoline-equivalent AFR */
                 did_values |= 1u << (i-1);
                 f.value[i-1]=v; observed[i-1]=bd_mono_ms(); f.valid |= 1u << (i-1);
@@ -406,8 +429,12 @@ int main(int argc, char **argv) {
             }
             const int have_did_boost = (f.valid & did_values & (1u<<BD_BOOST)) &&
                                        bd_mono_ms()-observed[BD_BOOST] < BD_STALE_MS;
-            /* Mode 01 boost needs barometric pressure. The proprietary path already has it. */
-            const unsigned wanted = selected | ((selected & (1u<<BD_BOOST)) && !have_did_boost ? (1u<<BD_BARO) : 0);
+            /* Mode 01 boost needs barometric pressure. The proprietary path already has it.
+             * Oil pressure uses it to convert absolute to gauge when the DME's ambient DID is not read. */
+            const unsigned wanted = selected |
+                ((selected & (1u<<BD_BOOST)) && !have_did_boost ? (1u<<BD_BARO) : 0) |
+                ((selected & (1u<<BD_OIL)) && !(have_ambient && bd_mono_ms()-ambient_time <= 1800) ?
+                 (1u<<BD_BARO) : 0);
             for (i=0; up && !stopped && diag_running &&
                       i < sizeof obd_pids / sizeof obd_pids[0]; ++i) {
                 const unsigned k = obd_pids[i].slot;
@@ -429,9 +456,20 @@ int main(int argc, char **argv) {
                     continue;
                 }
                 unsigned negative = 0;
-                rc = k == BD_FUEL_RATE ? read_fuel_rate(&link,&check_fuel_support,&fuel_supported,&v,&negative) :
-                                         read_pid(&link,obd_pids[i].pid,&v,&negative);
+                if (k == BD_FUEL_RATE)
+                    rc = read_fuel_rate(&link,&check_fuel_support,&fuel_supported,&v,&negative);
+                else if (k == BD_ACCELERATOR && accel_sources[accel_source].did)
+                    rc = read_did(&link,0x12,accel_sources[accel_source].did,&v,0);
+                else
+                    rc = read_pid(&link,k == BD_ACCELERATOR ? accel_sources[accel_source].pid : obd_pids[i].pid,
+                                  &v,&negative);
                 obd_due[i]=bd_mono_ms()+period;
+                if (k == BD_ACCELERATOR && (rc == 0 || rc == -3)) {
+                    f.valid &= ~(1u<<k);
+                    accel_source = (accel_source + 1) % ACCEL_SOURCES;
+                    obd_due[i] = accel_source ? 0 : bd_mono_ms()+10000; /* every source failed: pause */
+                    continue;
+                }
                 if (rc == -3) { obd_failed_until[i]=bd_mono_ms()+read_retry_ms; continue; }
                 if (rc < 0) {
                     diag_link_drop(&link);

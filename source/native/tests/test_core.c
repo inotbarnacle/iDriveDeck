@@ -102,6 +102,16 @@ int main(void) {
     assert(bd_decode_obd(0x05, (const unsigned char[]){125}, 1, &x) && x==85);
     assert(!bd_decode_obd(0x23, (const unsigned char[]){1}, 1, &x));
     assert(bd_decode_obd(0x06, (const unsigned char[]){0x90}, 1, &x) && x==12.5);
+    /* Accelerator pedal: 5A is relative to the learned rest point, 49 is the sensor's absolute position. */
+    assert(bd_decode_obd(0x5a, (const unsigned char[]){0x00}, 1, &x) && x==0);
+    assert(bd_decode_obd(0x5a, (const unsigned char[]){0xff}, 1, &x) && x==100);
+    assert(bd_decode_obd(0x49, (const unsigned char[]){0x25}, 1, &x) && fabs(x-14.5098)<.001);
+    assert(!bd_decode_obd(0x5a, (const unsigned char[]){0x00,0x00}, 2, &x));
+    assert(bd_decode_did(0x480b, (const unsigned char[]){0x00,0x00}, 2, &x) && x==0);
+    assert(bd_decode_did(0x5814, (const unsigned char[]){0x12,0xdc}, 2, &x) && fabs(x-58.935)<.001);
+    assert(bd_decode_did(0x480b, (const unsigned char[]){0x20,0x00}, 2, &x) && x==100);
+    assert(!bd_decode_did(0x480b, (const unsigned char[]){0x20,0x01}, 2, &x));   /* above 8192 */
+    assert(!bd_decode_did(0x5814, (const unsigned char[]){0x00}, 1, &x));
     assert(bd_decode_obd(0x0e, (const unsigned char[]){0x98}, 1, &x) && x==12);
     assert(bd_decode_obd(0x43, (const unsigned char[]){0x01,0xfe}, 2, &x) && x==200);
     assert(bd_decode_obd(0x44, (const unsigned char[]){0x80,0x00}, 2, &x) && x==1);
