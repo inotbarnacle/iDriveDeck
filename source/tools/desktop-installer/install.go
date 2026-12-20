@@ -387,6 +387,7 @@ var fullscreenReplacedMenus = []plugin{
 	{"EngineCodes", "", "102"}, {"RoadJet", "", "217"}, {"BEAMer", "", "218"},
 	{"LaunchDeck", "", "120"}, {"WarmDeck", "", "115"}, {"ExhaustFlap", "", "120"},
 	{"AppUpdates", "", "121"},
+	{"PowerDeck", "", "121"}, // Retired standalone menu; its CSV is outside Plugins.
 	{"ID6AirPlayLab", "", "230"},
 }
 
@@ -397,9 +398,11 @@ func replacedMenuBackups(r remoteRunner, selection []plugin, replaceAll bool) ([
 		candidates = append(candidates, fullscreenCompanions...)
 	}
 	for _, app := range selection {
+		if app.name == "SportDeck" || app.name == "ID6FullSportDeck" {
+			candidates = append(candidates, plugin{name: "PowerDeck", connector: "121"})
+		}
 		if app.name == "ID6LibraryLab" {
 			candidates = append(candidates, fullscreenReplacedMenus...)
-			break
 		}
 	}
 	for _, app := range selection {
@@ -446,6 +449,15 @@ func (p plugin) executables() []string {
 	}
 	if p.name == "DeckAppearance" || p.name == "ID6FullDeckAppearance" {
 		return []string{p.worker, "deck-accent-qnx"}
+	}
+	if p.name == "SportDeck" || p.name == "ID6FullSportDeck" {
+		// Stock 0.8.0 release archives have one collector. A recording-capable
+		// layout must still fail staging if the N57 collector is missing.
+		dir := "payload/" + p.name + "/"
+		layout, _ := bundled.ReadFile(dir + p.name + ".xml")
+		if _, err := fs.Stat(bundled, dir+"boostdeck-collector-qnx"); err == nil || sportRecordButtons.Match(layout) {
+			return []string{p.worker, "boostdeck-collector-qnx"}
+		}
 	}
 	if p.name == "MhdMaps" {
 		return []string{p.worker, "exhaust-flap-worker-qnx"}

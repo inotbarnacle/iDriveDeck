@@ -11,6 +11,11 @@
       <hmiAction id="216" target="216" />
       <raAction id="5751" />
       <raAction id="6216" />
+      <raAction id="5760" />
+      <raAction id="5761" />
+      <raAction id="5762" />
+      <raAction id="5763" />
+      <raAction id="5764" />
       <combinedAction id="4700">
         <actions>
           <raAction id="5700" />
@@ -140,6 +145,7 @@
     </actions>
     <models>
       <raDataModel id="1881" modelType="Richtext" />
+      <raDataModel id="1883" modelType="Richtext" />
       <raDataModel id="1420" modelType="Richtext" />
       <raDataModel id="1421" modelType="Richtext" />
       <raDataModel id="601" modelType="Richtext" />
@@ -203,6 +209,12 @@
       </hmiState>
       <hmiState id="216" parentId="201" text="Shift light target">
         <components>
+          <label id="3730" model="1883" />
+          <button id="3731" text="Warning -100 RPM" action="5760" />
+          <button id="3732" text="Warning +100 RPM" action="5761" />
+          <button id="3733" text="Strong -100 RPM" action="5762" />
+          <button id="3734" text="Strong +100 RPM" action="5763" />
+          <button id="3735" text="Reset to 4600 / 4800 RPM" action="5764" />
           <button id="3700" text="6,000 RPM" action="4700" />
           <button id="3701" text="6,100 RPM" action="4701" />
           <button id="3702" text="6,200 RPM" action="4702" />

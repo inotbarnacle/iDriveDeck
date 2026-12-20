@@ -46,6 +46,51 @@ int main(void) {
             check_guards(storage,total);
         }
     }
+    for (unsigned page=100;page<=102;++page) {
+        memset(&state,0,sizeof state);
+        state.page=surface_xdrive;
+        state.launch_mode=page;
+        surface_draw(canvas,&state);
+        memcpy(original,canvas.buffer,bytes);
+        strcpy(state.status,"Mode unavailable.");
+        strcpy(state.xdrive.more[0],"Transfer case 0F1480.");
+        strcpy(state.xdrive.more[1],"VIP unknown.");
+        surface_draw(canvas,&state);
+        // Only the status area changes. The warning and action buttons are untouched.
+        assert(!memcmp(original,canvas.buffer,174*height/240*stride));
+        for (unsigned row=0;row<3;++row) {
+            const size_t offset=(174+row*20)*height/240*stride;
+            assert(memcmp(original+offset,canvas.buffer+offset,19*height/240*stride));
+        }
+        memset(state.xdrive.more,0,sizeof state.xdrive.more);
+        surface_draw(canvas,&state);
+        const size_t tail=194*height/240*stride;
+        assert(!memcmp(original+tail,canvas.buffer+tail,bytes-tail));
+        check_guards(storage,total);
+    }
+    // A missing or old producer uses the gasoline scale. The diesel window
+    // must change the lamps on actual RPM even while the bar is smoothing.
+    memset(&state,0,sizeof state);
+    state.page=surface_shift;
+    state.shift_target=4800;
+    state.tach_visual=4001;
+    strcpy(state.values[1],"4599 rpm");
+    surface_draw(canvas,&state);
+    memcpy(original,canvas.buffer,bytes);
+    state.reserved=46;
+    surface_draw(canvas,&state);
+    assert(memcmp(original,canvas.buffer,bytes));
+    // y=51..56 of the 640x240 logical surface is the shift lamp strip.
+    const size_t strip=height*53/240*stride;
+    memcpy(original,canvas.buffer,bytes);
+    strcpy(state.values[1],"4600 rpm");
+    surface_draw(canvas,&state);
+    assert(memcmp(original+strip,canvas.buffer+strip,stride));
+    memcpy(original,canvas.buffer,bytes);
+    strcpy(state.values[1],"4800 rpm");
+    surface_draw(canvas,&state);
+    assert(memcmp(original+strip,canvas.buffer+strip,stride));
+    check_guards(storage,total);
     const struct deck_theme_settings missing=id6_read_theme("/nonexistent/id6-theme");
     assert(missing.theme==theme_default && missing.wallpaper==0);
     char path[]="/tmp/id6-theme-XXXXXX";

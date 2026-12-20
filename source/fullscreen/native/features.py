@@ -35,4 +35,6 @@ BOOST_SETTINGS = (
     ('Oil temp high', ('Off', *(f'{temp} °F' for temp in range(220, 261, 5)))),
     ('Oil pressure low', ('Off', *(f'{pressure} psi' for pressure in range(5, 26, 5)))),
     ('Engine profile', ('Gasoline', 'Diesel')),
+    ('Diesel rail scale', ('1000 bar', '1600 bar', '2000 bar', '2500 bar')),
+    ('Emissions gauges', ('Show', 'Hide')),
 )

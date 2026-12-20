@@ -42,6 +42,27 @@ def content_width(width, height):
 
 
 def compact_xml(data, factor, *, horizontal_only=False, preview_only=False):
+    if b'text="SportDeck"' in data:
+        root = ET.fromstring(data)
+        for options in root.findall(".//hmiState[@id='100']/optionComponents"):
+            for button in list(options):
+                if button.get("action") in {"160", "161"}:
+                    options.remove(button)
+        # The runtime positions the saved curves in wide RHMI coordinates.
+        for components in root.findall(".//hmiState[@id='100']/components"):
+            for button in list(components):
+                if button.tag == "button" and button.get("action") in {"160", "161"}:
+                    components.remove(button)
+        saved = root.find(".//hmiState[@id='111']")
+        if saved is not None:
+            for node in list(saved):
+                saved.remove(node)
+            label = ET.SubElement(ET.SubElement(saved, "components"), "label", id="4182",
+                                  text="Recording and saved RPM curves require a wide display.")
+            properties = ET.SubElement(label, "properties")
+            for key, value in ((20, 20), (21, 100), (9, 1200), (10, 80)):
+                ET.SubElement(properties, "property", id=str(key), value=str(value))
+        data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     parts = re.split(rb'(<hmiState\b[^>]*\bid="64800"[^>]*>.*?</hmiState>)', data, flags=re.S)
     output = []
     for index, part in enumerate(parts):
@@ -96,27 +117,75 @@ def compact_images(data, factor, *, preview_only=False):
     return output.getvalue()
 
 
-def stage(repo, qnx_fileops, installer, fullscreen=None, entrynav=None):
+def candidate_apps(path, repo):
+    """Validate the complete candidate before overriding any installer payload."""
+    sys.path.insert(0, str(repo / "source/tools"))
+    import package_n57
+    package_n57.verify_zip(path)
+    with ZipFile(path) as archive:
+        result = {}
+        for name in archive.namelist():
+            parts = Path(name).parts
+            if len(parts) == 4 and parts[1] in ("core", "optional") and parts[3] != "SHA256SUMS":
+                result.setdefault(parts[2], {})[parts[3]] = archive.read(name)
+    return result
+
+
+def require_n57_fullscreen(fullscreen):
+    # The 0.8.0 desktop installer always selects the full-screen companions on Evo.
+    if not fullscreen:
+        raise ValueError("--candidate requires --fullscreen from the matching N57 build")
+    sport = fullscreen / "ID6FullSportDeck/ID6FullSportDeck.xml"
+    if not sport.is_file() or ET.parse(sport).find(".//button[@action='160']") is None:
+        raise ValueError("Full-screen SportDeck lacks N57 recording controls")
+    # Reject accidental mixtures with stock release workers before changing the payload.
+    for name in ("ID6FullSportDeck/boostdeck-collector-qnx", "ID6LibraryLab/boostdeck-collector-qnx",
+                 "ID6LibraryLab/shift-deck-qnx", "ID6FullXDriveControl/xdrive-control-qnx"):
+        worker = fullscreen / name
+        if not worker.is_file() or b"--n57-sgbd\0" not in worker.read_bytes():
+            raise ValueError(f"Missing or incompatible N57 worker: {name}")
+
+
+def stage(repo, qnx_fileops, installer, candidate=None, fullscreen=None, entrynav=None):
+    if candidate:
+        require_n57_fullscreen(fullscreen)
+    overrides = candidate_apps(candidate, repo) if candidate else {}
     payload = installer / "payload"
     layouts = payload / "layouts"
+    # Retire the old build-only payload; saved measurements live outside Plugins.
+    stale = payload / "PowerDeck"
+    if stale.exists():
+        shutil.rmtree(stale)
     if layouts.exists():
         shutil.rmtree(layouts)
     for group, apps in GROUPS.items():
-        with ZipFile(repo / "packages" / f"{group}.zip") as archive:
+        package = repo / "packages" / f"{group}.zip"
+        if package.is_file():
+            archive = ZipFile(package)
             sums = {name: digest for digest, name in
                     (row.split("  ", 1) for row in archive.read("SHA256SUMS").decode().splitlines())}
+        else:
+            archive, sums = None, {}
+        try:
             for app in apps:
+                if app in overrides:
+                    files = overrides[app]
+                elif archive:
+                    files = {Path(name).name: archive.read(name) for name in archive.namelist()
+                             if name.startswith(app + "/") and len(Path(name).parts) == 2 and not name.endswith("/")}
+                    for name, data in files.items():
+                        if sha256(data).hexdigest() != sums[app + "/" + name]:
+                            raise ValueError(f"Checksum mismatch for {app}/{name}")
+                else:
+                    raise ValueError(f"Build {group}.zip or provide an N57 candidate before staging {app}")
+                if app == "SportDeck" and "boostdeck-collector-qnx" not in files:
+                    files["boostdeck-collector-qnx"] = (payload / "BoostDeck/boostdeck-collector-qnx").read_bytes()
                 directory = payload / app
                 if directory.exists():
                     shutil.rmtree(directory)
                 directory.mkdir(parents=True)
-                for name in archive.namelist():
-                    if not name.startswith(app + "/") or len(Path(name).parts) != 2 or name.endswith("/"):
-                        continue
-                    data = archive.read(name)
-                    if sha256(data).hexdigest() != sums[name]:
-                        raise ValueError(f"Checksum mismatch for {name}")
-                    (directory / Path(name).name).write_bytes(data)
+                for name, data in files.items():
+                    (directory / name).write_bytes(data)
                 preview_directory(directory)
                 xml = directory / f"{app}.xml"
                 image = directory / f"{app}_ALL_Images.zip"
@@ -134,8 +203,13 @@ def stage(repo, qnx_fileops, installer, fullscreen=None, entrynav=None):
                     if image.is_file():
                         resized = compact_images(image.read_bytes(), factor, preview_only=fixed_controls)
                         (target / image.name).write_bytes(resized)
+        finally:
+            if archive:
+                archive.close()
     if fullscreen:
-        for directory in fullscreen.glob("ID6*"):
+        for directory in fullscreen.iterdir():
+            if not (directory.name.startswith("ID6") or directory.name == "HUDDeck"):
+                continue
             if not directory.is_dir() or not (directory / f"{directory.name}.manifest").is_file():
                 raise ValueError(f"Invalid full-screen plugin folder: {directory}")
             app = directory.name
@@ -198,7 +272,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
     parser.add_argument("qnx_fileops", type=Path)
+    parser.add_argument("--candidate", type=Path, help="verified N57 bundle (requires matching --fullscreen)")
     parser.add_argument("--fullscreen", type=Path, help="Full-screen bundle to stage for all supported panels")
     parser.add_argument("--entrynav", type=Path, help="Verified EntryNav2 archives and SHA256.json")
     args = parser.parse_args()
-    stage(args.repo, args.qnx_fileops, Path(__file__).resolve().parent, args.fullscreen, args.entrynav)
+    stage(args.repo, args.qnx_fileops, Path(__file__).resolve().parent,
+          candidate=args.candidate, fullscreen=args.fullscreen, entrynav=args.entrynav)

@@ -572,6 +572,28 @@ func TestInstallLaunchDeck(t *testing.T) {
 	}
 }
 
+func TestInstallXDriveControlKeepsMenuPreview(t *testing.T) {
+	selection, err := choose([]string{"XDriveControl"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []panel{{1280, 480}, {800, 480}} {
+		t.Run(size.String(), func(t *testing.T) {
+			dir := t.TempDir()
+			if _, err := install(shellFixture{dir: dir}, "169.254.21.3", size, false, selection...); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "Plugins", "XDriveControl", "XDriveControl_ALL_Images.zip")); err != nil {
+				t.Fatalf("xDrive menu preview is missing: %v", err)
+			}
+			layout, err := os.ReadFile(filepath.Join(dir, "Plugins", "XDriveControl", "XDriveControl.xml"))
+			if err != nil || !bytes.Contains(layout, []byte(`previewModel="64803"`)) {
+				t.Fatalf("xDrive preview model is missing: %v", err)
+			}
+		})
+	}
+}
+
 func TestDesktopSelectionReplacesManagedSet(t *testing.T) {
 	dir := t.TempDir()
 	for _, app := range []plugin{apps[0], fullscreenApps[0], fullscreenApps[1],

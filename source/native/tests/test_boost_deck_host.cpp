@@ -33,7 +33,12 @@ static void start() {
     app->onInit();
 }
 
-static void set_visible(bool visible) { bmw::Parcel event(visible); fake_fire(100u, 11u, event); }
+static void set_visible(bool visible) {
+    bmw::Parcel event(visible);
+    fake_fire(100u,11u,event); // Legacy Parcel-based plugins.
+    fake_state(100u,11u,23u,visible);
+    fake_state(100u,1u,4u,visible); // Focus is a separate HMI event.
+}
 
 // Delivers every pending timer message once, like the HMI's dispatcher would.
 static void tick() {
@@ -152,6 +157,9 @@ static int polling() {
     check(fake_posts[0].delay == 250u, "idle poll interval is 250 ms");
     tick();
     check(pending() == 0, "hidden, with no collector: the timer is not re-armed");
+    fake_state(100u,11u,23u,true);
+    tick();
+    check(pending() == 0, "visible preview without focus does not start polling");
     set_visible(true);
     check(pending() >= 1, "showing the page starts the timer");
     for (int i = 0; i < 20; ++i) tick();

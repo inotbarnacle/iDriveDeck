@@ -13,14 +13,20 @@
       <raAction id="21" />
       <raAction id="22" />
       <raAction id="23" />
+      <hmiAction id="150" target="150" />
+      <raAction id="8900" />
       <raAction id="8124" />
       <raAction id="8125" />
       <raAction id="8126" />
+      <hmiAction id="151" target="151" />
+      <raAction id="8901" />
       <raAction id="8127" />
+      <hmiAction id="152" target="152" />
+      <raAction id="8902" />
       <raAction id="8128" />
     </actions>
     <models>
-      <raDataModel id="50" modelType="Richtext" />
+      <raListModel id="50" modelType="Richtext" />
       <raDataModel id="51" modelType="Richtext" />
       <raDataModel id="52" modelType="Richtext" />
     </models>
@@ -30,51 +36,60 @@
           <button id="200" text="Refresh mode" action="21" selectAction="8124">
             <properties>
               <property id="20" value="632" />
-              <property id="21" value="98" />
+              <property id="21" value="84" />
               <property id="9" value="600" />
-              <property id="10" value="76" />
+              <property id="10" value="64" />
             </properties>
           </button>
           <button id="201" text="Request rear-wheel drive" action="11" selectAction="8125">
             <properties>
               <property id="20" value="632" />
-              <property id="21" value="190" />
+              <property id="21" value="160" />
               <property id="9" value="600" />
-              <property id="10" value="76" />
+              <property id="10" value="64" />
             </properties>
           </button>
           <button id="202" text="Restore all-wheel drive" action="12" selectAction="8126">
             <properties>
               <property id="20" value="632" />
-              <property id="21" value="282" />
+              <property id="21" value="236" />
               <property id="9" value="600" />
-              <property id="10" value="76" />
+              <property id="10" value="64" />
             </properties>
           </button>
-          <label id="203" model="50">
-            <properties>
-              <property id="20" value="48" />
-              <property id="21" value="375" />
-              <property id="9" value="1184" />
-              <property id="10" value="70" />
-            </properties>
-          </label>
-          <label id="210" model="51">
+          <list id="203" model="50">
             <properties>
               <property id="20" value="25" />
-              <property id="21" value="14" />
-              <property id="9" value="673" />
-              <property id="10" value="51" />
+              <property id="21" value="315" />
+              <property id="9" value="1170" />
+              <property id="10" value="106" />
+              <property id="2" value="false" />
+            </properties>
+          </list>
+          <label id="210" model="51">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="100" />
+              <property id="9" value="544" />
+              <property id="10" value="52" />
             </properties>
           </label>
           <label id="211" model="52">
             <properties>
-              <property id="20" value="25" />
-              <property id="21" value="72" />
-              <property id="9" value="673" />
-              <property id="10" value="45" />
+              <property id="20" value="48" />
+              <property id="21" value="162" />
+              <property id="9" value="544" />
+              <property id="10" value="52" />
             </properties>
           </label>
+          <button id="600" text="Full status" action="150" selectAction="8900">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="236" />
+              <property id="9" value="544" />
+              <property id="10" value="64" />
+            </properties>
+          </button>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Confirm rear-wheel drive">
@@ -82,27 +97,36 @@
           <label id="204" text="In Park, parking brake set. Engine off, or running on F-series DSC_25.">
             <properties>
               <property id="20" value="25" />
-              <property id="21" value="155" />
-              <property id="9" value="1170" />
-              <property id="10" value="110" />
+              <property id="21" value="50" />
+              <property id="9" value="580" />
+              <property id="10" value="178" />
             </properties>
           </label>
           <button id="205" action="22" text="Confirm rear-wheel drive" selectAction="8127">
             <properties>
               <property id="20" value="632" />
-              <property id="21" value="98" />
+              <property id="21" value="84" />
               <property id="9" value="600" />
-              <property id="10" value="76" />
+              <property id="10" value="64" />
             </properties>
           </button>
-          <label id="206" model="50">
+          <list id="206" model="50">
             <properties>
               <property id="20" value="25" />
-              <property id="21" value="301" />
+              <property id="21" value="315" />
               <property id="9" value="1170" />
-              <property id="10" value="104" />
+              <property id="10" value="106" />
+              <property id="2" value="false" />
             </properties>
-          </label>
+          </list>
+          <button id="601" text="Full status" action="151" selectAction="8901">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="236" />
+              <property id="9" value="544" />
+              <property id="10" value="64" />
+            </properties>
+          </button>
         </components>
       </hmiState>
       <hmiState id="102" parentId="100" text="Confirm all-wheel drive">
@@ -110,27 +134,63 @@
           <label id="207" text="In Park, parking brake set. Engine off, or running on F-series DSC_25.">
             <properties>
               <property id="20" value="25" />
-              <property id="21" value="155" />
-              <property id="9" value="1170" />
-              <property id="10" value="110" />
+              <property id="21" value="50" />
+              <property id="9" value="580" />
+              <property id="10" value="178" />
             </properties>
           </label>
           <button id="208" action="23" text="Confirm all-wheel drive" selectAction="8128">
             <properties>
               <property id="20" value="632" />
-              <property id="21" value="98" />
+              <property id="21" value="84" />
               <property id="9" value="600" />
-              <property id="10" value="76" />
+              <property id="10" value="64" />
             </properties>
           </button>
-          <label id="209" model="50">
+          <list id="209" model="50">
             <properties>
               <property id="20" value="25" />
-              <property id="21" value="301" />
+              <property id="21" value="315" />
               <property id="9" value="1170" />
-              <property id="10" value="104" />
+              <property id="10" value="106" />
+              <property id="2" value="false" />
             </properties>
-          </label>
+          </list>
+          <button id="602" text="Full status" action="152" selectAction="8902">
+            <properties>
+              <property id="20" value="48" />
+              <property id="21" value="236" />
+              <property id="9" value="544" />
+              <property id="10" value="64" />
+            </properties>
+          </button>
+        </components>
+      </hmiState>
+      <hmiState id="150" parentId="100" text="Full status">
+        <components>
+          <list id="500" model="50">
+            <properties>
+              <property id="2" value="true" />
+            </properties>
+          </list>
+        </components>
+      </hmiState>
+      <hmiState id="151" parentId="101" text="Full status">
+        <components>
+          <list id="501" model="50">
+            <properties>
+              <property id="2" value="true" />
+            </properties>
+          </list>
+        </components>
+      </hmiState>
+      <hmiState id="152" parentId="102" text="Full status">
+        <components>
+          <list id="502" model="50">
+            <properties>
+              <property id="2" value="true" />
+            </properties>
+          </list>
         </components>
       </hmiState>
     </hmiStates>

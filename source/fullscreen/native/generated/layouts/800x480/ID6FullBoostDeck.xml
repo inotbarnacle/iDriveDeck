@@ -255,6 +255,44 @@
           <hmiAction id="14129" target="214" />
         </actions>
       </combinedAction>
+      <hmiAction id="2169" target="2169" />
+      <combinedAction id="4144">
+        <actions>
+          <raAction id="5144" />
+          <hmiAction id="14144" target="214" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4145">
+        <actions>
+          <raAction id="5145" />
+          <hmiAction id="14145" target="214" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4146">
+        <actions>
+          <raAction id="5146" />
+          <hmiAction id="14146" target="214" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4147">
+        <actions>
+          <raAction id="5147" />
+          <hmiAction id="14147" target="214" />
+        </actions>
+      </combinedAction>
+      <hmiAction id="2170" target="2170" />
+      <combinedAction id="4160">
+        <actions>
+          <raAction id="5160" />
+          <hmiAction id="14160" target="214" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4161">
+        <actions>
+          <raAction id="5161" />
+          <hmiAction id="14161" target="214" />
+        </actions>
+      </combinedAction>
       <combinedAction id="4500">
         <actions>
           <raAction id="5500" />
@@ -423,6 +461,90 @@
           <hmiAction id="14527" target="215" />
         </actions>
       </combinedAction>
+      <combinedAction id="4528">
+        <actions>
+          <raAction id="5528" />
+          <hmiAction id="14528" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4529">
+        <actions>
+          <raAction id="5529" />
+          <hmiAction id="14529" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4530">
+        <actions>
+          <raAction id="5530" />
+          <hmiAction id="14530" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4531">
+        <actions>
+          <raAction id="5531" />
+          <hmiAction id="14531" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4532">
+        <actions>
+          <raAction id="5532" />
+          <hmiAction id="14532" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4533">
+        <actions>
+          <raAction id="5533" />
+          <hmiAction id="14533" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4534">
+        <actions>
+          <raAction id="5534" />
+          <hmiAction id="14534" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4535">
+        <actions>
+          <raAction id="5535" />
+          <hmiAction id="14535" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4536">
+        <actions>
+          <raAction id="5536" />
+          <hmiAction id="14536" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4537">
+        <actions>
+          <raAction id="5537" />
+          <hmiAction id="14537" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4538">
+        <actions>
+          <raAction id="5538" />
+          <hmiAction id="14538" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4539">
+        <actions>
+          <raAction id="5539" />
+          <hmiAction id="14539" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4540">
+        <actions>
+          <raAction id="5540" />
+          <hmiAction id="14540" target="215" />
+        </actions>
+      </combinedAction>
+      <combinedAction id="4541">
+        <actions>
+          <raAction id="5541" />
+          <hmiAction id="14541" target="215" />
+        </actions>
+      </combinedAction>
       <combinedAction id="4580">
         <actions>
           <raAction id="5580" />
@@ -500,6 +622,8 @@
       <raDataModel id="1806" modelType="Richtext" />
       <raDataModel id="1807" modelType="Richtext" />
       <raDataModel id="1808" modelType="Richtext" />
+      <raDataModel id="1809" modelType="Richtext" />
+      <raDataModel id="1810" modelType="Richtext" />
       <raDataModel id="1898" modelType="Richtext" />
       <raDataModel id="1820" modelType="Richtext" />
       <raDataModel id="1821" modelType="Richtext" />
@@ -693,6 +817,8 @@
           <button id="936" action="2166" text="" model="1806" />
           <button id="937" action="2167" text="" model="1807" />
           <button id="938" action="2168" text="" model="1808" />
+          <button id="939" action="2169" text="" model="1809" />
+          <button id="940" action="2170" text="" model="1810" />
         </components>
       </hmiState>
       <hmiState id="215" parentId="214" text="Configure gauges">
@@ -783,6 +909,20 @@
           <button id="3629" action="4129" text="Diesel" />
         </components>
       </hmiState>
+      <hmiState id="2169" parentId="214" text="Diesel rail scale">
+        <components>
+          <button id="3644" action="4144" text="1000 bar" />
+          <button id="3645" action="4145" text="1600 bar" />
+          <button id="3646" action="4146" text="2000 bar" />
+          <button id="3647" action="4147" text="2500 bar" />
+        </components>
+      </hmiState>
+      <hmiState id="2170" parentId="214" text="Emissions gauges">
+        <components>
+          <button id="3660" action="4160" text="Show" />
+          <button id="3661" action="4161" text="Hide" />
+        </components>
+      </hmiState>
       <hmiState id="2180" parentId="215" text="Choose a gauge">
         <components>
           <label id="2999" model="1898" />
@@ -810,10 +950,24 @@
           <button id="3021" action="4521" text="Accel. pedal" />
           <button id="3022" action="4522" text="Spark advance" />
           <button id="3023" action="4523" text="Absolute load" />
-          <button id="3024" action="4524" text="Lambda target" />
-          <button id="3025" action="4525" text="Catalyst temp" />
-          <button id="3026" action="4526" text="Throttle target" />
-          <button id="3027" action="4527" text="Intercooler coolant" />
+          <button id="3024" action="4524" text="STFT bank 1" />
+          <button id="3025" action="4525" text="LTFT bank 1" />
+          <button id="3026" action="4526" text="STFT bank 2" />
+          <button id="3027" action="4527" text="LTFT bank 2" />
+          <button id="3028" action="4528" text="Lambda target" />
+          <button id="3029" action="4529" text="Catalyst temp" />
+          <button id="3030" action="4530" text="Throttle target" />
+          <button id="3031" action="4531" text="DPF soot" />
+          <button id="3032" action="4532" text="DPF pressure" />
+          <button id="3033" action="4533" text="DPF regen dist." />
+          <button id="3034" action="4534" text="EGT pre-DPF" />
+          <button id="3035" action="4535" text="EGT pre-cat" />
+          <button id="3036" action="4536" text="AdBlue level" />
+          <button id="3037" action="4537" text="DDE torque" />
+          <button id="3038" action="4538" text="Power (calc.)" />
+          <button id="3039" action="4539" text="Fuel volume" />
+          <button id="3040" action="4540" text="DDE relative torque, % (experimental)" />
+          <button id="3041" action="4541" text="Intercooler coolant" />
         </components>
       </hmiState>
     </hmiStates>

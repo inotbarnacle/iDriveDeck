@@ -12,6 +12,11 @@
 #include "gauge_core.h"
 #include "gauge_preferences.h"
 #include "sport_frame.h"
+#include "sport_n57.h"
+#include "n57.h"
+#include "hmi_state_activity.h"
+#include "power_history.h"
+#include "power_rpm_plot.h"
 #include "../../../entrynav/src/cds_fallback.h"
 #include <math.h>
 #include <stdio.h>
@@ -20,6 +25,7 @@
 
 namespace {
 const char kWorker[] = "/var/opt/hmi/data/ID5/Plugins/" ID6_MENU_NAME "/sportdeck-collector-qnx";
+const char kN57Worker[] = "/var/opt/hmi/data/ID5/Plugins/" ID6_MENU_NAME "/boostdeck-collector-qnx";
 const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/" ID6_MENU_NAME "/gateway-ip.txt";
 const char kPrefsFile[] = "/var/opt/hmi/data/ID5/sportdeck-prefs.bin";
 const unsigned kPollKey = 0x5350444bu; // SPDK
@@ -52,6 +58,139 @@ class SportDeck : public bmw::PluginApp {
     unsigned barImg_[4];
     unsigned powerImg_, torqueImg_, gImg_;
 
+    PowerHistory recorded_, saved_;
+    bool recording_, saved_review_, saved_blocked_;
+    unsigned shown_, focused_, valid_states_, hidden_generation_;
+    int n57_setting_;
+    unsigned n57_index_;
+    uint64_t received_;
+    enum { LineCount = PowerRpmPlot::Segments * 2 };
+    int line_image_[LineCount], line_y_[LineCount], line_height_[LineCount];
+    char graph_caption_[192], measurement_status_[96];
+
+    // Keep the existing CSV path so SportDeck can open PowerDeck measurements.
+    const char* savedPath() const { return "/var/opt/hmi/data/ID5/PowerDeck.last.csv"; }
+    void setMeasurementStatus(const char* text) {
+        snprintf(measurement_status_, sizeof measurement_status_, "%s", text);
+        updateModel(112u, bmw::BasicString<char>(measurement_status_));
+#ifdef ID6_COMPANION
+        companion_.update(112u, measurement_status_);
+#endif
+    }
+    void invalidateGraph() {
+        for (unsigned i=0; i<LineCount; ++i) line_image_[i]=line_y_[i]=line_height_[i]=-1;
+        graph_caption_[0]=0;
+    }
+    bool saveMeasurement() {
+        recording_=false;
+        const bool have_data=recorded_.size()!=0;
+        const bool saved=have_data && recorded_.save(savedPath());
+        setMeasurementStatus(!have_data ? "No data to save" : saved ? "Measurement saved" : "Could not save measurement");
+        updateCollection();
+        return saved;
+    }
+    bool startMeasurement(const bmw::Parcel&) {
+        if (saved_review_ || saved_blocked_ || !(shown_&valid_states_&1u)) return true;
+        if (n57_setting_!=1) {
+            setMeasurementStatus("Recording requires a valid N57 profile");
+            return true;
+        }
+        recorded_.clear();
+        recording_=true;
+        setMeasurementStatus("REC | Recording N57 data");
+        updateCollection();
+        return true;
+    }
+    bool stopMeasurement(const bmw::Parcel&) { saveMeasurement(); return true; }
+    void updateCollection() {
+        const bool active=!saved_review_ && !saved_blocked_ && (shown_&valid_states_&1u) &&
+                          ((focused_&1u) || recording_);
+        if (active==visible_) return;
+        visible_=active;
+        ++hidden_generation_;
+        memset(&frame_, 0, sizeof frame_);
+        received_=0;
+        opened_=bd_mono_ms();
+        retry_=0;
+        if (!active) {
+            stopWorker();
+            if (recording_) {
+                bmw::Parcel data;
+                data.writeUInt32(0x50575356u); data.writeUInt32(hidden_generation_);
+                post(bmw::Message(0x40000003u, data), 1000u);
+            }
+        }
+        refresh();
+    }
+    template <unsigned Bit, unsigned Key> bool stateActivity(const bmw::Map<unsigned,bmw::Variant>& event) {
+        bool value=false;
+        const bool valid=hmiStateBool(event,Key,value);
+#ifdef ID6_COMPANION
+        if (Key==4u) companion_.focus(Bit==1u ? 100u : 111u,valid && value);
+#endif
+        if (valid) valid_states_|=Bit;
+        else valid_states_&=~Bit;
+        if (Bit==2u) {
+            if (!valid) saved_blocked_=true;
+            else if (Key==23u && !value) saved_blocked_=false;
+        }
+        hmiStateActivity(shown_,focused_,Bit,Key,event);
+        if (Bit==2u && Key==23u) {
+            const bool review=(shown_&valid_states_&2u)!=0;
+            if (review && !saved_review_) {
+                if (recording_) saveMeasurement();
+                saved_.clear(); saved_.load(savedPath());
+                invalidateGraph();
+            }
+            saved_review_=review;
+        }
+        updateCollection();
+        if (saved_review_) drawSavedGraph();
+        return true;
+    }
+
+    void property(unsigned component,unsigned key,unsigned value) {
+        bmw::Parcel parcel; parcel.writeUInt32(value); setProperty(component,key,parcel);
+    }
+    void graphLine(unsigned index,unsigned component,unsigned model,int asset,int y,int height) {
+        if (y!=line_y_[index]) { property(component,21u,static_cast<unsigned>(y));line_y_[index]=y; }
+        if (height!=line_height_[index]) { property(component,10u,static_cast<unsigned>(height));line_height_[index]=height; }
+        if (asset!=line_image_[index]) { updateModel(model,bmw::ImageID(static_cast<unsigned>(asset)));line_image_[index]=asset; }
+    }
+    void graphCaption(unsigned model,const char* text) {
+        if (strcmp(text,graph_caption_)) {
+            updateModel(model,bmw::BasicString<char>(text));
+            snprintf(graph_caption_,sizeof graph_caption_,"%s",text);
+        }
+    }
+    void drawSavedGraph() {
+        if (*graph_caption_) return; /* The loaded CSV is immutable while review is open. */
+        PowerRpmPlot plot;plot.build(saved_);
+        for(unsigned series=0;series<2;++series) for(unsigned line=0;line<PowerRpmPlot::Segments;++line) {
+            const unsigned i=series*PowerRpmPlot::Segments+line;
+            int a=0,b=0,asset=64202,y=PowerRpmPlot::Top,height=3;
+            if (plot.segment(series,line,a,b)) {
+                asset=63000+static_cast<int>(series)*(PowerRpmPlot::Height*2+1)+(b-a)+PowerRpmPlot::Height;
+                y+=a<b ? a : b;height=abs(b-a)+3;
+            }
+            graphLine(i,4000u+i,2400u+i,asset,y,height);
+        }
+        updateModel(2499u,bmw::ImageID(64300u));
+        char caption[192];
+        if (!saved_.size()) snprintf(caption,sizeof caption,"No saved measurement");
+        else if (!plot.validRun) snprintf(caption,sizeof caption,"Need a continuous rise in RPM");
+        else if (!plot.drawableSegments()) snprintf(caption,sizeof caption,"Not enough RPM coverage");
+        else if (plot.peakKw>plot.kwMax)
+            snprintf(caption,sizeof caption,
+                     "Peaks: %.0f Nm @ %.0f RPM | %.0f kW / %.0f PS (off scale)",
+                     plot.peakNm,plot.peakNmRpm,plot.peakKw,
+                     PowerRpmPlot::metricHorsepower(plot.peakKw));
+        else snprintf(caption,sizeof caption,
+                      "Peaks: %.0f Nm @ %.0f RPM | %.0f kW / %.0f PS @ %.0f RPM",
+                      plot.peakNm,plot.peakNmRpm,plot.peakKw,
+                      PowerRpmPlot::metricHorsepower(plot.peakKw),plot.peakKwRpm);
+        graphCaption(2500u,caption);
+    }
     void loadPrefs() {
         FILE* f = fopen(kPrefsFile, "rb");
         if (!f) return;
@@ -94,6 +233,10 @@ class SportDeck : public bmw::PluginApp {
 #ifdef ID6_COMPANION
         companion_.close();
 #endif
+        if (recording_ && recorded_.size()) recorded_.save(savedPath());
+        recording_=false;
+        saved_review_=saved_blocked_=false;
+        shown_=focused_=valid_states_=0;
         visible_ = false;
         ++generation_;
         cds_.stop();
@@ -146,23 +289,25 @@ class SportDeck : public bmw::PluginApp {
         bool coolant = fresh(SPORT_SIG_COOLANT, now, SPORT_TEMP_STALE_MS);
         bool lateral = fresh(SPORT_SIG_GFORCE, now, SPORT_STALE_MS);
         bool longitudinal = lateral;
-        double value;
-        if (!rpm && cds_.get(CdsFallback::RPM, value)) {
-            display.rpm = static_cast<unsigned>(value);
-            rpm = true;
+        if (n57_setting_==0) {
+            double value;
+            if (!rpm && cds_.get(CdsFallback::RPM, value)) {
+                display.rpm = static_cast<unsigned>(value);
+                rpm = true;
+            }
+            if (!torque) torque = cds_.get(CdsFallback::TORQUE, display.torque_nm);
+            if (!oil) oil = cds_.get(CdsFallback::OIL, display.oil_temp_c);
+            if (!coolant) coolant = cds_.get(CdsFallback::COOLANT, display.coolant_c);
+            if (!lateral && cds_.get(CdsFallback::LAT_ACCEL, value)) {
+                display.lat_g = value / 9.80665;
+                lateral = true;
+            }
+            if (!longitudinal && cds_.get(CdsFallback::LON_ACCEL, value)) {
+                display.lon_g = value / 9.80665;
+                longitudinal = true;
+            }
+            display.power_hp = sport_compute_hp(display.torque_nm, display.rpm);
         }
-        if (!torque) torque = cds_.get(CdsFallback::TORQUE, display.torque_nm);
-        if (!oil) oil = cds_.get(CdsFallback::OIL, display.oil_temp_c);
-        if (!coolant) coolant = cds_.get(CdsFallback::COOLANT, display.coolant_c);
-        if (!lateral && cds_.get(CdsFallback::LAT_ACCEL, value)) {
-            display.lat_g = value / 9.80665;
-            lateral = true;
-        }
-        if (!longitudinal && cds_.get(CdsFallback::LON_ACCEL, value)) {
-            display.lon_g = value / 9.80665;
-            longitudinal = true;
-        }
-        display.power_hp = sport_compute_hp(display.torque_nm, display.rpm);
 
         /* Power */
         unsigned lStep = 0u;
@@ -270,26 +415,53 @@ class SportDeck : public bmw::PluginApp {
 
     void tick() {
         reap();
+        if (saved_review_) { drawSavedGraph(); return; }
         const uint64_t now = bd_mono_ms();
         cds_.poll(now);
         if (!visible_) return;
         if (socket_ < 0) { refresh(); return; }
         if (child_ <= 0 && now >= retry_) {
             const DiagnosticGateway gateway(kGatewayFile);
-            const char* args[] = {kWorker, "--host", gateway.host(), 0};
-            child_ = launch(args, -1);
-            retry_ = now + 2000;
+            retry_=now+2000;
+            if (n57_setting_==1) {
+                unsigned current=0;
+                if (n57_settings(&current)==1 && current==n57_index_) {
+                    char pin[9], port[6], signals[24];
+                    snprintf(pin,sizeof pin,"%06X",n57_index_);
+                    snprintf(port,sizeof port,"%u",SPORT_N57_PORT);
+                    snprintf(signals,sizeof signals,"%llu",static_cast<unsigned long long>(sportN57Signals()));
+                    const char* args[]={kN57Worker,"--host",gateway.host(),"--session","--diesel",
+                                        "--n57-sgbd",pin,"--signals",signals,"--udp-port",port,0};
+                    child_=launch(args,-1);
+                }
+            } else if (n57_setting_==0) {
+                const char* args[]={kWorker,"--host",gateway.host(),0};
+                child_=launch(args,-1);
+            }
         }
-        for (unsigned i = 0u; i < 8u; ++i) {
-            sport_frame candidate;
+        for (unsigned i=0; i<8u; ++i) {
+            char packet[BD_MAX_PACKET];
             struct sockaddr_in peer;
-            socklen_t sz = sizeof peer;
-            ssize_t len = recvfrom(socket_, &candidate, sizeof candidate, 0,
-                                   reinterpret_cast<struct sockaddr*>(&peer), &sz);
-            if (len < 0) break;
-            if (len == static_cast<ssize_t>(sizeof candidate) &&
-                ntohs(peer.sin_port) == SPORT_ACTIVE_PORT && !stopping_) {
-                frame_ = candidate;
+            socklen_t size=sizeof peer;
+            const ssize_t length=recvfrom(socket_,packet,sizeof packet,0,
+                                          reinterpret_cast<struct sockaddr*>(&peer),&size);
+            if (length<0) break;
+            if (stopping_) continue;
+            if (n57_setting_==1) {
+                bd_frame source;
+                sport_frame converted;
+                if (sportN57Packet(packet,static_cast<size_t>(length),now,received_,source,converted)) {
+                    frame_=converted;
+                    received_=source.sent_ms;
+                    PowerPoint sample;
+                    if (recording_ && powerPointFromFrame(source,now,sample)) {
+                        recorded_.push(sample);
+                        if (recorded_.size()==PowerHistory::Capacity) saveMeasurement();
+                    }
+                }
+            } else if (n57_setting_==0 && length==static_cast<ssize_t>(sizeof(sport_frame)) &&
+                       ntohs(peer.sin_port)==SPORT_ACTIVE_PORT) {
+                memcpy(&frame_,packet,sizeof frame_);
             }
         }
         refresh();
@@ -301,27 +473,18 @@ public:
         : bmw::PluginApp(d, name, maj, mn, rhmi, cfg, res),
           socket_(-1), child_(-1), generation_(0u), visible_(false), stopping_(false),
           metric_(true), hpIdx_(2u), nmIdx_(2u), peakG_(0.0), opened_(0u), retry_(0u),
-          powerImg_(0u), torqueImg_(0u), gImg_(0u) {
+          powerImg_(0u), torqueImg_(0u), gImg_(0u), recording_(false), saved_review_(false), saved_blocked_(false),
+          shown_(0), focused_(0), valid_states_(0), hidden_generation_(0), n57_setting_(0),
+          n57_index_(0), received_(0) {
         memset(&frame_, 0, sizeof frame_);
         memset(labels_, 0, sizeof labels_);
         memset(barImg_, 0, sizeof barImg_);
+        measurement_status_[0]=0;
+        invalidateGraph();
     }
 
     virtual ~SportDeck() { shutdown(); }
     virtual bool onFinalize() { shutdown(); return true; }
-
-    bool visibility(const bmw::Parcel& e) {
-        bool nv;
-        if (e.readBool(nv) && nv != visible_) {
-            visible_ = nv;
-            memset(&frame_, 0, sizeof frame_);
-            opened_ = bd_mono_ms();
-            retry_ = 0u;
-            if (!visible_) stopWorker();
-            else tick();
-        }
-        return true;
-    }
 
     template <unsigned Idx> bool selectHp(const bmw::Parcel&) {
         hpIdx_ = Idx;
@@ -373,18 +536,32 @@ public:
     }
 
     virtual bool onInit() {
+        shutdown();
+        recorded_.clear(); saved_.clear();
+        memset(&frame_,0,sizeof frame_);
+        memset(labels_,0,sizeof labels_);
+        memset(barImg_,0,sizeof barImg_);
+        received_=0; powerImg_=torqueImg_=gImg_=0;
+        invalidateGraph();
 #ifdef ID6_COMPANION
-        companion_.bind(*this);
+        companion_.bind(*this,100u,111u);
 #endif
         loadPrefs();
-        socket_ = gauge_bind(SPORT_PORT);
-        cds_.start(*this, (1u << CdsFallback::ENGINE_RPM) | (1u << CdsFallback::ENGINE_TORQUE) |
-                          (1u << CdsFallback::TEMPERATURE) | (1u << CdsFallback::ACCELERATION), bd_mono_ms());
-        typedef bmw::Delegate<bool, const bmw::Parcel&> Handler;
-        Handler show;
-        show.m_obj = this;
-        show.m_exec = &Handler::execImpl<SportDeck, &SportDeck::visibility>;
-        addHandler(100u, 11u, show);
+        n57_setting_=n57_settings(&n57_index_);
+        socket_=gauge_bind(n57_setting_ ? static_cast<unsigned>(SPORT_N57_PORT) : static_cast<unsigned>(SPORT_PORT));
+        if (n57_setting_!=0 && socket_<0) return false;
+        // A pinned or invalid N57 profile must never substitute CDS for DDE data.
+        if (n57_setting_==0)
+            cds_.start(*this, (1u << CdsFallback::ENGINE_RPM) | (1u << CdsFallback::ENGINE_TORQUE) |
+                              (1u << CdsFallback::TEMPERATURE) | (1u << CdsFallback::ACCELERATION), bd_mono_ms());
+        typedef bmw::Delegate<bool,const bmw::Map<unsigned,bmw::Variant>&> StateAction;
+        StateAction state; state.m_obj=this;
+        state.m_exec=&StateAction::execImpl<SportDeck,&SportDeck::stateActivity<1u,23u> >; addHandlerWithMap(100u,11u,state);
+        state.m_exec=&StateAction::execImpl<SportDeck,&SportDeck::stateActivity<1u,4u> >; addHandlerWithMap(100u,1u,state);
+        state.m_exec=&StateAction::execImpl<SportDeck,&SportDeck::stateActivity<2u,23u> >; addHandlerWithMap(111u,11u,state);
+        state.m_exec=&StateAction::execImpl<SportDeck,&SportDeck::stateActivity<2u,4u> >; addHandlerWithMap(111u,1u,state);
+        bindAction<&SportDeck::startMeasurement>(160u);
+        bindAction<&SportDeck::stopMeasurement>(161u);
         bindAction<&SportDeck::selectHp<0u> >(20u);
         bindAction<&SportDeck::selectHp<1u> >(21u);
         bindAction<&SportDeck::selectHp<2u> >(22u);
@@ -401,6 +578,7 @@ public:
         bindAction<&SportDeck::selectUnits<false> >(41u);
         bindAction<&SportDeck::resetPeakG>(42u);
         updateScaleLabels();
+        setMeasurementStatus(n57_setting_<0 ? "Invalid N57 profile" : n57_setting_==1 ? "Power calculated from DDE torque" : "");
         refresh();
         postPoll();
         return true;
@@ -410,6 +588,12 @@ public:
 #ifdef ID6_COMPANION
         if (companion_.poll(key)) return true;
 #endif
+        if (key==0x50575356u) {
+            unsigned generation;
+            if (data.readUInt32(generation) && generation==hidden_generation_ && !visible_ && recording_)
+                saveMeasurement();
+            return true;
+        }
         if (key != kPollKey) return bmw::PluginApp::invokeDataUpdate(key, data);
         unsigned gen;
         if (!data.readUInt32(gen)) return false;

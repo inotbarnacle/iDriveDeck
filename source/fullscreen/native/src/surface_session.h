@@ -19,12 +19,14 @@ class SurfaceSession {
     uint64_t lastSent_;
     uint64_t retryAt_;
     bool hasState_;
+    bool wide_;
 
 public:
-    SurfaceSession() : sender_(-1), reader_(-1), process_(-1), lastSent_(0), retryAt_(0), hasState_(false) {}
+    SurfaceSession() : sender_(-1), reader_(-1), process_(-1), lastSent_(0), retryAt_(0), hasState_(false), wide_(true) {}
     ~SurfaceSession() { closeChannel(); }
 
     bool running() const { return process_ > 0; }
+    bool wide() const { return wide_; }
     void reap() {
         if (process_ <= 0) return;
         const pid_t result = waitpid(process_, 0, WNOHANG);
@@ -72,6 +74,7 @@ public:
             if (fscanf(file, "%u %u %c", &w, &h, &extra) != 2) w = h = 0;
             fclose(file);
         }
+        wide_ = h != 0 && static_cast<uint64_t>(w) * 3 >= static_cast<uint64_t>(h) * 8;
         snprintf(width, sizeof width, "%u", w);
         snprintf(height, sizeof height, "%u", h);
         int fd[2];

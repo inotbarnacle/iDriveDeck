@@ -422,20 +422,22 @@ static void map_card(struct themed_canvas c, int x, int y, int width, int height
 
 static void draw_xdrive(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
-    card(c,24,49,272,130,false);
-    text(c,38,59,"Transfer case",muted,15);
-    const char *mode = value(s,0);
-    text(c,38,82,mode,bright,word_width(mode,32)<238 ? 32 : 26);
-    if (s->values[1][0])
-        text(c,38,141,s->values[1],muted,word_width(s->values[1],16)<238 ? 16 : 13);
+    card(c,24,42,272,70,false);
+    text(c,36,44,"Transfer case",muted,12);
+    const char *mode = s->xdrive.mode[0] ? s->xdrive.mode : "--";
+    text(c,36,58,mode,bright,27);
+    if (s->xdrive.controller[0])
+        text(c,36,92,s->xdrive.controller,muted,word_width(s->xdrive.controller,15)<238 ? 15 : 13);
+    button(c,24,118,272,32,"Full status",s->selection==xdrive_status_select+p->id);
 
     for (unsigned i=0;i<p->count;++i) {
         const struct companion_button *control = &companion_buttons[p->first+i];
-        button(c,316,49+46*i,300,38,control->label,s->selection==control->select);
+        button(c,316,42+38*i,300,32,control->label,s->selection==control->select);
     }
-    if (p->hint[0]) text(c,24,188,p->hint,muted,14);
-    if (s->status[0])
-        text(c,24,212,s->status,bright,word_width(s->status,16)<592 ? 16 : 13);
+    if (p->hint[0]) text(c,24,154,p->hint,muted,14);
+    const char *rows[]={s->status,s->xdrive.more[0],s->xdrive.more[1]};
+    for (unsigned i=0;i<COUNT(rows);++i)
+        text(c,24,174+20*i,rows[i],bright,xdrive_status_font);
 }
 
 static void radar_ring(struct themed_canvas c, int cx, int cy, int radius)
@@ -468,10 +470,13 @@ static void draw_sport_companion(struct themed_canvas c, const struct surface_st
         if (limit<150) limit=150;
         rounded(c,cx+x*radius/limit-3,cy-y*radius/limit-3,7,7,gauge_color(c));
     }
-    center(c,cx,144,s->status,muted,13);
+    center(c,cx,144,(s->reserved & surface_sport_extended) ? value(s,2) : s->status,muted,13);
+    if ((s->reserved & surface_sport_extended) && s->status[0])
+        text(c,170,17,s->status,muted,word_width(s->status,12)<448 ? 12 : 10);
     for (unsigned i=0;i<p->count;++i) {
         const struct companion_button *control=&companion_buttons[p->first+i];
-        button(c,24+119*i,182,113,29,control->label,s->selection==control->select);
+        if (!sport_control_visible(control->action,s->reserved)) continue;
+        button(c,24+150*(i%4),182+28*(i/4),143,25,control->label,s->selection==control->select);
     }
 }
 
@@ -674,20 +679,21 @@ unsigned surface_tach(const struct surface_state *s)
     return end != s->values[1] && rpm >= 0 && rpm <= 20000 ? (unsigned)rpm+1 : 0;
 }
 
-static void tachometer(struct themed_canvas c, unsigned rpm, int y, int height, bool marks)
+static void tachometer(struct themed_canvas c, unsigned rpm, int y, int height, bool diesel)
 {
     for (int i=0; i<40; ++i) {
         int x=25+i*14, h=height-8+i/4;
         unsigned color = i>33 ? 0xff4b50 : i>27 ? 0xf4a941 : i>16 ? 0x647bff : 0x22adfa;
-        unsigned step = (unsigned)(i+1)*200;
+        unsigned step = (unsigned)(i+1)*(diesel ? 150u : 200u);
         if (rpm < step) color = i>33 ? 0x432124 : 0x1b222d;
         for (int row=0; row<h; ++row)
             fill(c,x+(h-row)/6,y+height-row,10,1,color);
     }
-    if (marks) {
-        for (int i=0; i<9; ++i) {
+    {
+        const int last=diesel ? 6 : 8;
+        for (int i=0; i<=last; ++i) {
             char number[] = {(char)('0'+i),0};
-            text(c,25+i*69,y+height+5,number,muted,11);
+            text(c,25+i*552/last,y+height+5,number,muted,11);
         }
         text(c,584,y+height+5,"x1000",muted,11);
     }
@@ -698,19 +704,27 @@ static void draw_shift(struct themed_canvas c, const struct surface_state *s)
     unsigned sample = surface_tach(s);
     unsigned visual = sample && s->tach_visual ? s->tach_visual : sample;
     unsigned rpm = visual ? visual-1 : 0;
-    const unsigned target = s->shift_target >= 6000 && s->shift_target <= 8000 ? s->shift_target : 6500;
+    const unsigned warning=s->reserved*100u;
+    const bool diesel=warning>=3000 && warning<=5000 && s->shift_target>warning &&
+                      s->shift_target<=5500 && s->shift_target%100==0;
+    const unsigned target = diesel ? s->shift_target : s->shift_target >= 6000 && s->shift_target <= 8000 ? s->shift_target : 6500;
     for (int i=0; i<12; ++i) {
         unsigned trigger = target - (11u-i)*200u;
         unsigned color = i>8 ? 0xff4b50 : i>5 ? 0xffb34a : active;
+        if (diesel) {
+            trigger=warning;
+            color=sample && sample-1>=target ? 0xff4b50 : 0xffb34a;
+        }
         fill(c,138+31*i,51,24,6,sample && sample-1 >= trigger ? color : gauge_track(c));
     }
-    tachometer(c,rpm,140,39,true);
+    tachometer(c,rpm,140,39,diesel);
     char digits[16] = "--";
-    if (sample) snprintf(digits,sizeof digits,"%u",(sample-1+5u)/10u*10u);
+    if (sample) snprintf(digits,sizeof digits,"%u",diesel ? sample-1 : (sample-1+5u)/10u*10u);
     center(c,320,61,digits,bright,53);
     center(c,320,120,"ENGINE RPM",muted,13);
     char target_text[24];
-    snprintf(target_text,sizeof target_text,"Target %u RPM",target);
+    if (diesel) snprintf(target_text,sizeof target_text,"%u / %u RPM",warning,target);
+    else snprintf(target_text,sizeof target_text,"Target %u RPM",target);
     button(c,479,4,138,24,target_text,s->selection==216);
     metric(c,24,77,134,"ROAD SPEED",value(s,0),24);
     metric(c,483,77,133,"GEAR",value(s,2),24);

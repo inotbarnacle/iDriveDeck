@@ -79,17 +79,17 @@ def shift_app():
         ET.SubElement(props,"property",id="2",value="false")
         ET.SubElement(props,"property",id="3",value="true")
 
-    graphic(54,art.SWEEP_BASE,52,287,art.BAR_WIDTH,90)
-    graphic(55,art.LIGHT_BASE,52,10,1104,76)
-    graphic(56,art.TARGET_BASE+art.DEFAULT_INDEX,1003,113,153,135)
-    graphic(57,art.SHIFT_OFF,454,215,350,42)
+    graphic(54,art.SWEEP_BASE,art.BAR_X,art.BAR_Y,art.BAR_WIDTH,art.BAR_HEIGHT)
+    graphic(55,art.LIGHT_BASE,52,10,art.BAR_WIDTH,art.LIGHT_HEIGHT)
+    graphic(56,art.TARGET_BASE+art.DEFAULT_INDEX,1003,113,art.TARGET_WIDTH,art.TARGET_HEIGHT)
+    graphic(57,art.SHIFT_OFF,454,215,*art.SHIFT_SIZE)
     for i in range(4):
         graphic(60+i,art.DIGIT_BASE+(10 if i in (1,2) else 11),501+i*64,108,64,100)
     graphic(64,art.SPEED_LEGEND,53,108,200,179)
     graphic(65,art.RPM_LEGEND,764,169,68,35)
-    graphic(66,art.SCALE,52,377,art.BAR_WIDTH,42)
-    graphic(67,art.LOWER,52,420,1104,10)
-    graphic(68,art.MARK_BASE+art.DEFAULT_INDEX,52,278,art.BAR_WIDTH,9)
+    graphic(66,art.SCALE,art.BAR_X,art.BAR_Y+art.BAR_HEIGHT,art.BAR_WIDTH,art.SCALE_HEIGHT)
+    graphic(67,art.LOWER,52,420,art.BAR_WIDTH,art.LOWER_HEIGHT)
+    graphic(68,art.MARK_BASE+art.DEFAULT_INDEX,art.BAR_X,art.MARKER_Y,art.BAR_WIDTH,art.MARKER_HEIGHT)
     for i in range(3):
         graphic(70+i,art.DIGIT_BASE+(10 if i==2 else 11),53+i*67,139,67,109)
 
@@ -101,9 +101,9 @@ def shift_app():
 
     speed=ET.SubElement(states,"hmiState",id="102",parentId="100",text="Speed")
     items=ET.SubElement(speed,"components")
-    ET.SubElement(items,"label",id="310",model="58")
+    ET.SubElement(items,"label",id="330",model="58")
     for i,unit in enumerate(SPEED_UNITS):
-        button(items,311+i,46+i,unit)
+        button(items,331+i,46+i,unit)
 
     save(doc,f"{name}.xml")
     art.save_assets(ROOT/f"{name}_ALL_Images.zip",ROOT.parent/"src"/"plugins"/"shift_assets.h")

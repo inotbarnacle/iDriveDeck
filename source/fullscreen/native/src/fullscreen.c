@@ -34,7 +34,13 @@ static bool safe_size(int width, int height)
 static void clean_state(struct surface_state *state)
 {
     state->status[sizeof state->status-1] = 0;
-    for (unsigned i=0; i<9; ++i) state->values[i][sizeof state->values[i]-1] = 0;
+    if (state->page==surface_xdrive) {
+        state->xdrive.mode[sizeof state->xdrive.mode-1]=0;
+        state->xdrive.controller[sizeof state->xdrive.controller-1]=0;
+        for (unsigned i=0;i<2;++i) state->xdrive.more[i][surface_status_size-1]=0;
+    } else {
+        for (unsigned i=0; i<9; ++i) state->values[i][sizeof state->values[i]-1] = 0;
+    }
 }
 
 int main(int argc, char **argv)

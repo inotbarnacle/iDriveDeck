@@ -88,7 +88,7 @@ def render_gforce_frame(gx_idx, gy_idx):
     return marker.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def build_xml():
+def build_xml(output=None):
     root = ET.Element("pluginApps")
     app = ET.SubElement(
         root,
@@ -113,7 +113,7 @@ def build_xml():
     ET.SubElement(actions, "raAction", id="42")  # Reset Peak G
 
     models = ET.SubElement(app, "models")
-    for mid in (*range(50, 60), 68, 69):
+    for mid in (*range(50, 60), 68, 69, 112):
         ET.SubElement(models, "raDataModel", id=str(mid), modelType="Richtext")
     ET.SubElement(models, "raDataModel", id="110", modelType="Richtext")
     ET.SubElement(models, "imageIdModel", id="60", imageId=str(IMG_BG))
@@ -162,11 +162,12 @@ def build_xml():
 
     place("label", 132, None, (845, 22, 170, 40), "G-force")
     place("image", 207, 67, (RADAR_X, RADAR_Y, RADAR_SIZE, RADAR_SIZE))
-    place("label", 160, None, (845, 301, 218, 39), "Lateral")
+    place("label", 1160, None, (845, 301, 218, 39), "Lateral")
     place("label", 159, 59, (1094, 301, 138, 39))
-    place("label", 161, None, (845, 342, 246, 39), "Longitudinal")
+    place("label", 1161, None, (845, 342, 246, 39), "Longitudinal")
     place("label", 162, 68, (1094, 342, 138, 39))
-    place("label", 163, 69, (845, 398, 340, 36))
+    place("label", 1163, 69, (845, 398, 340, 36))
+    place("label", 164, 112, (43, 437, 1174, 24))
 
     # Submenu 101: Power max (HP)
     hp_state = ET.SubElement(states, "hmiState", id="101", parentId="100", text="Power max (HP)")
@@ -182,12 +183,15 @@ def build_xml():
     for idx, nm in enumerate(NM_SCALES):
         ET.SubElement(nm_comp, "button", id=str(400 + idx), action=str(30 + idx), text=f"{nm} Nm")
 
+    import power_graph_art
+    power_graph_art.augment(app)
     ET.indent(root, space="  ")
-    ET.ElementTree(root).write(PLUGIN / "SportDeck.xml", encoding="utf-8", xml_declaration=True)
+    ET.ElementTree(root).write((Path(output) if output is not None else PLUGIN) / "SportDeck.xml", encoding="utf-8", xml_declaration=True)
+    return root
 
 
-def build_images():
-    with ZipFile(PLUGIN / "SportDeck_ALL_Images.zip", "w", ZIP_DEFLATED) as archive:
+def build_images(output=None):
+    with ZipFile((Path(output) if output is not None else PLUGIN) / "SportDeck_ALL_Images.zip", "w", ZIP_DEFLATED) as archive:
         def save(identifier, im, quantize_colors=0):
             if quantize_colors > 0:
                 im = im.quantize(colors=quantize_colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
@@ -206,11 +210,23 @@ def build_images():
         for gy in range(G_GRID):
             for gx in range(G_GRID):
                 save(IMG_GFORCE_FIRST + gy * G_GRID + gx, render_gforce_frame(gx, gy), 32)
+        import power_graph_art
+        for identifier, bitmap in power_graph_art.bitmaps():
+            save(identifier, bitmap)
+
+
+def generate(output=None):
+    directory = Path(output) if output is not None else PLUGIN
+    directory.mkdir(parents=True, exist_ok=True)
+    build_xml(directory)
+    build_images(directory)
 
 
 def main():
-    build_xml()
-    build_images()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=PLUGIN)
+    generate(parser.parse_args().out)
     print("Generated SportDeck.xml and SportDeck_ALL_Images.zip")
 
 

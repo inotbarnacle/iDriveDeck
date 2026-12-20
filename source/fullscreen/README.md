@@ -20,6 +20,11 @@ skips unchanged frames and the app sends a periodic keepalive at idle.
 Turn the iDrive knob to move the blue highlight between buttons. Press the
 knob to activate the highlighted button.
 
+xDrive Control shows up to three lines of status on the main screen and in
+both confirmation dialogs. For longer reports, choose **Full status**, scroll
+with the iDrive knob and press **BACK** to return. This view has no drive
+controls.
+
 ## BoostDeck settings
 
 Open BoostDeck and select **Settings**. **Configure gauges** assigns a signal

@@ -16,11 +16,18 @@ class XDriveControlApp : public bmw::PluginApp {
     int reply_;
     unsigned generation_;
     unsigned used_;
-    bool focused_;
+    bool focused_, overflow_;
     uint64_t lastReport_;
     xdrive_report report_;
 
     void publish(unsigned model, const char *text) {
+#ifdef ID6_N57_CONTROL
+        if (model==50u) {
+            bmw::DataTable<1> rows;
+            rows.at(0,0).m_impl=new bmw::Variant::ObjectContainer<bmw::BasicString<char> >(bmw::BasicString<char>(text));
+            updateModel(model,rows);
+        } else
+#endif
         updateModel(model,bmw::BasicString<char>(text));
 #ifdef ID6_COMPANION
         companion_.update(model,text);
@@ -75,6 +82,8 @@ class XDriveControlApp : public bmw::PluginApp {
         }
         reply_ = channel[0];
         used_ = 0;
+        overflow_ = false;
+        memset(&report_,0,sizeof report_);
         ++generation_;
         publish(50u,status ? "Reading transfer case..." : awd ? "Requesting AWD..." : "Requesting RWD...");
         schedule();
@@ -117,7 +126,7 @@ public:
     XDriveControlApp(bmw::IDispatcher& d, bmw::BasicString<char> name, unsigned major, unsigned minor,
                     bmw::RHMIInterfaceVersion version, const bmw::Bundle& cfg, const bmw::Bundle& res)
         : PluginApp(d,name,major,minor,version,cfg,res), child_(-1), reply_(-1),
-          generation_(0), used_(0), focused_(false), lastReport_(0) {}
+          generation_(0), used_(0), focused_(false), overflow_(false), lastReport_(0) {}
 
     virtual ~XDriveControlApp() { stopWorker(); }
 
@@ -163,16 +172,24 @@ public:
         if (!event.readUInt32(generation)) return false;
         if (generation != generation_) return true;
         if (reply_ >= 0) {
-            unsigned char *bytes = reinterpret_cast<unsigned char *>(&report_);
-            const ssize_t count = read(reply_,bytes+used_,sizeof report_-used_);
-            if (count > 0) used_ += static_cast<unsigned>(count);
-            if (used_ == sizeof report_) {
+            unsigned char chunk[512];
+            const ssize_t count = read(reply_,chunk,sizeof chunk);
+            if (count>0) {
+                const size_t room=sizeof report_-used_;
+                const size_t copied=static_cast<size_t>(count)<room ? static_cast<size_t>(count) : room;
+                memcpy(reinterpret_cast<unsigned char*>(&report_)+used_,chunk,copied);
+                used_+=static_cast<unsigned>(copied);
+                if (copied<static_cast<size_t>(count)) overflow_=true;
+            } else if (count==0 || (errno!=EINTR && errno!=EAGAIN && errno!=EWOULDBLOCK)) {
                 closeReply();
-                if (report_.magic == XDRIVE_REPORT_MAGIC) showReport();
-                else publish(50u,"The xDrive worker returned an unsupported response.");
-            } else if (count == 0 || (count < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) {
-                closeReply();
-                publish(50u,"The xDrive worker ended before reporting a result.");
+                if (count<0) publish(50u,"Could not read the diagnostic response. Mode unconfirmed; read transfer case mode again.");
+                else if (overflow_) publish(50u,"Diagnostic response exceeded the display limit. Mode unconfirmed; read transfer case mode again.");
+                else if (used_!=sizeof report_) publish(50u,"The xDrive worker ended before reporting a result. Mode unconfirmed.");
+                else if (report_.magic!=XDRIVE_REPORT_MAGIC || report_.mode>XDRIVE_AWD ||
+                         !memchr(report_.controller,0,sizeof report_.controller) ||
+                         !memchr(report_.message,0,sizeof report_.message))
+                    publish(50u,"The xDrive worker returned an unsupported response. Mode unconfirmed.");
+                else showReport();
             }
         }
         reap();

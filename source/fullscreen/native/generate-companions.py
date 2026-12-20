@@ -55,6 +55,10 @@ def generate(source):
         actions = root.find('actions')
         for state in root.findall('hmiStates/hmiState'):
             state_id = int(state.get('id'))
+            # Saved curves use native RHMI images; leave that page under the HMI renderer.
+            if name == 'SportDeck' and state_id == 111:
+                rows.append((kind, state_id, 0, len(buttons), 0, 0, caption(state.get('text')), ''))
+                continue
             components = state.find('components')
             options = state.find('optionComponents')
             if options is not None:
@@ -84,23 +88,57 @@ def generate(source):
             hint = next((label.get('text') for label in components.findall('label') if label.get('text')), '')
             models = [int(label.get('model')) for label in components.findall('label') if label.get('model')]
             status_model = models[0] if models else 0
+            if name == 'XDriveControl' and components.find("list[@model='50']") is not None:
+                status_model = 50
+                if components.find("list[@model='51']") is not None:
+                    code = (source/'src/plugins/xdrive_control.cpp').read_text()
+                    safety = re.search(r'\btext\(51u,\s*("(?:[^"\\]|\\.)*")\)', code)
+                    if not safety:
+                        raise ValueError('XDriveControl: missing native safety text for model 51')
+                    hint = json.loads(safety.group(1))
             if name == 'MgFlasher' and state_id == 190:
                 hint = 'Select the profile for MG Custom Code 7.3-7.3.4.'
             if name == 'HybridDeck':
                 status_model = 58
                 hint = ''
             if name == 'SportDeck':
-                status_model = 70 if state_id != 100 else 69
+                status_model = 70 if state_id != 100 else 112
                 hint = ''
             if name == 'DPFDeck':
                 status_model = 56 if state_id == 100 else 58
                 hint = ''
             if name == 'XDriveControl':
                 status_model = 50
-                if state_id == 100:
-                    result = components.find('label[@model="50"]')
-                    result.remove(result.find('properties'))
-                    position(result, 48, 375, 1184, 70)
+                if root.find("models/raListModel[@id='50']") is None:
+                    root.find("models/raDataModel[@id='50']").tag = 'raListModel'
+                    for label in root.findall(".//components/label[@model='50']"):
+                        label.tag = 'list'
+                # Keep the drive controls aligned with the overlay. A separate
+                # flow-layout page lets BMW scroll the report without a drive action.
+                detail_id = 150 + state_id - 100
+                item(actions,'hmiAction',id=detail_id,target=detail_id)
+                item(actions,'raAction',id=8800+state_id)
+                detail = item(root.find('hmiStates'),'hmiState',id=detail_id,
+                              parentId=state_id,text='Full status')
+                report = item(item(detail,'components'),'list',id=400+state_id,model=50)
+                item(item(report,'properties'),'property',id=2,value='true')
+                button = item(components,'button',id=500+state_id,text='Full status',
+                              action=detail_id,selectAction=8800+state_id)
+                position(button,48,236,544,64)
+                for node in components:
+                    if node.tag not in ('label','list'):
+                        continue
+                    props = node.find('properties')
+                    if props is not None:
+                        node.remove(props)
+                    if node.get('model') == '50':
+                        position(node,25,315,1170,106)
+                    elif node.get('model') in ('51','52'):
+                        position(node,48,100 if node.get('model')=='51' else 162,544,52)
+                    else:
+                        position(node,25,50,580,178)
+                    if node.tag == 'list':
+                        item(node.find('properties'),'property',id=2,value='false')
             start = len(buttons)
             for offset, button in enumerate(controls):
                 action = int(button.get('action'))
@@ -115,7 +153,7 @@ def generate(source):
                 display_text = caption(text) if text else ''
                 if name == 'MgFlasher' and state_id == 100:
                     display_text = mg_root_captions.get(display_text, display_text)
-                buttons.append((remote_id, display_text, 0))
+                buttons.append((remote_id, action, display_text, 0))
                 item(actions,'raAction',id=remote_id)
                 if text:
                     button.set('text',text)
@@ -133,7 +171,7 @@ def generate(source):
                     index = offset-maps
                     position(button,2*(26+(index%columns)*(width+10)),206+50*(index//columns),2*width,44)
                 elif name == 'XDriveControl':
-                    position(button, 2*316, 2*(49+46*offset), 2*300, 76)
+                    position(button,632,84+76*offset,600,64)
                 elif palette:
                     position(button,64+232*(offset%5),86+78*(offset//5),210,64)
                 elif wallpaper:
@@ -141,7 +179,7 @@ def generate(source):
                 elif themes:
                     position(button,48+592*(offset%2),90+156*(offset//2),572,144)
                 elif name == 'SportDeck' and state_id == 100:
-                    position(button,48+237*offset,364,226,58)
+                    position(button,48+300*(offset%4),364+56*(offset//4),286,50)
                 elif name == 'DPFDeck' and state_id == 100:
                     position(button,936,365,296,56)
                 elif len(controls) <= 12:
@@ -151,7 +189,8 @@ def generate(source):
         manifest = manifest.replace(f'<name>{name}</name>',f'<name>{full}</name>')
         manifest = manifest.replace(f'/'+name, f'/'+full)
         manifest = re.sub(r'<id>\d+</id>',f'<id>{connector}</id>',manifest,count=1)
-        manifest = re.sub(r'(?m)^[ \t]*<ImageDBFile>[^<]*</ImageDBFile>[ \t]*$', '', manifest)
+        if name != 'SportDeck':
+            manifest = re.sub(r'(?m)^[ \t]*<ImageDBFile>[^<]*</ImageDBFile>[ \t]*$', '', manifest)
         (generated/f'{full}.manifest').write_text(manifest.rstrip()+'\n')
         ET.indent(tree,space='  ')
         tree.write(generated/f'{full}.xml',encoding='utf-8',xml_declaration=True)
@@ -167,13 +206,13 @@ def generate(source):
             start=len(buttons)
             toggle_models={21:51,22:52,25:55,26:56,340:63}
             for control in controls:
-                model=toggle_models.get(int(control.get('action')),0)
-                buttons.append((int(control.get('selectAction')),caption(control.get('text')),model))
+                action=int(control.get('action'))
+                buttons.append((int(control.get('selectAction')),action,caption(control.get('text')),toggle_models.get(action,0)))
             rows.append((47,int(state.get('id')),status_model,start,len(controls),0,caption(state.get('text')),caption(hint)))
     (generated/'companions.txt').write_text(''.join(definitions))
     with (generated/'companions.h').open('w') as out:
         out.write('/* Generated by generate-companions.py. */\n')
-        out.write('struct companion_button { unsigned select; const char *label; unsigned model; };\n')
+        out.write('struct companion_button { unsigned select, action; const char *label; unsigned model; };\n')
         out.write('struct companion_page { unsigned kind, id, status_model, first, count, maps; const char *title, *hint; };\n')
         for name, items in [('companion_buttons',buttons),('companion_pages',rows)]:
             struct_name='companion_button' if name=='companion_buttons' else 'companion_page'

@@ -1,4 +1,5 @@
-== shown, no data yet (92 models changed)
+== shown, no data yet (99 models changed)
+  118 text ''
   120 text 'Pressure: psi'
   121 text 'Speed: mph'
   122 text 'Temperature: °F'
@@ -7,6 +8,7 @@
   125 text 'Coolant high: Off'
   126 text 'Oil temp high: Off'
   127 text 'Oil pressure low: Off'
+  128 text 'Diesel rail scale: 0 - 29008 psi'
   300 text '--'
   301 text '--'
   302 text '--'
@@ -53,9 +55,10 @@
   376 text 'Oil press.'
   377 text 'Coolant'
   378 text 'E%'
+  380 text ''
   700 text 'psi'
   701 text 'bar'
-  702 text 'kPa'
+  702 text 'SI (kPa / MPa)'
   720 text 'mph'
   721 text 'km/h'
   740 text '°F'
@@ -90,8 +93,12 @@
   843 text '15 psi'
   844 text '20 psi'
   845 text '25 psi'
+  860 text '0 - 14504 psi'
+  861 text '0 - 23206 psi'
+  862 text '0 - 29008 psi'
+  863 text '0 - 36259 psi'
   1880 text 'DCT temperature: Off'
-== first frame (18 models changed)
+== first frame (19 models changed)
   300 text '10.5 psi'
   301 text '12.5'
   302 text '8.0 deg'
@@ -100,7 +107,7 @@
   305 text '1740 psi'
   306 text '50.8 psi'
   307 text '194.0 °F'
-  308 text '40%'
+  308 text '40'
   320 image 55010
   321 image 55011
   322 image 55013
@@ -110,6 +117,7 @@
   326 image 55014
   327 image 55022
   328 image 58008
+  380 text '%'
 == same values again (0 models changed)
 == boost changes (2 models changed)
   300 text '12.0 psi'
@@ -131,9 +139,9 @@
 == burst: a packet from the future is ignored (25.0 stays) (2 models changed)
   300 text '25.0 psi'
   320 image 55023
-== pressure to bar (10 models changed)
-  118 text ''
+== pressure to bar (14 models changed)
   120 text 'Pressure: bar'
+  128 text 'Diesel rail scale: 0 - 2000 bar'
   300 text '1.7 bar'
   305 text '120 bar'
   306 text '3.5 bar'
@@ -142,6 +150,10 @@
   843 text '1.03 bar'
   844 text '1.38 bar'
   845 text '1.72 bar'
+  860 text '0 - 1000 bar'
+  861 text '0 - 1600 bar'
+  862 text '0 - 2000 bar'
+  863 text '0 - 2500 bar'
 == temperature to celsius (22 models changed)
   122 text 'Temperature: °C'
   303 text '30.0 °C'
@@ -185,7 +197,7 @@
   336 image 57007
   337 image 57010
   338 image 57007
-== hidden and shown again to reset the sample age (18 models changed)
+== hidden and shown again to reset the sample age (19 models changed)
   300 text '--'
   301 text '--'
   302 text '--'
@@ -204,7 +216,8 @@
   336 image 57001
   337 image 57001
   338 image 57001
-== frame 2.3 s old (still fresh) (18 models changed)
+  380 text ''
+== frame 2.3 s old (still fresh) (19 models changed)
   300 text '1.0 bar'
   301 text '12.5'
   302 text '8.0 deg'
@@ -213,7 +226,7 @@
   305 text '120 bar'
   306 text '3.5 bar'
   307 text '90.0 °C'
-  308 text '40%'
+  308 text '40'
   330 image 57007
   331 image 57006
   332 image 57007
@@ -223,6 +236,7 @@
   336 image 57007
   337 image 57010
   338 image 57007
+  380 text '%'
 == 0.4 s later: the readings with a 2.5 s limit go stale (10 models changed)
   300 text '--'
   301 text '--'
@@ -234,7 +248,7 @@
   332 image 57001
   335 image 57001
   336 image 57001
-== hidden (8 models changed)
+== hidden (9 models changed)
   303 text '--'
   304 text '--'
   307 text '--'
@@ -243,7 +257,8 @@
   334 image 57001
   337 image 57001
   338 image 57001
-== shown again with a frame (18 models changed)
+  380 text ''
+== shown again with a frame (19 models changed)
   300 text '0.6 bar'
   301 text '12.5'
   302 text '8.0 deg'
@@ -252,7 +267,7 @@
   305 text '120 bar'
   306 text '3.5 bar'
   307 text '90.0 °C'
-  308 text '40%'
+  308 text '40'
   330 image 57005
   331 image 57006
   332 image 57007
@@ -262,10 +277,12 @@
   336 image 57007
   337 image 57010
   338 image 57007
-== back to psi, fahrenheit, bars (50 models changed)
+  380 text '%'
+== back to psi, fahrenheit, bars (55 models changed)
   120 text 'Pressure: psi'
   122 text 'Temperature: °F'
   123 text 'Gauge style: Bars'
+  128 text 'Diesel rail scale: 0 - 29008 psi'
   300 text '9.0 psi'
   303 text '86.0 °F'
   304 text '176.0 °F'
@@ -313,3 +330,7 @@
   843 text '15 psi'
   844 text '20 psi'
   845 text '25 psi'
+  860 text '0 - 14504 psi'
+  861 text '0 - 23206 psi'
+  862 text '0 - 29008 psi'
+  863 text '0 - 36259 psi'

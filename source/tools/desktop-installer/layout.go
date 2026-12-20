@@ -29,8 +29,10 @@ const (
 )
 
 var (
-	rhmiBounds   = regexp.MustCompile(`(<property id=")(9|10|20|21)(" value=")(-?[0-9]+)(")`)
-	previewState = regexp.MustCompile(`(?s)<hmiState\b[^>]*\bid="64800"[^>]*>.*?</hmiState>`)
+	rhmiBounds         = regexp.MustCompile(`(<property id=")(9|10|20|21)(" value=")(-?[0-9]+)(")`)
+	previewState       = regexp.MustCompile(`(?s)<hmiState\b[^>]*\bid="64800"[^>]*>.*?</hmiState>`)
+	sportRecordButtons = regexp.MustCompile(`(?s)<button\b[^>]*\baction="(?:160|161)"[^>]*(?:/>|>.*?</button>)`)
+	sportSavedPage     = regexp.MustCompile(`(?s)(<hmiState\b[^>]*\bid="111"[^>]*>).*?(</hmiState>)`)
 )
 
 func (p panel) layoutWidth() int {
@@ -46,6 +48,10 @@ func fitSize(value, width int) int {
 
 // Preview artwork uses its own pane, so it keeps its proportions on full-screen apps too.
 func fitXML(raw []byte, width int, mode layoutFit) []byte {
+	if width < wideLayoutWidth && bytes.Contains(raw, []byte(`text="SportDeck"`)) {
+		raw = sportRecordButtons.ReplaceAll(raw, nil)
+		raw = sportSavedPage.ReplaceAll(raw, []byte(`${1}<components><label id="4182" text="Recording and saved RPM curves require a wide display."><properties><property id="20" value="20"/><property id="21" value="100"/><property id="9" value="1200"/><property id="10" value="80"/></properties></label></components>${2}`))
+	}
 	return fitXMLAt(raw, width, mode, 0, 0)
 }
 

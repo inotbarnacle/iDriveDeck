@@ -10,19 +10,22 @@ from udp_test_socket import telemetry_socket
 class PrivateUdpTest(unittest.TestCase):
     def test_all_ipc_ports_are_skipped_and_rejected_sockets_are_closed(self):
         original = socket.socket
-        forced = list(range(42860, 42880))
-        sockets, assigned = [], []
-        class ForcedPortsSocket(original):
-            def bind(self, address):
-                super().bind((address[0], forced.pop(0) if forced else 0))
-                sockets.append(self)
-                assigned.append(self.getsockname()[1])
-        with patch.object(socket, "socket", ForcedPortsSocket), telemetry_socket() as receiver:
-            self.assertEqual(assigned[:20], list(range(42860, 42880)))
-            self.assertFalse(42860 <= receiver.getsockname()[1] <= 42879)
-            self.assertTrue(all(s.fileno() == -1 for s in sockets[:-1]))
-            self.assertGreaterEqual(receiver.fileno(), 0)
-        self.assertTrue(all(s.fileno() == -1 for s in sockets))
+        for ports in (range(42860, 42880), range(42970, 42984)):
+            with self.subTest(ports=ports):
+                forced = list(ports)
+                sockets, assigned = [], []
+                class ForcedPortsSocket(original):
+                    def bind(self, address):
+                        super().bind((address[0], forced.pop(0) if forced else 0))
+                        sockets.append(self)
+                        assigned.append(self.getsockname()[1])
+                with patch.object(socket, "socket", ForcedPortsSocket), telemetry_socket() as receiver:
+                    self.assertEqual(assigned[:len(ports)], list(ports))
+                    port = receiver.getsockname()[1]
+                    self.assertFalse(42860 <= port <= 42879 or 42970 <= port <= 42983)
+                    self.assertTrue(all(s.fileno() == -1 for s in sockets[:-1]))
+                    self.assertGreaterEqual(receiver.fileno(), 0)
+                self.assertTrue(all(s.fileno() == -1 for s in sockets))
 
     def test_bounded_failure_closes_every_rejected_socket(self):
         original = socket.socket
@@ -55,19 +58,21 @@ class PrivateUdpTest(unittest.TestCase):
     def test_shift_frame_remains_valid_when_hud_port_is_the_first_choice(self):
         from test_drive_apps import DriveAppsTest
         original = socket.socket
-        assigned = []
-        class HudFirstSocket(original):
-            def bind(self, address):
-                if self.type == socket.SOCK_DGRAM and address[1] == 0:
-                    super().bind((address[0], 42870 if not assigned else 0))
-                    assigned.append(self.getsockname()[1])
-                else:
-                    super().bind(address)
-        with patch.object(socket, "socket", HudFirstSocket):
-            DriveAppsTest().test_shift_worker_decodes_live_rpm_and_speed()
-        self.assertEqual(assigned[0], 42870)
-        self.assertGreaterEqual(len(assigned), 2)
-        self.assertFalse(42860 <= assigned[-1] <= 42879)
+        for first in (42870, 42970, 42972):
+            with self.subTest(first=first):
+                assigned = []
+                class HudFirstSocket(original):
+                    def bind(self, address):
+                        if self.type == socket.SOCK_DGRAM and address[1] == 0:
+                            super().bind((address[0], first if not assigned else 0))
+                            assigned.append(self.getsockname()[1])
+                        else:
+                            super().bind(address)
+                with patch.object(socket, "socket", HudFirstSocket):
+                    DriveAppsTest().test_shift_worker_decodes_live_rpm_and_speed()
+                self.assertEqual(assigned[0], first)
+                self.assertGreaterEqual(len(assigned), 2)
+                self.assertFalse(42860 <= assigned[-1] <= 42879 or 42970 <= assigned[-1] <= 42983)
 
 
 if __name__ == "__main__":

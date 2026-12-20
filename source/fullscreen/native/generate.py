@@ -90,6 +90,12 @@ for i, item in enumerate(catalog):
         element(options, 'button', id=918, text='Speed units', model=1881, action=5751)
         surface_button(actions, components, id=916, text='Shift light target', action=216, position=(958,8,275,48))
         picker = element(element(states, 'hmiState', id=216, parentId=target, text='Shift light target'), 'components')
+        element(models, 'raDataModel', id=1883, modelType='Richtext')
+        element(picker, 'label', id=3730, model=1883)
+        for delta, label in enumerate(('Warning -100 RPM', 'Warning +100 RPM', 'Strong -100 RPM',
+                                   'Strong +100 RPM', 'Reset to 4600 / 4800 RPM')):
+            element(actions, 'raAction', id=5760+delta)
+            element(picker, 'button', id=3731+delta, text=label, action=5760+delta)
         for index, rpm in enumerate(range(6000, 8001, 100)):
             action = 4700 + index
             nested = element(element(actions, 'combinedAction', id=action), 'actions')
@@ -211,7 +217,7 @@ for row,(label,choices) in enumerate(BOOST_SETTINGS):
 
 signals = []
 for line in (root.parent/'native/src/common/boost_signals.def').read_text().splitlines():
-    match=re.match(r'SIGNAL\(([A-Z_]+),\s*"([^"]+)"',line)
+    match=re.match(r'SIGNAL\(([A-Z0-9_]+),\s*"([^"]+)"',line)
     if match:
         signals.append(match.groups())
 

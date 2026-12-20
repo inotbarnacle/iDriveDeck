@@ -45,13 +45,13 @@
           <hmiAction id="2441" target="100" />
         </actions>
       </combinedAction>
-      <raAction id="8147" />
-      <raAction id="8148" />
-      <raAction id="8149" />
       <raAction id="8150" />
       <raAction id="8151" />
       <raAction id="8152" />
       <raAction id="8153" />
+      <raAction id="8154" />
+      <raAction id="8155" />
+      <raAction id="8156" />
     </actions>
     <models>
       <raDataModel id="50" modelType="Richtext" />
@@ -207,7 +207,7 @@
               <property id="10" value="42" />
             </properties>
           </label>
-          <button id="30" action="20" text="DPFDeck settings" selectAction="8147">
+          <button id="30" action="20" text="DPFDeck settings" selectAction="8150">
             <properties>
               <property id="20" value="936" />
               <property id="21" value="365" />
@@ -222,7 +222,7 @@
           <label id="300" model="58" />
           <label id="301" model="59" />
           <label id="302" model="61" />
-          <button id="310" action="1420" text="Show bank 1" selectAction="8148">
+          <button id="310" action="1420" text="Show bank 1" selectAction="8151">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -230,7 +230,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="311" action="1421" text="Show bank 2" selectAction="8149">
+          <button id="311" action="1421" text="Show bank 2" selectAction="8152">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -238,7 +238,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="312" action="1430" text="Metric: mbar / C" selectAction="8150">
+          <button id="312" action="1430" text="Metric: mbar / C" selectAction="8153">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />
@@ -246,7 +246,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="313" action="1431" text="Imperial: psi / F" selectAction="8151">
+          <button id="313" action="1431" text="Imperial: psi / F" selectAction="8154">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="148" />
@@ -254,7 +254,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="314" action="1440" text="Show regeneration status" selectAction="8152">
+          <button id="314" action="1440" text="Show regeneration status" selectAction="8155">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="196" />
@@ -262,7 +262,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="315" action="1441" text="Hide regeneration status" selectAction="8153">
+          <button id="315" action="1441" text="Hide regeneration status" selectAction="8156">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="196" />

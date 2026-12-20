@@ -1,3 +1,4 @@
+#define ID6_N57_CONTROL
 #include "plugin_factory.h"
 #ifdef ID6_COMPANION
 #include "companion_surface.h"

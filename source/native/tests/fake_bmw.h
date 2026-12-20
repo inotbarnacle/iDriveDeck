@@ -27,6 +27,7 @@ extern std::vector<FakePost> fake_posts;
 
 // Runs the handler registered with addHandler(state, action) (state 0 = no state).
 bool fake_fire(unsigned state, unsigned action, const bmw::Parcel& event);
+bool fake_state(unsigned state, unsigned event, unsigned key, bool value);
 void fake_reset();
 
 #endif

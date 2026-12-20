@@ -17,12 +17,8 @@ static void legacy_frame(bd_frame *frame) {
 
 static void frozen_bytes(void) {
     bd_frame input,output;
-    char wire[BD_MAX_PACKET];
+    char wire[BD_MAX_PACKET],expanded[BD_MAX_PACKET];
     legacy_frame(&input);
-    int n=bd_encode(&input,wire,sizeof wire);
-    /* The encoder now writes NBG8 (one more gauge); the NBG7 bytes stay a parse fixture. */
-    assert(n>0 && !memcmp(wire,"NBG8 123 0 2147483647 1234567890123 -0.000000 0 12.345678 17",59));
-    assert(bd_parse(wire,(size_t)n,&output) && output.seq==input.seq);
     assert(bd_parse(boost_locale_frame,sizeof boost_locale_frame-1,&output));
     assert(output.seq==input.seq && output.valid==input.valid && output.sent_ms==input.sent_ms);
     assert(signbit(output.value[0]));
@@ -30,8 +26,20 @@ static void frozen_bytes(void) {
         assert(fabs(output.value[i]-input.value[i])<=.00000051);
         assert(output.age_ms[i]==input.age_ms[i]);
     }
-    assert(bd_encode(&input,wire,(size_t)n)<0);
-    assert(bd_encode(&input,wire,(size_t)n+1)==n);
+    for (unsigned i=31;i<BD_COUNT;++i) assert(output.value[i]==0 && output.age_ms[i]==0);
+    /* Keep the frozen legacy payload; NBGB adds only the new zero-valued slots. */
+    size_t used=sizeof boost_locale_frame-2;
+    memcpy(expanded,boost_locale_frame,used); expanded[3]='B';
+    for (unsigned i=31;i<BD_COUNT;++i) {
+        const char empty[]=" 0.000000 0";
+        assert(used+sizeof empty+1<sizeof expanded);
+        memcpy(expanded+used,empty,sizeof empty-1); used+=sizeof empty-1;
+    }
+    expanded[used++]='\n'; expanded[used]=0;
+    int n=bd_encode(&input,wire,sizeof wire);
+    assert(n==(int)used && !memcmp(wire,expanded,used+1));
+    assert(bd_encode(&input,wire,used)<0);
+    assert(bd_encode(&input,wire,used+1)==n);
     input.value[0]=INFINITY; assert(bd_encode(&input,wire,sizeof wire)<0);
     input.value[0]=NAN; assert(bd_encode(&input,wire,sizeof wire)<0);
 }
@@ -57,11 +65,15 @@ static void numeric_grammar(void) {
     for (unsigned i=0;i<sizeof bad/sizeof bad[0];++i) {
         out=before; assert(!first_value(bad[i],&out)); assert(!memcmp(&out,&before,sizeof out));
     }
-    const unsigned counts[]={5,8,9,11,22,31};
-    for (unsigned version=2;version<=7;++version) {
+    const unsigned counts[]={5,8,9,11,22,31,39,40,41,BD_COUNT};
+    for (unsigned version=2;version<=11;++version) {
         char wire[BD_MAX_PACKET];
         unsigned count=counts[version-2];
-        int n=snprintf(wire,sizeof wire,"NBG%u 1 0 %u 1",version,(1u<<count)-1);
+        char header[8];
+        if (version==11) strcpy(header,"NBGB");
+        else if (version==10) strcpy(header,"NBGA");
+        else snprintf(header,sizeof header,"NBG%u",version);
+        int n=snprintf(wire,sizeof wire,"%s 1 0 %llu 1",header,(unsigned long long)(BD_BIT(count)-1));
         assert(n>0);
         for (unsigned i=0;i<count;++i) {
             int added=snprintf(wire+n,sizeof wire-(size_t)n," %s %u",good[i%9],i);
@@ -79,6 +91,13 @@ static void cross_locale_roundtrip(const char *locale) {
     char reference[BD_MAX_PACKET],wire[BD_MAX_PACKET];
     uint32_t random=1;
     legacy_frame(&input);
+    input.valid=BD_ALL_SIGNALS;
+    for (unsigned i=31;i<BD_COUNT;++i) {
+        input.value[i]=(double)i+.125; input.age_ms[i]=i*17;
+    }
+    input.value[BD_DPF_REGEN_DIST]=1234567.125;
+    input.value[BD_TORQUE]=655.125; input.value[BD_POWER]=377.5;
+    input.value[BD_REL_TORQUE_DDE]=87.5;
     for (unsigned i=0;i<4096;++i) {
         random=random*1664525u+1013904223u;
         input.value[0]=((double)random/UINT32_MAX-.5)*40000;
@@ -88,7 +107,12 @@ static void cross_locale_roundtrip(const char *locale) {
         int n=bd_encode(&input,wire,sizeof wire);
         assert(n==expected && !memcmp(wire,reference,(size_t)n+1));
         assert(bd_parse(reference,(size_t)expected,&output));
+        assert(output.valid==BD_ALL_SIGNALS);
         assert(fabs(output.value[0]-input.value[0])<=.00000051);
+        for (unsigned slot=31;slot<BD_COUNT;++slot) {
+            assert(fabs(output.value[slot]-input.value[slot])<=.00000051);
+            assert(output.age_ms[slot]==input.age_ms[slot]);
+        }
     }
 }
 
@@ -102,6 +126,6 @@ int main(int argc,char **argv) {
     assert(!strcmp(setlocale(LC_NUMERIC,NULL),locale));
     cross_locale_roundtrip(locale);
     assert(!strcmp(setlocale(LC_NUMERIC,NULL),locale));
-    printf("Boost codec: frozen bytes, NBG2-7, grammar and 4096 round trips passed (%s).\n",locale);
+    printf("Boost codec: frozen legacy bytes, NBG2-B, N57 mask/distance, grammar and 4096 round trips passed (%s).\n",locale);
     return 0;
 }

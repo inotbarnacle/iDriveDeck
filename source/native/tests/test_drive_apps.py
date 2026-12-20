@@ -150,7 +150,44 @@ class DriveAppsTest(unittest.TestCase):
             self.assertEqual((rpm,kph), (6250,100))
 
 
+    def test_shift_worker_shares_rpm_with_hud(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as hud, \
+                socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as display:
+            hud.bind(("127.0.0.1", 42970))
+            hud.settimeout(2)
+            display.bind(("127.0.0.1", 0))
+            display.settimeout(2)
+            self.run_worker("shift-deck", ["--cycles", "1", "--udp-port", str(display.getsockname()[1])],
+                            [("010c", ["410c61a8"]), ("010d", ["410d64"])])
+            data, peer = hud.recvfrom(64)
+            self.assertEqual(len(data),40)
+            magic, rpm_ms, boost_ms, source, flags, rpm, boost = struct.unpack("=QQQIIIi", data)
+            self.assertEqual(magic,0x31504d534455484e)
+            self.assertGreater(rpm_ms, 0)
+            self.assertEqual(boost_ms,0)
+            self.assertEqual(peer, ("127.0.0.1", 42972))
+            self.assertEqual((source, flags, rpm, boost), (42972, 1, 6250, 0))
+            sampled_ms, display_rpm, kph=struct.unpack("=Qii",display.recv(64))
+            self.assertEqual((sampled_ms,display_rpm,kph),(rpm_ms,rpm,100))
 
+    def test_dashboard_requests_most_from_hud_before_fallback(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as hud, \
+                socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as display:
+            hud.bind(("127.0.0.1", 42974))
+            hud.settimeout(2)
+            display.bind(("127.0.0.1", 0))
+            display.settimeout(0.25)
+            proc = self.start_most("shift-deck", display.getsockname()[1])
+            try:
+                self.assertEqual(hud.recv(8), b"\x01")
+                with self.assertRaises(socket.timeout):
+                    display.recv(64)
+                hud.close()
+                display.settimeout(6)
+                self.assertEqual(struct.unpack("=Qii", display.recv(64))[1], 1726)
+            finally:
+                codes, errors = self.stop_all([proc])
+            self.assertEqual(codes, [0], errors)
 
     def test_launch_worker_samples_speed_without_an_rpm_query(self):
         with telemetry_socket() as listener:
@@ -377,8 +414,8 @@ class DriveAppsTest(unittest.TestCase):
         result = self.run_worker("xdrive-control", ["--status", "0", "--rhmi"], [
             ("22f150", ["62f1500f1860"]), ("22f150", ["62f1500f1480"]),
             ("224002", ["62400209c4200f"])], targets=["29", "19", "19"], binary=True)
-        magic, mode, controller, message = struct.unpack("=II72s176s", result)
-        self.assertEqual((magic, mode), (0x58445231, 2))
+        magic, mode, controller, message = struct.unpack("=II72s4096s", result)
+        self.assertEqual((magic, mode), (0x58445232, 2))
         self.assertEqual(controller.rstrip(b"\0"), b"DSC_25 0F1860 / LMV 0F1480")
         self.assertEqual(message.rstrip(b"\0"), b"Transfer case reports AWD.")
 
@@ -420,6 +457,7 @@ class DriveAppsTest(unittest.TestCase):
     def test_xdrive_report_distinguishes_missing_inputs_from_current_mode(self):
         current = [("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe101"]),
                    ("22f150", ["62f1500f1480"]), ("224002", ["62400209c4200f"]),
+                   ("22f190", ["62f190" + b"TEST0000000000001".hex()]),
                    ("22f150", ["62f1500f14b8"])]
         park = ("22da27", ["62da27000100000000"])
         rpm = ("010c", ["410c0ae6"])
@@ -430,9 +468,9 @@ class DriveAppsTest(unittest.TestCase):
         ):
             with self.subTest(message=detail):
                 result = self.run_worker("xdrive-control", ["--drive-mode", "0", "--rhmi"],
-                    current + checks, targets=["29", "29", "19", "19", "18"] + ["18", "12", "12"][:len(checks)],
-                    binary=True)
-                _, mode, _, message = struct.unpack("=II72s176s", result)
+                    current + checks, targets=["29", "29", "19", "19", "12", "18"] + ["18", "12", "12"][:len(checks)],
+                    binary=True, env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
+                _, mode, _, message = struct.unpack("=II72s4096s", result)
                 self.assertEqual(mode, 2)
                 self.assertEqual(message.rstrip(b"\0"), detail)
 
@@ -440,10 +478,11 @@ class DriveAppsTest(unittest.TestCase):
         result = self.run_worker("xdrive-control", ["--drive-mode", "0"], [
             ("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe101"]),
             ("22f150", ["62f1500f1480"]), ("224002", ["62400209c4200f"]),
+            ("22f190", ["62f190" + b"TEST0000000000001".hex()]),
             ("22f150", ["62f1500f14b8"]), ("22da27", ["62da27000100000000"]),
             ("010c", ["410c0ae6"]), ("010d", ["410d00"]),
             ("2edbe100", None), ("224002", ["62400209c4280f"])],
-            targets=["29", "29", "19", "19", "18", "18", "12", "12", "29", "19"])
+            targets=["29", "29", "19", "19", "12", "18", "18", "12", "12", "29", "19"], env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
         self.assertEqual(result, "Transfer case confirms RWD.\n")
 
     def test_dsc25_switch_requires_park_and_verified_lmv(self):
@@ -452,8 +491,9 @@ class DriveAppsTest(unittest.TestCase):
             ident + [("22f150", ["62f1500f1400"])], targets=["29", "29", "19"])
         self.assertIn("requires a verified LMV", result)
 
-        current = ident + [("22f150", ["62f1500f1480"]), ("224002", ["62400209c4200f"])]
-        targets = ["29", "29", "19", "19", "18", "18"]
+        current = ident + [("22f150", ["62f1500f1480"]), ("224002", ["62400209c4200f"]),
+                           ("22f190", ["62f190" + b"TEST0000000000001".hex()])]
+        targets = ["29", "29", "19", "19", "12", "18", "18"]
         # Any EGS other than 0F14B8 keeps the DA2E check. 0F14B0 is a placeholder, not a measured index;
         # a refused identification takes the same path.
         for egs in ("62f1500f14b0", "7f2231"):
@@ -461,13 +501,13 @@ class DriveAppsTest(unittest.TestCase):
             # and 06 only in Park with the engine off. 02 is this EGS 0F14B8 car's P, N and D reply.
             for gear in ("0005", "000a", "0006", "0002"):
                 result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
-                    current + [("22f150", [egs]), ("22da2e", ["62da2e" + gear])], targets=targets)
+                    current + [("22f150", [egs]), ("22da2e", ["62da2e" + gear])], targets=targets, env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
                 self.assertIn("confirmed Park", result)
 
             result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
                 current + [("22f150", [egs]), ("22da2e", ["62da2e0001"]), ("010c", ["410c0c80"]),
                            ("010d", ["410d00"]), ("2edbe100", ["6edbe1"]), ("224002", ["62400209c4280f"])],
-                targets=targets + ["12", "12", "29", "19"])
+                targets=targets + ["12", "12", "29", "19"], env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
             self.assertEqual(result, "Transfer case confirms RWD.\n")
 
     def test_dsc25_egs_0f14b8_confirms_park_from_the_selector_position(self):
@@ -475,27 +515,29 @@ class DriveAppsTest(unittest.TestCase):
         # DA2E is 00 02 in P, N and D and 00 0a in R, so it cannot confirm Park. DA27 byte 2 is
         # 01 in P, 02 in R, 03 in N and 04 in D; the other four bytes stayed 00.
         current = [("22f150", ["62f1500f1860"]), ("22dbe1", ["62dbe101"]), ("22f150", ["62f1500f1480"]),
-                   ("224002", ["62400209c4200f"]), ("22f150", ["62f1500f14b8"])]
-        targets = ["29", "29", "19", "19", "18", "18"]
+                   ("224002", ["62400209c4200f"]),
+                   ("22f190", ["62f190" + b"TEST0000000000001".hex()]),
+                   ("22f150", ["62f1500f14b8"])]
+        targets = ["29", "29", "19", "19", "12", "18", "18"]
         # R, N, D, then values and lengths the car never sent, then a refusal. DA2E is not asked.
         for selector in ("62da27000200000000", "62da27000300000000", "62da27000400000000",
                          "62da27000000000000", "62da27010100000000", "62da270001", "62da2700010000000000",
                          "7f2231"):
             result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
-                current + [("22da27", [selector])], targets=targets)
+                current + [("22da27", [selector])], targets=targets, env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
             self.assertEqual(result, "Needs engine running, stationary, and confirmed Park.\n")
 
         park = current + [("22da27", ["62da27000100000000"])]
         # Park alone is not enough: the engine has to run and the car has to stand still.
         for checks in ([("010c", ["410c0000"])], [("010c", ["410c0ae6"]), ("010d", ["410d03"])]):
             result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
-                park + checks, targets=targets + ["12"] * len(checks))
+                park + checks, targets=targets + ["12"] * len(checks), env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
             self.assertEqual(result, "Needs engine running, stationary, and confirmed Park.\n")
 
         result = self.run_worker("xdrive-control", ["--drive-mode", "0"],
             park + [("010c", ["410c0ae6"]), ("010d", ["410d00"]),
                     ("2edbe100", ["6edbe1"]), ("224002", ["62400209c4280f"])],
-            targets=targets + ["12", "12", "29", "19"])
+            targets=targets + ["12", "12", "29", "19"], env=dict(os.environ, NBTEVO_OWN_VIN="TEST0000000000001"))
         self.assertEqual(result, "Transfer case confirms RWD.\n")
 
     def test_shift_worker_waits_for_a_busy_gateway(self):
@@ -510,7 +552,7 @@ class DriveAppsTest(unittest.TestCase):
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             ) as worker:
                 try:
-                    with self.assertRaises(TimeoutError):
+                    with self.assertRaises(socket.timeout):
                         gateway.accept()
                     self.assertIsNone(worker.poll())
                     lock.close()
@@ -534,6 +576,20 @@ class DriveAppsTest(unittest.TestCase):
     @staticmethod
     def most_env():
         return dict(os.environ, ID6_FAKE_MOST="up")
+
+    def test_generic_gauges_can_use_most_with_aad_installed(self):
+        env = dict(self.most_env(), ID6_FAKE_AAD_INSTALLED="1")
+        for name, extra in (("boost-deck", ["--session"]), ("shift-deck", []),
+                            ("shift-deck", ["--speed-only"])):
+            with self.subTest(worker=name, extra=extra), telemetry_socket() as udp:
+                udp.settimeout(2)
+                result = subprocess.run(
+                    [BUILD/name, *extra, "--transport", "auto", "--cycles", "1",
+                     "--udp-port", str(udp.getsockname()[1])],
+                    env=env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("transport: MOST", result.stderr)
+                self.assertTrue(udp.recv(4096))
 
     def test_shiftdeck_most_fallback(self):
         with telemetry_socket() as udp:
@@ -652,7 +708,7 @@ class DriveAppsTest(unittest.TestCase):
                 while time.monotonic() < end:
                     for u, name in ((us, "s"), (ub, "b")):
                         try:
-                            data = u.recv(512)
+                            data = u.recv(2048)
                         except socket.timeout:
                             continue
                         if name == "s":
