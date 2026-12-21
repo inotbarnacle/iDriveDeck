@@ -221,6 +221,39 @@ static const struct library_glyph *glyph_for(int size, unsigned char ch)
     return (size >= 21 ? glyph_64 : glyph_24) + ch - 32;
 }
 
+static const struct library_cjk_glyph *cjk_glyph_for(int size, unsigned codepoint)
+{
+    const struct library_cjk_glyph *table = size >= 21 ? cjk_64 : cjk_24;
+    unsigned low = 0, high = size >= 21 ? cjk_64_count : cjk_24_count;
+    while (low < high) {
+        const unsigned middle = (low + high) / 2;
+        if (table[middle].codepoint == codepoint) return table + middle;
+        if (table[middle].codepoint < codepoint) low = middle + 1;
+        else high = middle;
+    }
+    return 0;
+}
+
+/* Decode one UTF-8 code point. Invalid or truncated sequences yield U+FFFD and
+   consume at least one byte so callers always make progress. */
+static unsigned utf8_next(const char **cursor)
+{
+    const unsigned char *p = (const unsigned char *)*cursor;
+    unsigned codepoint = *p, extra = 0, minimum = 0;
+    if (codepoint >= 0xf0) { codepoint &= 0x07; extra = 3; minimum = 0x10000; }
+    else if (codepoint >= 0xe0) { codepoint &= 0x0f; extra = 2; minimum = 0x800; }
+    else if (codepoint >= 0xc0) { codepoint &= 0x1f; extra = 1; minimum = 0x80; }
+    for (unsigned i = 1; i <= extra; ++i) {
+        if ((p[i] & 0xc0) != 0x80) {
+            *cursor = (const char *)(p + i);
+            return 0xfffd;
+        }
+        codepoint = (codepoint << 6) | (p[i] & 0x3f);
+    }
+    *cursor = (const char *)(p + 1 + extra);
+    return codepoint < minimum || codepoint > 0x10ffff ? 0xfffd : codepoint;
+}
+
 static int artwork_height(struct themed_canvas c)
 {
     const int proportional_height = c.width * logical_height / logical_width;
@@ -231,7 +264,13 @@ static int word_width(const char *label, int size)
 {
     int basis = size >= 21 ? 64 : 24;
     int width = 0;
-    for (; *label; ++label) width += glyph_for(size,*label)->advance;
+    while (*label) {
+        const unsigned codepoint = utf8_next(&label);
+        const bool latin = codepoint < 128 || codepoint == 176;
+        const struct library_cjk_glyph *cjk = latin ? 0 : cjk_glyph_for(size, codepoint);
+        width += cjk ? cjk->advance :
+                 glyph_for(size, latin ? (unsigned char)codepoint : '?')->advance;
+    }
     return width*size/basis;
 }
 
@@ -250,7 +289,8 @@ static void text(struct themed_canvas c, int x, int y, const char *label, unsign
 {
     const int basis = size >= 21 ? 64 : 24;
     const int rows = size >= 21 ? 72 : 29;
-    const unsigned char *ink = size >= 21 ? ink_64 : ink_24;
+    const unsigned char *latin_ink = size >= 21 ? ink_64 : ink_24;
+    const unsigned char *cjk_ink = size >= 21 ? cjk_ink_64 : cjk_ink_24;
     if (c.theme==theme_frutiger && color==muted) color=0xe7faff;
     if (c.theme==theme_hud && (color==bright || color==muted))
         color=color==bright ? c.accent_rgb : blend_rgb(c.accent_rgb,0x889398,100);
@@ -266,22 +306,30 @@ static void text(struct themed_canvas c, int x, int y, const char *label, unsign
         top += (bottom-top-height)/2;
         bottom = top+height;
     }
-    for (; *label; ++label) {
-        const struct library_glyph *g = glyph_for(size,*label);
+    while (*label) {
+        const unsigned codepoint = utf8_next(&label);
+        const bool latin = codepoint < 128 || codepoint == 176;
+        const struct library_cjk_glyph *cjk = latin ? 0 : cjk_glyph_for(size, codepoint);
+        const struct library_glyph *g = latin || !cjk ?
+            glyph_for(size, latin ? (unsigned char)codepoint : '?') : 0;
+        const int glyph_width = cjk ? (int)cjk->width : (int)g->width;
+        const unsigned glyph_advance = cjk ? cjk->advance : g->advance;
+        const unsigned glyph_offset = cjk ? cjk->offset : g->offset;
+        const unsigned char *ink = cjk ? cjk_ink : latin_ink;
         int left = offset*c.width/(basis*logical_width);
-        int span = g->width*size*c.width/(basis*logical_width);
-        offset += g->advance*size;
+        int span = glyph_width*size*c.width/(basis*logical_width);
+        offset += glyph_advance*size;
         if (left+span > c.width) break;
         if (left < 0 || top < 0 || bottom > c.height || !span || top == bottom) continue;
-        const int sx = ((int)g->width-1)*256/(span > 1 ? span-1 : 1);
+        const int sx = (glyph_width-1)*256/(span > 1 ? span-1 : 1);
         const int sy = (rows-1)*256/(bottom-top > 1 ? bottom-top-1 : 1);
         for (int row=top; row<bottom; ++row) {
             const int mask_y = (row-top)*sy;
-            const unsigned char *upper = ink+g->offset+(mask_y>>8)*g->width;
-            const unsigned char *lower = upper+((mask_y>>8) < rows-1 ? g->width : 0);
+            const unsigned char *upper = ink+glyph_offset+(mask_y>>8)*glyph_width;
+            const unsigned char *lower = upper+((mask_y>>8) < rows-1 ? glyph_width : 0);
             unsigned char *pixel = c.buffer+row*c.stride+left*4;
             for (int col=0; col<span; ++col, pixel+=4) {
-                unsigned a = sample_ink(upper,lower,g->width,col*sx,mask_y&255);
+                unsigned a = sample_ink(upper,lower,glyph_width,col*sx,mask_y&255);
                 if (!a) continue;
                 for (unsigned k=0; k<3; ++k)
                     pixel[k] = (channels[k]*a+pixel[k]*(255-a)+127)/255;
@@ -423,7 +471,7 @@ static void map_card(struct themed_canvas c, int x, int y, int width, int height
 static void draw_xdrive(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
     card(c,24,49,272,130,false);
-    text(c,38,59,"Transfer case",muted,15);
+    text(c,38,59,"分动箱",muted,15);
     const char *mode = value(s,0);
     text(c,38,82,mode,bright,word_width(mode,32)<238 ? 32 : 26);
     if (s->values[1][0])
@@ -450,14 +498,14 @@ static void radar_ring(struct themed_canvas c, int cx, int cy, int radius)
 
 static void draw_sport_companion(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
-    static const char *const labels[]={"Power","Torque","Engine","Oil temp","Boost","Oil pressure","Coolant"};
+    static const char *const labels[]={"功率","扭矩","转速","机油温度","增压","机油压力","冷却液"};
     static const unsigned readings[]={0,1,4,5,6,7,8};
     for (unsigned i=0;i<3;++i)
         metric(c,24+134*i,48,126,labels[i],value(s,readings[i]),22);
     for (unsigned i=3;i<7;++i)
         metric(c,24+101*(i-3),111,95,labels[i],value(s,readings[i]),15);
     card(c,435,48,181,119,false);
-    text(c,448,54,"G-force",muted,15);
+    text(c,448,54,"G 值",muted,15);
     const int cx=525, cy=106, radius=30;
     fill(c,cx-radius,cy,2*radius,1,0x4b5964);
     fill(c,cx,cy-radius,1,2*radius,0x4b5964);
@@ -477,8 +525,8 @@ static void draw_sport_companion(struct themed_canvas c, const struct surface_st
 
 static void draw_dpf_companion(struct themed_canvas c, const struct surface_state *s, const struct companion_page *p)
 {
-    static const char *const labels[]={"Differential press.","Inlet pressure","Outlet pressure",
-                                      "Inlet temperature","Outlet temperature","Coolant"};
+    static const char *const labels[]={"压差","入口压力","出口压力",
+                                      "入口温度","出口温度","冷却液"};
     for (unsigned i=0;i<COUNT(labels);++i)
         metric(c,24+199*(i%3),48+61*(i/3),190,labels[i],value(s,i),22);
     text(c,24,178,value(s,7),muted,15);
@@ -526,8 +574,8 @@ static void draw_theme_options(struct themed_canvas c,const struct surface_state
             center(c,px+20,py+6,n ? "92" : "12",i==theme_hud ? c.accent_rgb : bright,12);
         }
         text(c,x+119,y+12,id6_theme_names[i],bright,19);
-        if (c.theme==i) text(c,x+119,y+37,"Selected",active,13);
-        else if (i==theme_carplay) text(c,x+119,y+37,"Choose background",muted,13);
+        if (c.theme==i) text(c,x+119,y+37,"已选中",active,13);
+        else if (i==theme_carplay) text(c,x+119,y+37,"选择背景",muted,13);
     }
     if (s->status[0]) text(c,24,211,s->status,bright,14);
 }
@@ -566,8 +614,8 @@ static void draw_companion(struct themed_canvas c, const struct surface_state *s
     if (state->page==surface_bm3)
         draw_wordmark(c,bootmod3_rgba,bootmod3_width,bootmod3_height);
     if (state->page==surface_hybrid) {
-        static const char *const labels[]={"Battery charge","Pack voltage","Pack current","Pack temp",
-                                          "Engine coolant","Module voltage","Battery health","Pack power"};
+        static const char *const labels[]={"电池电量","电池电压","电池电流","电池温度",
+                                          "发动机冷却液","模组电压","电池健康","电池功率"};
         for (unsigned i=0;i<COUNT(labels);++i)
             metric(c,24+150*(i%4),48+61*(i/4),142,labels[i],value(state,i),22);
         if (page->count) button(c,468,177,148,28,companion_buttons[page->first].label,
@@ -577,7 +625,7 @@ static void draw_companion(struct themed_canvas c, const struct surface_state *s
         const bool mg=state->page==surface_mg;
         for (unsigned i=0;i<page->maps;++i) {
             const struct companion_button *control=&companion_buttons[page->first+i];
-            map_card(c,26+i*(width+10),45,width,69,mg ? i : i+1,mg ? "SLOT" : "MAP",
+            map_card(c,26+i*(width+10),45,width,69,mg ? i : i+1,mg ? "槽位" : "程序",
                      state->selection==control->select);
         }
         const int columns=mg ? 4 : 3;
@@ -602,7 +650,7 @@ static void draw_companion(struct themed_canvas c, const struct surface_state *s
             text(c,x+12,y+3,control->label,bright,15);
             if (control->model>=50 && control->model<=65) {
                 const bool enabled=(state->lamps & (1u << (control->model-50)))!=0;
-                text(c,x+540,y+4,enabled ? "ON" : "OFF",enabled ? c.accent_rgb : muted,12);
+                text(c,x+540,y+4,enabled ? "开" : "关",enabled ? c.accent_rgb : muted,12);
             }
         }
     } else {
@@ -638,32 +686,32 @@ static void draw_companion(struct themed_canvas c, const struct surface_state *s
 static void hub(struct themed_canvas c, const struct surface_state *s)
 {
     const bool system = s->page == surface_system;
-    titlebar(c,"ID6 App Updates");
+    titlebar(c,"ID6 应用更新");
     fill(c,98,43,1,177,frame);
-    button(c,12,53,72,37,"Updates",s->selection == surface_updates);
-    button(c,12,103,72,37,"System",s->selection == surface_system);
+    button(c,12,53,72,37,"更新",s->selection == surface_updates);
+    button(c,12,103,72,37,"系统",s->selection == surface_system);
     fill(c,12,system ? 104 : 54,3,35,c.accent_rgb);
     if (s->page >= surface_update_confirm) {
         bool install = s->page == surface_install_confirm;
-        text(c,121,47,install ? "Install new apps" : "Update installed apps",bright,24);
-        text(c,121,87,install ? "Add full-screen apps from the USB package." :
-                                "Refresh matching apps already on this iDrive.",muted,17);
-        button(c,121,124,225,34,"Confirm",true);
-        text(c,121,180,s->status[0] ? s->status : "Press Back to return to Updates.",bright,16);
+        text(c,121,47,install ? "安装新应用" : "更新已安装应用",bright,24);
+        text(c,121,87,install ? "从 USB 安装包添加全屏应用。" :
+                                "更新此 iDrive 上已有的匹配应用。",muted,17);
+        button(c,121,124,225,34,"确认",true);
+        text(c,121,180,s->status[0] ? s->status : "按返回键回到更新页面。",bright,16);
         return;
     }
     if (s->page == surface_updates) {
-        text(c,121,45,"USB packages",bright,23);
+        text(c,121,45,"USB 安装包",bright,23);
         buttons(c,usb_controls,COUNT(usb_controls),s->selection);
-        text(c,131,113,"Refresh apps already installed.",muted,13);
-        text(c,380,113,"Add full-screen apps.",muted,13);
+        text(c,131,113,"更新已安装的应用。",muted,13);
+        text(c,380,113,"添加全屏应用。",muted,13);
         fill(c,121,151,495,1,frame);
-        text(c,121,158,s->status[0] ? s->status : "Use ID6Apps.update at the root of the USB drive.",bright,16);
+        text(c,121,158,s->status[0] ? s->status : "请将 ID6Apps.update 放在 U 盘根目录。",bright,16);
         return;
     }
-    text(c,121,47,"About ID6 Apps",bright,24);
-    metric(c,121,88,495,"Vehicle data","An app uses diagnostics while its page is open.",19);
-    metric(c,121,152,495,"USB installation","Installed apps appear in My Vehicle after iDrive restarts.",17);
+    text(c,121,47,"关于 ID6 应用",bright,24);
+    metric(c,121,88,495,"车辆数据","应用页面打开时会占用诊断接口。",19);
+    metric(c,121,152,495,"USB 安装","iDrive 重启后，已安装应用会显示在“我的座驾”中。",17);
 }
 
 unsigned surface_tach(const struct surface_state *s)
@@ -708,12 +756,12 @@ static void draw_shift(struct themed_canvas c, const struct surface_state *s)
     char digits[16] = "--";
     if (sample) snprintf(digits,sizeof digits,"%u",(sample-1+5u)/10u*10u);
     center(c,320,61,digits,bright,53);
-    center(c,320,120,"ENGINE RPM",muted,13);
+    center(c,320,120,"发动机转速",muted,13);
     char target_text[24];
-    snprintf(target_text,sizeof target_text,"Target %u RPM",target);
+    snprintf(target_text,sizeof target_text,"目标 %u 转",target);
     button(c,479,4,138,24,target_text,s->selection==216);
-    metric(c,24,77,134,"ROAD SPEED",value(s,0),24);
-    metric(c,483,77,133,"GEAR",value(s,2),24);
+    metric(c,24,77,134,"车速",value(s,0),24);
+    metric(c,483,77,133,"挡位",value(s,2),24);
 }
 
 static const char *const boost_names[][2] = {
@@ -757,7 +805,7 @@ static void dial(struct themed_canvas c, int cx, int cy, unsigned level, unsigne
 static void draw_boost(struct themed_canvas c, const struct surface_state *s)
 {
     const unsigned color=gauge_color(c);
-    button(c,442,5,83,24,"Settings",s->selection==214);
+    button(c,442,5,83,24,"设置",s->selection==214);
     for (unsigned i=0;i<9;++i) {
         bool column=i==8;
         int x=column ? 537 : 24+(i/2)*128;
@@ -794,7 +842,7 @@ static void draw_boost(struct themed_canvas c, const struct surface_state *s)
 
 static void draw_warm(struct themed_canvas c, const struct surface_state *s)
 {
-    static const char *const names[] = {"Engine oil","Coolant","Transmission"};
+    static const char *const names[] = {"机油","冷却液","变速箱"};
     bool complete=true, valid=true;
     for (unsigned i=0;i<COUNT(names);++i) {
         int x=24+i*199;
@@ -813,13 +861,13 @@ static void draw_warm(struct themed_canvas c, const struct surface_state *s)
         int width=known && temp>0 ? reached ? 163 : (int)(163*temp/target) : 0;
         if (width>=6) rounded(c,x+14,122,width,6,reached ? active : gauge_color(c));
         char label[24];
-        snprintf(label,sizeof label,"Target %.0f %c",warm_display_temperature(target,s->warm_fahrenheit),
+        snprintf(label,sizeof label,"目标 %.0f %c",warm_display_temperature(target,s->warm_fahrenheit),
                  s->warm_fahrenheit ? 'F' : 'C');
         text(c,x+14,133,label,muted,15);
     }
     card(c,24,169,590,33,false);
-    text(c,38,174,complete ? "Temperature targets reached" :
-                   valid ? "Warming up" : "Waiting for all three temperatures",
+    text(c,38,174,complete ? "温度已达目标" :
+                   valid ? "正在暖机" : "等待三路温度数据",
          complete ? active : bright,19);
 }
 
@@ -851,7 +899,7 @@ static void draw_beamer(struct themed_canvas c, const struct surface_state *s)
             fill(c,x+129,91,12,12,frame);
             fill(c,x+146,91,12,12,frame);
         }
-        center(c,x+145,121,i ? "Rear" : "Front",muted,16);
+        center(c,x+145,121,i ? "后部" : "前部",muted,16);
     }
     buttons(c,beamer_controls,COUNT(beamer_controls),s->selection);
 }
@@ -860,7 +908,7 @@ static void draw_road(struct themed_canvas c, const struct surface_state *state)
 {
     const bool playing=road_jet_has_input(state->road_mode);
     if (!playing && !state->road_has_scene) {
-        center(c,320,91,"Waiting for pedal data",bright,31);
+        center(c,320,91,"等待油门数据",bright,31);
         return;
     }
 
@@ -900,7 +948,7 @@ static void draw_road(struct themed_canvas c, const struct surface_state *state)
     fill(c,x-5,y+10,10,4,0xff946b);
     if (!playing) {
         card(c,196,82,248,48,false);
-        center(c,320,91,"Paused",bright,24);
+        center(c,320,91,"已暂停",bright,24);
     }
 }
 
@@ -922,7 +970,7 @@ static void draw_surface(struct themed_canvas c, const struct surface_state *s)
         for (unsigned i=0;i<4;++i) {
             const struct feature_button *b=&mhd_controls[i];
             const bool focused=s->selection==(unsigned)b->action;
-            map_card(c,b->x,b->y,b->width,b->height,i+1,"MAP",focused);
+            map_card(c,b->x,b->y,b->width,b->height,i+1,"程序",focused);
         }
         buttons(c,mhd_controls+4,COUNT(mhd_controls)-4,s->selection);
         text(c,26,187,value(s,0),muted,15);
@@ -930,11 +978,11 @@ static void draw_surface(struct themed_canvas c, const struct surface_state *s)
     case surface_codes:
         if (s->selection==234 || s->selection==236) {
             card(c,24,48,592,147,false);
-            text(c,42,58,"Clear engine codes?",bright,24);
-            text(c,42,92,"Erases stored codes and freeze-frame data.",muted,17);
-            text(c,42,115,"Park with ignition on and engine off.",muted,17);
-            button(c,72,146,170,35,"Cancel",s->selection==236);
-            button(c,325,146,220,35,"Confirm clear",s->selection==234);
+            text(c,42,58,"清除发动机故障码？",bright,24);
+            text(c,42,92,"将清除已存储的故障码和冻结帧数据。",muted,17);
+            text(c,42,115,"请停车，保持点火开关打开且发动机关闭。",muted,17);
+            button(c,72,146,170,35,"取消",s->selection==236);
+            button(c,325,146,220,35,"确认清除",s->selection==234);
             break;
         }
         for (unsigned i=0; i<4; ++i) {
@@ -944,26 +992,26 @@ static void draw_surface(struct themed_canvas c, const struct surface_state *s)
             unsigned code, flag;
             if (sscanf(s->values[i],"%6x  status %2x",&code,&flag)==2) {
                 char label[32];
-                snprintf(label,sizeof label,"%06X  %s",code,flag&1u ? "Active" : flag&4u ? "Pending" : "Stored");
+                snprintf(label,sizeof label,"%06X  %s",code,flag&1u ? "当前" : flag&4u ? "待定" : "历史");
                 text(c,36,y,label,bright,16);
                 const char *description=dme_code_description(code);
                 text(c,36,y+16,description,muted,word_width(description,15)>558 ? 12 : 15);
             } else text(c,36,y,s->values[i],bright,16);
         }
-        button(c,331,194,130,29,"Next codes  >",s->selection==230);
-        button(c,490,194,128,29,"Clear codes",s->selection==232);
+        button(c,331,194,130,29,"下一页  >",s->selection==230);
+        button(c,490,194,128,29,"清除故障码",s->selection==232);
         break;
     case surface_launch: {
         static const char *const modes[] = {"0-60 mph","60-130 mph","0-100 km/h","100-200 km/h"};
         card(c,24,43,592,153,false);
-        center(c,320,46,s->launch_run_state==LT_ARMED ? "READY" :
-                        s->launch_run_state==LT_RUNNING ? "TIMING" :
-                        s->launch_run_state==LT_DONE ? "RUN COMPLETE" : "WAITING",
+        center(c,320,46,s->launch_run_state==LT_ARMED ? "准备就绪" :
+                        s->launch_run_state==LT_RUNNING ? "计时中" :
+                        s->launch_run_state==LT_DONE ? "测试完成" : "等待中",
                s->launch_run_state==LT_ARMED ? active : muted,17);
         text(c,59,78,modes[s->launch_mode<4 ? s->launch_mode : 2],c.accent_rgb,19);
         center(c,320,65,!strcmp(value(s,1),"Ready") ? "0.00" : value(s,1),bright,62);
         fill(c,39,141,562,1,frame);
-        static const char *const labels[]={"Live speed","Previous 1","Previous 2","Previous 3"};
+        static const char *const labels[]={"实时车速","历史 1","历史 2","历史 3"};
         for (unsigned i=0;i<4;++i) {
             int x=39+i*142;
             if (c.theme==theme_default) rounded(c,x,148,134,43,0x1a222d);
@@ -971,7 +1019,7 @@ static void draw_surface(struct themed_canvas c, const struct surface_state *s)
             center(c,x+67,150,labels[i],muted,13);
             center(c,x+67,166,value(s,i ? i+1 : 0),bright,20);
         }
-        button(c,458,199,160,29,"Change mode  >",s->selection==231);
+        button(c,458,199,160,29,"切换模式  >",s->selection==231);
         break;
     }
     default: break;

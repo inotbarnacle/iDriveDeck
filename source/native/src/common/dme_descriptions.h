@@ -344,7 +344,7 @@ static const struct DmeDescription {
 static inline const char* dme_code_description(unsigned code) {
     for (unsigned i=0;i<sizeof kDmeDescriptions/sizeof kDmeDescriptions[0];++i)
         if (kDmeDescriptions[i].code==code) return kDmeDescriptions[i].text;
-    return "Description unavailable";
+    return "暂无故障描述";
 }
 
 #endif

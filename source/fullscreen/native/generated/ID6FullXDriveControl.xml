@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="241" text="xDrive Control">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="241" text="xDrive 控制">
     <entryButton id="1" action="10">
       <properties>
         <property id="23" value="2" />
@@ -25,9 +25,9 @@
       <raDataModel id="52" modelType="Richtext" />
     </models>
     <hmiStates>
-      <hmiState id="100" text="xDrive Control">
+      <hmiState id="100" text="xDrive 控制">
         <components>
-          <button id="200" text="Refresh mode" action="21" selectAction="8124">
+          <button id="200" text="刷新模式" action="21" selectAction="8124">
             <properties>
               <property id="20" value="632" />
               <property id="21" value="98" />
@@ -35,7 +35,7 @@
               <property id="10" value="76" />
             </properties>
           </button>
-          <button id="201" text="Request rear-wheel drive" action="11" selectAction="8125">
+          <button id="201" text="切换为后轮驱动" action="11" selectAction="8125">
             <properties>
               <property id="20" value="632" />
               <property id="21" value="190" />
@@ -43,7 +43,7 @@
               <property id="10" value="76" />
             </properties>
           </button>
-          <button id="202" text="Restore all-wheel drive" action="12" selectAction="8126">
+          <button id="202" text="恢复四轮驱动" action="12" selectAction="8126">
             <properties>
               <property id="20" value="632" />
               <property id="21" value="282" />
@@ -77,9 +77,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="101" parentId="100" text="Confirm rear-wheel drive">
+      <hmiState id="101" parentId="100" text="确认切换为后轮驱动">
         <components>
-          <label id="204" text="In Park, parking brake set. Engine off, or running on F-series DSC_25.">
+          <label id="204" text="挂 P 挡并拉起手刹。发动机关闭，或 F 系列 DSC_25 可保持运转。">
             <properties>
               <property id="20" value="25" />
               <property id="21" value="155" />
@@ -87,7 +87,7 @@
               <property id="10" value="110" />
             </properties>
           </label>
-          <button id="205" action="22" text="Confirm rear-wheel drive" selectAction="8127">
+          <button id="205" action="22" text="确认切换为后轮驱动" selectAction="8127">
             <properties>
               <property id="20" value="632" />
               <property id="21" value="98" />
@@ -105,9 +105,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="102" parentId="100" text="Confirm all-wheel drive">
+      <hmiState id="102" parentId="100" text="确认恢复四轮驱动">
         <components>
-          <label id="207" text="In Park, parking brake set. Engine off, or running on F-series DSC_25.">
+          <label id="207" text="挂 P 挡并拉起手刹。发动机关闭，或 F 系列 DSC_25 可保持运转。">
             <properties>
               <property id="20" value="25" />
               <property id="21" value="155" />
@@ -115,7 +115,7 @@
               <property id="10" value="110" />
             </properties>
           </label>
-          <button id="208" action="23" text="Confirm all-wheel drive" selectAction="8128">
+          <button id="208" action="23" text="确认恢复四轮驱动" selectAction="8128">
             <properties>
               <property id="20" value="632" />
               <property id="21" value="98" />

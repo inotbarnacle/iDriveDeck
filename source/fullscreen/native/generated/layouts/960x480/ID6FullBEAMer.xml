@@ -25,7 +25,7 @@
     <hmiStates>
       <hmiState id="205" text="BEAMer">
         <components>
-          <button id="850" text="Front" action="250" selectAction="6250">
+          <button id="850" text="前部" action="250" selectAction="6250">
             <properties>
               <property id="20" value="37" />
               <property id="21" value="280" />
@@ -33,7 +33,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="851" text="Rear" action="251" selectAction="6251">
+          <button id="851" text="后部" action="251" selectAction="6251">
             <properties>
               <property id="20" value="206" />
               <property id="21" value="280" />
@@ -41,7 +41,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="852" text="Both" action="252" selectAction="6252">
+          <button id="852" text="两侧" action="252" selectAction="6252">
             <properties>
               <property id="20" value="374" />
               <property id="21" value="280" />
@@ -49,7 +49,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="853" text="Insane" action="253" selectAction="6253">
+          <button id="853" text="狂暴" action="253" selectAction="6253">
             <properties>
               <property id="20" value="543" />
               <property id="21" value="280" />
@@ -57,7 +57,7 @@
               <property id="10" value="64" />
             </properties>
           </button>
-          <button id="854" text="Stop" action="254" selectAction="6254">
+          <button id="854" text="停止" action="254" selectAction="6254">
             <properties>
               <property id="20" value="711" />
               <property id="21" value="280" />

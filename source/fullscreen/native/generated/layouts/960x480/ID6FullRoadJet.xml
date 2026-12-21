@@ -15,7 +15,7 @@
     <hmiStates>
       <hmiState id="204" text="Road Jet">
         <components>
-          <label id="544" text="Pedal climbs. Steering changes lanes.">
+          <label id="544" text="踩油门爬升，转向变道。">
             <properties>
               <property id="20" value="37" />
               <property id="21" value="120" />

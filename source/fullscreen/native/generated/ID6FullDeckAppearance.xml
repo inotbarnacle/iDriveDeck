@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="217" text="iDrive Appearance">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="217" text="iDrive 外观">
     <entryButton id="1" action="10">
       <properties>
         <property id="23" value="2" />
@@ -156,9 +156,9 @@
       <raDataModel id="53" modelType="Richtext" />
     </models>
     <hmiStates>
-      <hmiState id="100" text="iDrive Appearance">
+      <hmiState id="100" text="iDrive 外观">
         <components>
-          <button id="120" action="11" text="Factory UI" selectAction="8154">
+          <button id="120" action="11" text="原厂界面" selectAction="8154">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -166,7 +166,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="121" action="12" text="iDriveDeck UI" selectAction="8155">
+          <button id="121" action="12" text="iDriveDeck 界面" selectAction="8155">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -174,7 +174,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="266" action="46" text="Factory accent" selectAction="8156">
+          <button id="266" action="46" text="原厂主题色" selectAction="8156">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />
@@ -182,7 +182,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="366" action="76" text="Default accent" selectAction="8157">
+          <button id="366" action="76" text="默认主题色" selectAction="8157">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="148" />
@@ -190,7 +190,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="122" action="20" text="Toggle snow" selectAction="8158">
+          <button id="122" action="20" text="切换下雪效果" selectAction="8158">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="196" />
@@ -198,7 +198,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="123" action="26" text="Toggle rain" selectAction="8159">
+          <button id="123" action="26" text="切换下雨效果" selectAction="8159">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="196" />
@@ -206,7 +206,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="450" action="47" text="Restart iDrive" selectAction="8160">
+          <button id="450" action="47" text="重启 iDrive" selectAction="8160">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="244" />
@@ -214,7 +214,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="700" action="13" text="App themes" selectAction="8161">
+          <button id="700" action="13" text="应用主题" selectAction="8161">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="244" />
@@ -232,7 +232,7 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="101" text="Factory UI">
+      <hmiState id="101" text="原厂界面">
         <components>
           <button id="250" action="30" selectAction="8162">
             <properties>
@@ -404,7 +404,7 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="102" text="iDriveDeck UI">
+      <hmiState id="102" text="iDriveDeck 界面">
         <components>
           <button id="350" action="60" selectAction="8182">
             <properties>
@@ -576,9 +576,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="103" text="iDriveDeck themes">
+      <hmiState id="103" text="iDriveDeck 主题">
         <components>
-          <button id="710" action="110" text="Default" selectAction="8202">
+          <button id="710" action="110" text="默认" selectAction="8202">
             <properties>
               <property id="20" value="48" />
               <property id="21" value="90" />
@@ -586,7 +586,7 @@
               <property id="10" value="144" />
             </properties>
           </button>
-          <button id="711" action="14" text="CarPlay Style" selectAction="8203">
+          <button id="711" action="14" text="CarPlay 风格" selectAction="8203">
             <properties>
               <property id="20" value="640" />
               <property id="21" value="90" />
@@ -602,7 +602,7 @@
               <property id="10" value="144" />
             </properties>
           </button>
-          <button id="713" action="112" text="HUD Minimal" selectAction="8205">
+          <button id="713" action="112" text="HUD 极简" selectAction="8205">
             <properties>
               <property id="20" value="640" />
               <property id="21" value="246" />
@@ -620,9 +620,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="104" text="CarPlay Style backgrounds">
+      <hmiState id="104" text="CarPlay 风格背景">
         <components>
-          <button id="730" action="120" text="Blue Dark" selectAction="8206">
+          <button id="730" action="120" text="蓝色-深" selectAction="8206">
             <properties>
               <property id="20" value="40" />
               <property id="21" value="78" />
@@ -630,7 +630,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="731" action="121" text="Blue Light" selectAction="8207">
+          <button id="731" action="121" text="蓝色-浅" selectAction="8207">
             <properties>
               <property id="20" value="240" />
               <property id="21" value="78" />
@@ -638,7 +638,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="732" action="122" text="Brown Dark" selectAction="8208">
+          <button id="732" action="122" text="棕色-深" selectAction="8208">
             <properties>
               <property id="20" value="440" />
               <property id="21" value="78" />
@@ -646,7 +646,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="733" action="123" text="Brown Light" selectAction="8209">
+          <button id="733" action="123" text="棕色-浅" selectAction="8209">
             <properties>
               <property id="20" value="640" />
               <property id="21" value="78" />
@@ -654,7 +654,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="734" action="124" text="Dark Blue Dark" selectAction="8210">
+          <button id="734" action="124" text="深蓝-深" selectAction="8210">
             <properties>
               <property id="20" value="840" />
               <property id="21" value="78" />
@@ -662,7 +662,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="735" action="125" text="Dark Blue Light" selectAction="8211">
+          <button id="735" action="125" text="深蓝-浅" selectAction="8211">
             <properties>
               <property id="20" value="1040" />
               <property id="21" value="78" />
@@ -670,7 +670,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="736" action="126" text="Green Dark" selectAction="8212">
+          <button id="736" action="126" text="绿色-深" selectAction="8212">
             <properties>
               <property id="20" value="40" />
               <property id="21" value="186" />
@@ -678,7 +678,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="737" action="127" text="Green Light" selectAction="8213">
+          <button id="737" action="127" text="绿色-浅" selectAction="8213">
             <properties>
               <property id="20" value="240" />
               <property id="21" value="186" />
@@ -686,7 +686,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="738" action="128" text="Grey Dark" selectAction="8214">
+          <button id="738" action="128" text="灰色-深" selectAction="8214">
             <properties>
               <property id="20" value="440" />
               <property id="21" value="186" />
@@ -694,7 +694,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="739" action="129" text="Grey Light" selectAction="8215">
+          <button id="739" action="129" text="灰色-浅" selectAction="8215">
             <properties>
               <property id="20" value="640" />
               <property id="21" value="186" />
@@ -702,7 +702,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="740" action="130" text="Hero Dark" selectAction="8216">
+          <button id="740" action="130" text="主视觉-深" selectAction="8216">
             <properties>
               <property id="20" value="840" />
               <property id="21" value="186" />
@@ -710,7 +710,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="741" action="131" text="Hero Light" selectAction="8217">
+          <button id="741" action="131" text="主视觉-浅" selectAction="8217">
             <properties>
               <property id="20" value="1040" />
               <property id="21" value="186" />
@@ -718,7 +718,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="742" action="132" text="Purple Dark" selectAction="8218">
+          <button id="742" action="132" text="紫色-深" selectAction="8218">
             <properties>
               <property id="20" value="40" />
               <property id="21" value="294" />
@@ -726,7 +726,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="743" action="133" text="Purple Light" selectAction="8219">
+          <button id="743" action="133" text="紫色-浅" selectAction="8219">
             <properties>
               <property id="20" value="240" />
               <property id="21" value="294" />
@@ -734,7 +734,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="744" action="134" text="Red Dark" selectAction="8220">
+          <button id="744" action="134" text="红色-深" selectAction="8220">
             <properties>
               <property id="20" value="440" />
               <property id="21" value="294" />
@@ -742,7 +742,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="745" action="135" text="Red Light" selectAction="8221">
+          <button id="745" action="135" text="红色-浅" selectAction="8221">
             <properties>
               <property id="20" value="640" />
               <property id="21" value="294" />
@@ -750,7 +750,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="746" action="136" text="Teal Dark" selectAction="8222">
+          <button id="746" action="136" text="青色-深" selectAction="8222">
             <properties>
               <property id="20" value="840" />
               <property id="21" value="294" />
@@ -758,7 +758,7 @@
               <property id="10" value="100" />
             </properties>
           </button>
-          <button id="747" action="137" text="Teal Light" selectAction="8223">
+          <button id="747" action="137" text="青色-浅" selectAction="8223">
             <properties>
               <property id="20" value="1040" />
               <property id="21" value="294" />

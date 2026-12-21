@@ -22,7 +22,7 @@
   },
   {
     "id": "EngineCodes",
-    "name": "Engine Fault Codes",
+    "name": "发动机故障码",
     "category": "Diagnostics",
     "path": "My Vehicle \u2192 Engine Fault Codes",
     "screen": "06-engine-fault-codes.png"

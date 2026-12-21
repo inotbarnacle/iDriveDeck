@@ -106,17 +106,17 @@ class ID6LibraryLab : public bmw::PluginApp {
         char label[72];
         for (unsigned i=0;i<=BOOST_SETTING_COUNT;++i) {
             const unsigned choice=i<BOOST_SETTING_COUNT ? boostPrefs_.choice[i] : boostLayout_.diesel;
-            snprintf(label,sizeof label,"%s: %s",boost_option_names[i],boost_option_values[i][choice]);
+            snprintf(label,sizeof label,"%s：%s",boost_option_names[i],boost_option_values[i][choice]);
             updateModel(1800u+i,bmw::BasicString<char>(label));
         }
         for (unsigned i=0;i<9;++i) {
-            snprintf(label,sizeof label,"Gauge %u: %s",i+1,bd_name(boostLayout_.signal[boostLayout_.diesel][i]));
+            snprintf(label,sizeof label,"仪表 %u：%s",i+1,bd_name(boostLayout_.signal[boostLayout_.diesel][i]));
             updateModel(1820u+i,bmw::BasicString<char>(label));
         }
     }
 
     bool boostSaveError() {
-        updateModel(1899u,bmw::BasicString<char>("Could not save BoostDeck settings"));
+        updateModel(1899u,bmw::BasicString<char>("无法保存 BoostDeck 设置"));
         return true;
     }
 
@@ -144,7 +144,7 @@ class ID6LibraryLab : public bmw::PluginApp {
     template<unsigned Slot> bool boostPicker(const bmw::Parcel&) {
         boostSlot_=Slot;
         char title[64];
-        snprintf(title,sizeof title,"Gauge %u: %s",Slot+1,bd_name(boostLayout_.signal[boostLayout_.diesel][Slot]));
+        snprintf(title,sizeof title,"仪表 %u：%s",Slot+1,bd_name(boostLayout_.signal[boostLayout_.diesel][Slot]));
         updateModel(1898u,bmw::BasicString<char>(title));
         return true;
     }
@@ -167,7 +167,7 @@ class ID6LibraryLab : public bmw::PluginApp {
     }
 
     void checkBoostAlerts(const bd_frame& data, uint64_t now) {
-        static const char* const warnings[]={"Coolant high","Oil temperature high","Oil pressure low"};
+        static const char* const warnings[]={"冷却液温度高","机油温度高","机油压力低"};
         const uint64_t elapsed=now-data.sent_ms;
         bool chime=false;
         char warning[96]="";
@@ -204,15 +204,15 @@ class ID6LibraryLab : public bmw::PluginApp {
     void showMhdSettings() {
         char text[36], map[9] = "--";
         if (map_) snprintf(map,sizeof map,"%u",map_);
-        snprintf(text,sizeof text,"Map %s  |  Max cooling %s",map,
-                 cooling_ < 0 ? "--" : cooling_ ? "on" : "off");
+        snprintf(text,sizeof text,"程序 %s  |  最大冷却 %s",map,
+                 cooling_ < 0 ? "--" : cooling_ ? "开" : "关");
         display(mhd,0,text);
     }
     bool startControl(const char* executable, const char* mode, unsigned value) {
         reap();
         if (child_ > 0 || socket_ >= 0) return false;
         int ends[2];
-        if (pipe(ends) < 0) { status(page_,"Cannot open diagnostics"); return false; }
+        if (pipe(ends) < 0) { status(page_,"无法打开诊断接口"); return false; }
         char path[176], gatewayPath[176], gateway[16] = "auto";
         snprintf(path,sizeof path,"%s/%s",kRoot,executable);
         snprintf(gatewayPath,sizeof gatewayPath,"%s/gateway-ip.txt",kRoot);
@@ -225,7 +225,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         close(ends[1]);
         if (child_ <= 0) {
             close(ends[0]);
-            status(page_,"Cannot start diagnostics");
+            status(page_,"无法启动诊断");
             return false;
         }
         socket_ = ends[0];
@@ -233,7 +233,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         childStopping_ = false;
         controlUsed_ = 0;
         controlReply_[0] = 0;
-        status(page_,beamer == page_ ? "Checking lighting module and speed" : "Sending request to DME");
+        status(page_,beamer == page_ ? "正在检查灯光模块和车速" : "正在向 DME 发送请求");
         schedule();
         return true;
     }
@@ -250,7 +250,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         if (Action == 254) {
             stopWorker();
             lamps_ = 0;
-            status(beamer,"Stopped");
+            status(beamer,"已停止");
         } else {
             startControl("beamer-qnx",0,Action-250);
         }
@@ -294,24 +294,24 @@ class ID6LibraryLab : public bmw::PluginApp {
         if (!strcmp(controlReply_,"Accepted by DME: Max Cooling on")) cooling_ = 1;
         if (!strcmp(controlReply_,"Accepted by DME: Max Cooling off")) cooling_ = 0;
         showMhdSettings();
-        status(mhd,controlUsed_ ? controlReply_ : "No result from diagnostics");
+        status(mhd,controlUsed_ ? controlReply_ : "诊断无结果");
     }
     void beamStatus(unsigned char signal) {
         if (signal <= 15) { lamps_ = signal; return; }
         lamps_ = 0;
         const char* message;
         switch (signal) {
-            case 'S': status(beamer,"Playing exterior light pattern"); return;
-            case 'D': message="Pattern finished"; break;
-            case 'M': message="Slow to 5 mph / 8 km/h or less"; break;
-            case 'V': message="Vehicle speed unavailable"; break;
-            case 'K': message="Pattern finished. Unsupported lamps skipped."; break;
-            case 'L': message="Selected lamps are unsupported"; break;
-            case 'E': message="Lighting diagnostic session unavailable"; break;
-            case 'U': message="Lighting module profile unavailable"; break;
-            case 'B': message="Diagnostics busy. Try again."; break;
-            case 'G': message="Lighting gateway unavailable"; break;
-            default: message="Lighting module did not confirm the pulse"; break;
+            case 'S': status(beamer,"正在播放外部灯光模式"); return;
+            case 'D': message="灯光模式已完成"; break;
+            case 'M': message="请减速至 8 km/h（约 5 mph）以下"; break;
+            case 'V': message="车速数据不可用"; break;
+            case 'K': message="模式已完成，已跳过不支持的灯"; break;
+            case 'L': message="所选灯光不受支持"; break;
+            case 'E': message="灯光诊断会话不可用"; break;
+            case 'U': message="灯光模块配置不可用"; break;
+            case 'B': message="诊断忙，请重试。"; break;
+            case 'G': message="灯光网关不可用"; break;
+            default: message="灯光模块未确认脉冲"; break;
         }
         status(beamer,message);
         closeControl();
@@ -333,7 +333,7 @@ class ID6LibraryLab : public bmw::PluginApp {
             else {
                 if (!n || (errno != EINTR && errno != EAGAIN)) {
                     lamps_ = 0;
-                    status(beamer,"Lighting connection ended");
+                    status(beamer,"灯光连接已断开");
                     closeControl();
                 }
                 break;
@@ -344,7 +344,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         const unsigned expected = Action == 261 ? installConfirm : updateConfirm;
         if (page_ != expected || usbChild_ > 0 || usbRead_ >= 0) return true;
         int ends[2];
-        if (pipe(ends) < 0) { status(page_,"Could not open the USB worker channel."); return true; }
+        if (pipe(ends) < 0) { status(page_,"无法打开 USB 更新通道。"); return true; }
         char path[176];
         snprintf(path,sizeof path,"%s/library-usb-update-qnx",kRoot);
         const char *args[] = {path, Action == 261 ? "--install-fullscreen" : "--update", 0};
@@ -354,13 +354,13 @@ class ID6LibraryLab : public bmw::PluginApp {
         close(ends[1]);
         if (usbChild_ <= 0) {
             close(ends[0]);
-            status(page_,"Could not start the USB worker.");
+            status(page_,"无法启动 USB 更新程序。");
             return true;
         }
         usbRead_ = ends[0];
         usbUsed_ = 0;
         usbReply_[0] = 0;
-        status(page_,"Checking the signed USB package...");
+        status(page_,"正在校验签名的 USB 安装包…");
         schedule();
         return true;
     }
@@ -386,7 +386,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         while (usbUsed_ && (usbReply_[usbUsed_-1] == '\n' || usbReply_[usbUsed_-1] == '\r'))
             --usbUsed_;
         usbReply_[usbUsed_] = 0;
-        if (!usbUsed_) snprintf(usbReply_,sizeof usbReply_,"USB worker ended without a result.");
+        if (!usbUsed_) snprintf(usbReply_,sizeof usbReply_,"USB 更新程序未返回结果。");
         if (usbPage(page_)) status(page_,usbReply_);
     }
 
@@ -394,10 +394,10 @@ class ID6LibraryLab : public bmw::PluginApp {
         if (roadMode_ == mode) return;
         roadMode_ = mode;
         switch (mode) {
-            case ROAD_JET_ACTIVE: status(road,"Pedal climbs. Steering changes lanes."); break;
+            case ROAD_JET_ACTIVE: status(road,"踩油门爬升，转向变道。"); break;
             case ROAD_JET_MOST_PEDAL:
-            case ROAD_JET_PEDAL_ONLY: status(road,"Pedal only. Steering data unavailable."); break;
-            default: status(road,roadHasScene_ ? "Paused. Checking vehicle data." : "Waiting for vehicle data"); break;
+            case ROAD_JET_PEDAL_ONLY: status(road,"仅油门控制，转向数据不可用。"); break;
+            default: status(road,roadHasScene_ ? "已暂停，正在检查车辆数据。" : "等待车辆数据"); break;
         }
     }
     void updateRoad(const road_jet_frame& frame, uint64_t now) {
@@ -495,14 +495,14 @@ class ID6LibraryLab : public bmw::PluginApp {
             clear(page_);
             received_=false;
         }
-        updateModel(1880u,bmw::BasicString<char>(saved ? dctTemperatureLabel() : "Could not save DCT setting"));
+        updateModel(1880u,bmw::BasicString<char>(saved ? dctTemperatureLabel() : "无法保存 DCT 设置"));
         return true;
     }
     bool toggleWarmUnits(const bmw::Parcel&) {
         const bool saved=saveWarmFahrenheit(!warmFahrenheit_);
         if (saved) warmFahrenheit_=!warmFahrenheit_;
         updateModel(1882u,bmw::BasicString<char>(saved ? warmUnitsLabel(warmFahrenheit_) :
-                                                "Could not save temperature units"));
+                                                "无法保存温度单位"));
         return true;
     }
     void schedule() {
@@ -666,7 +666,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         else if (page_==shift || page_==launchPage) live=renderDrive(0,now);
         else if (page_==warm) live=renderWarm(0,now);
         else return;
-        status(page_,live ? "Car Data Service" : "Waiting for valid telemetry");
+        status(page_,live ? "车辆数据服务" : "等待有效遥测数据");
     }
     void render(const char *bytes,unsigned size,uint64_t now) {
         if (page_==boost) {
@@ -685,7 +685,7 @@ class ID6LibraryLab : public bmw::PluginApp {
             memcpy(&frame,bytes,sizeof frame);
             renderWarm(&frame,now);
         }
-        if (!received_) { if (page_!=boost) status(page_,"Worker connected"); received_=true; }
+        if (!received_) { if (page_!=boost) status(page_,"数据已连接"); received_=true; }
         lastPacket_=now;
     }
     const char* recordPath() const {
@@ -735,14 +735,14 @@ class ID6LibraryLab : public bmw::PluginApp {
         int length = int(strcspn(codeBuffer_,"\r\n"));
         char heading[96];
         snprintf(heading,sizeof heading,"%.*s",length,codeBuffer_);
-        status(codes,heading[0] ? heading : "No diagnostic result");
+        status(codes,heading[0] ? heading : "无诊断结果");
     }
     void startCodes(bool clear) {
         codesStarted_ = true;
         codeSize_ = codeOffset_ = 0;
         codeBuffer_[0] = 0;
         int channel[2];
-        if (pipe(channel) < 0) { status(codes,"Cannot open diagnostics"); return; }
+        if (pipe(channel) < 0) { status(codes,"无法打开诊断接口"); return; }
         char path[176], gatewayPath[176], gateway[16] = "auto";
         snprintf(path,sizeof path,"%s/engine-codes-qnx",kRoot);
         snprintf(gatewayPath,sizeof gatewayPath,"%s/gateway-ip.txt",kRoot);
@@ -756,13 +756,13 @@ class ID6LibraryLab : public bmw::PluginApp {
         close(channel[1]);
         if (child_ <= 0) {
             close(channel[0]);
-            status(codes,"Cannot start diagnostics");
+            status(codes,"无法启动诊断");
             return;
         }
         socket_ = channel[0];
         workerPage_ = codes;
         childStopping_ = false;
-        status(codes,clear ? "Clearing engine fault memory" : "Reading engine fault memory");
+        status(codes,clear ? "正在清除发动机故障存储" : "正在读取发动机故障存储");
     }
     void pollCodes() {
         if (!codesStarted_ && child_ < 0) {
@@ -855,13 +855,13 @@ class ID6LibraryLab : public bmw::PluginApp {
             if (usesWorker(Page)) {
                 if (Page != road) clear(Page);
                 if (Page == launchPage) resetLaunch();
-                status(Page,"Connecting to diagnostics");
+                status(Page,"正在连接诊断");
             } else if (Page == mhd) {
                 showMhdSettings();
-                status(mhd,"Select a setting");
-            } else if (Page == beamer) status(beamer,"Select a lighting pattern");
+                status(mhd,"请选择设置项");
+            } else if (Page == beamer) status(beamer,"请选择灯光模式");
             else if (usbPage(Page)) {
-                status(Page,usbRead_ >= 0 ? "Checking the signed USB package..." :
+                status(Page,usbRead_ >= 0 ? "正在校验签名的 USB 安装包…" :
                             Page == updates && usbReply_[0] ? usbReply_ : "");
             }
             else if (Page == codes) {
@@ -869,7 +869,7 @@ class ID6LibraryLab : public bmw::PluginApp {
                     memset(last_[i],0,sizeof last_[i]);
                     updateModel(1400u+20u*codes+i,bmw::BasicString<char>(""));
                 }
-                status(codes,"Waiting for diagnostics");
+                status(codes,"等待诊断");
             }
 
             syncSurface();
@@ -906,8 +906,8 @@ class ID6LibraryLab : public bmw::PluginApp {
     }
 
     void showShiftUnits(bool saved) {
-        updateModel(1881u,bmw::BasicString<char>(!saved ? "Could not save speed units" :
-                    shiftMph_ ? "Speed units: mph" : "Speed units: km/h"));
+        updateModel(1881u,bmw::BasicString<char>(!saved ? "无法保存车速单位" :
+                    shiftMph_ ? "车速单位：mph" : "车速单位：km/h"));
     }
 
     bool toggleShiftUnits(const bmw::Parcel&) {
@@ -1134,7 +1134,7 @@ public:
         }
         if (child_ < 0 && wasRunning) {
             stopWorker();
-            status(page_, "Worker stopped. Reopen the page to retry.");
+            status(page_, "数据采集已停止，请重新打开页面重试。");
             clear(page_);
             telemetryFailed_ = true;
             renderNativeOnly(bd_mono_ms());
@@ -1142,7 +1142,7 @@ public:
             return true;
         }
         if (child_ < 0 && !startWorker()) {
-            status(page_, "Cannot start local telemetry.");
+            status(page_, "无法启动本地数据采集。");
             telemetryFailed_ = true;
             renderNativeOnly(bd_mono_ms());
             finishPoll();

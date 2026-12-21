@@ -147,7 +147,7 @@
     <hmiStates>
       <hmiState id="201" text="ShiftDeck">
         <components>
-          <button id="916" text="Shift light target" action="216" selectAction="6216">
+          <button id="916" text="换挡提示转速" action="216" selectAction="6216">
             <properties>
               <property id="20" value="684" />
               <property id="21" value="8" />
@@ -155,7 +155,7 @@
               <property id="10" value="48" />
             </properties>
           </button>
-          <label id="1040" text="Road speed">
+          <label id="1040" text="车速">
             <properties>
               <property id="20" value="20" />
               <property id="21" value="42" />
@@ -171,7 +171,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1041" text="Engine RPM">
+          <label id="1041" text="发动机转速">
             <properties>
               <property id="20" value="308" />
               <property id="21" value="42" />
@@ -197,33 +197,33 @@
           </label>
         </components>
         <optionComponents>
-          <button id="917" text="Shift light target" action="216" />
-          <button id="918" text="Speed units" model="1881" action="5751" />
+          <button id="917" text="换挡提示转速" action="216" />
+          <button id="918" text="车速单位" model="1881" action="5751" />
         </optionComponents>
       </hmiState>
-      <hmiState id="216" parentId="201" text="Shift light target">
+      <hmiState id="216" parentId="201" text="换挡提示转速">
         <components>
-          <button id="3700" text="6,000 RPM" action="4700" />
-          <button id="3701" text="6,100 RPM" action="4701" />
-          <button id="3702" text="6,200 RPM" action="4702" />
-          <button id="3703" text="6,300 RPM" action="4703" />
-          <button id="3704" text="6,400 RPM" action="4704" />
-          <button id="3705" text="6,500 RPM" action="4705" />
-          <button id="3706" text="6,600 RPM" action="4706" />
-          <button id="3707" text="6,700 RPM" action="4707" />
-          <button id="3708" text="6,800 RPM" action="4708" />
-          <button id="3709" text="6,900 RPM" action="4709" />
-          <button id="3710" text="7,000 RPM" action="4710" />
-          <button id="3711" text="7,100 RPM" action="4711" />
-          <button id="3712" text="7,200 RPM" action="4712" />
-          <button id="3713" text="7,300 RPM" action="4713" />
-          <button id="3714" text="7,400 RPM" action="4714" />
-          <button id="3715" text="7,500 RPM" action="4715" />
-          <button id="3716" text="7,600 RPM" action="4716" />
-          <button id="3717" text="7,700 RPM" action="4717" />
-          <button id="3718" text="7,800 RPM" action="4718" />
-          <button id="3719" text="7,900 RPM" action="4719" />
-          <button id="3720" text="8,000 RPM" action="4720" />
+          <button id="3700" text="6,000 转" action="4700" />
+          <button id="3701" text="6,100 转" action="4701" />
+          <button id="3702" text="6,200 转" action="4702" />
+          <button id="3703" text="6,300 转" action="4703" />
+          <button id="3704" text="6,400 转" action="4704" />
+          <button id="3705" text="6,500 转" action="4705" />
+          <button id="3706" text="6,600 转" action="4706" />
+          <button id="3707" text="6,700 转" action="4707" />
+          <button id="3708" text="6,800 转" action="4708" />
+          <button id="3709" text="6,900 转" action="4709" />
+          <button id="3710" text="7,000 转" action="4710" />
+          <button id="3711" text="7,100 转" action="4711" />
+          <button id="3712" text="7,200 转" action="4712" />
+          <button id="3713" text="7,300 转" action="4713" />
+          <button id="3714" text="7,400 转" action="4714" />
+          <button id="3715" text="7,500 转" action="4715" />
+          <button id="3716" text="7,600 转" action="4716" />
+          <button id="3717" text="7,700 转" action="4717" />
+          <button id="3718" text="7,800 转" action="4718" />
+          <button id="3719" text="7,900 转" action="4719" />
+          <button id="3720" text="8,000 转" action="4720" />
         </components>
       </hmiState>
     </hmiStates>

@@ -283,7 +283,7 @@
               <property id="10" value="138" />
             </properties>
           </button>
-          <button id="20" action="20" text="Refresh current settings" selectAction="8021">
+          <button id="20" action="20" text="刷新设置" selectAction="8021">
             <properties>
               <property id="20" value="52" />
               <property id="21" value="206" />
@@ -292,7 +292,7 @@
             </properties>
           </button>
           <label id="50" model="50" />
-          <button id="90" action="90" text="DME profile for Custom Code 7.3–7.3.4" selectAction="8022">
+          <button id="90" action="90" text="DME 配置" selectAction="8022">
             <properties>
               <property id="20" value="352" />
               <property id="21" value="206" />
@@ -300,7 +300,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="12" action="12" text="Burbles" selectAction="8023">
+          <button id="12" action="12" text="回火" selectAction="8023">
             <properties>
               <property id="20" value="652" />
               <property id="21" value="206" />
@@ -308,7 +308,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="13" action="13" text="Max Cooling" selectAction="8024">
+          <button id="13" action="13" text="最大冷却" selectAction="8024">
             <properties>
               <property id="20" value="952" />
               <property id="21" value="206" />
@@ -316,7 +316,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="14" action="14" text="Antilag RPM" selectAction="8025">
+          <button id="14" action="14" text="偏时点火转速" selectAction="8025">
             <properties>
               <property id="20" value="52" />
               <property id="21" value="256" />
@@ -324,7 +324,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="15" action="15" text="Exhaust flap" selectAction="8026">
+          <button id="15" action="15" text="排气阀" selectAction="8026">
             <properties>
               <property id="20" value="352" />
               <property id="21" value="256" />
@@ -332,7 +332,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="16" action="16" text="Valet mode" selectAction="8027">
+          <button id="16" action="16" text="代客模式" selectAction="8027">
             <properties>
               <property id="20" value="652" />
               <property id="21" value="256" />
@@ -340,7 +340,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="17" action="17" text="Ethanol override" selectAction="8028">
+          <button id="17" action="17" text="乙醇含量覆盖" selectAction="8028">
             <properties>
               <property id="20" value="952" />
               <property id="21" value="256" />
@@ -348,7 +348,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="18" action="18" text="Ethanol override value" selectAction="8029">
+          <button id="18" action="18" text="乙醇值" selectAction="8029">
             <properties>
               <property id="20" value="52" />
               <property id="21" value="306" />
@@ -356,7 +356,7 @@
               <property id="10" value="44" />
             </properties>
           </button>
-          <button id="19" action="19" text="Radiator flap (Gen 2)" selectAction="8030">
+          <button id="19" action="19" text="散热器格栅" selectAction="8030">
             <properties>
               <property id="20" value="352" />
               <property id="21" value="306" />
@@ -366,10 +366,10 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="190" text="DME profile" parentId="100">
+      <hmiState id="190" text="DME 配置" parentId="100">
         <components>
           <label id="169" model="69" />
-          <button id="91" action="91" text="Gen 1 (A2L starts with R0 or R1)" selectAction="8031">
+          <button id="91" action="91" text="一代 (A2L 以 R0 或 R1 开头)" selectAction="8031">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -377,7 +377,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="92" action="92" text="Gen 2 (A2L starts with R4 or F4)" selectAction="8032">
+          <button id="92" action="92" text="二代 (A2L 以 R4 或 F4 开头)" selectAction="8032">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -385,7 +385,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="93" action="93" text="Disable live controls" selectAction="8033">
+          <button id="93" action="93" text="禁用实时控制" selectAction="8033">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />
@@ -395,7 +395,7 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="101" text="Switchable maps" parentId="100">
+      <hmiState id="101" text="可切换程序" parentId="100">
         <components>
           <label id="51" model="51">
             <properties>
@@ -447,10 +447,10 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="102" text="Burbles" parentId="100">
+      <hmiState id="102" text="回火" parentId="100">
         <components>
           <label id="52" model="52" />
-          <button id="30" action="30" text="OEM" selectAction="8039">
+          <button id="30" action="30" text="原厂" selectAction="8039">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -458,7 +458,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="31" action="31" text="App Slider" selectAction="8040">
+          <button id="31" action="31" text="应用滑块" selectAction="8040">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -466,7 +466,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="32" action="32" text="Level 1" selectAction="8041">
+          <button id="32" action="32" text="级别 1" selectAction="8041">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />
@@ -474,7 +474,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="33" action="33" text="Level 2" selectAction="8042">
+          <button id="33" action="33" text="级别 2" selectAction="8042">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="148" />
@@ -482,7 +482,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="34" action="34" text="Level 3" selectAction="8043">
+          <button id="34" action="34" text="级别 3" selectAction="8043">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="196" />
@@ -490,7 +490,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="35" action="35" text="Off" selectAction="8044">
+          <button id="35" action="35" text="关" selectAction="8044">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="196" />
@@ -500,10 +500,10 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="103" text="Max Cooling" parentId="100">
+      <hmiState id="103" text="最大冷却" parentId="100">
         <components>
           <label id="53" model="53" />
-          <button id="40" action="40" text="Off" selectAction="8045">
+          <button id="40" action="40" text="关" selectAction="8045">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -511,7 +511,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="41" action="41" text="On" selectAction="8046">
+          <button id="41" action="41" text="开" selectAction="8046">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -521,61 +521,61 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="104" text="Antilag RPM" parentId="100">
+      <hmiState id="104" text="偏时点火转速" parentId="100">
         <components>
           <label id="54" model="54" />
-          <button id="1000" action="1000" text="1,500 RPM" selectAction="8047" />
-          <button id="1001" action="1001" text="1,600 RPM" selectAction="8048" />
-          <button id="1002" action="1002" text="1,700 RPM" selectAction="8049" />
-          <button id="1003" action="1003" text="1,800 RPM" selectAction="8050" />
-          <button id="1004" action="1004" text="1,900 RPM" selectAction="8051" />
-          <button id="1005" action="1005" text="2,000 RPM" selectAction="8052" />
-          <button id="1006" action="1006" text="2,100 RPM" selectAction="8053" />
-          <button id="1007" action="1007" text="2,200 RPM" selectAction="8054" />
-          <button id="1008" action="1008" text="2,300 RPM" selectAction="8055" />
-          <button id="1009" action="1009" text="2,400 RPM" selectAction="8056" />
-          <button id="1010" action="1010" text="2,500 RPM" selectAction="8057" />
-          <button id="1011" action="1011" text="2,600 RPM" selectAction="8058" />
-          <button id="1012" action="1012" text="2,700 RPM" selectAction="8059" />
-          <button id="1013" action="1013" text="2,800 RPM" selectAction="8060" />
-          <button id="1014" action="1014" text="2,900 RPM" selectAction="8061" />
-          <button id="1015" action="1015" text="3,000 RPM" selectAction="8062" />
-          <button id="1016" action="1016" text="3,100 RPM" selectAction="8063" />
-          <button id="1017" action="1017" text="3,200 RPM" selectAction="8064" />
-          <button id="1018" action="1018" text="3,300 RPM" selectAction="8065" />
-          <button id="1019" action="1019" text="3,400 RPM" selectAction="8066" />
-          <button id="1020" action="1020" text="3,500 RPM" selectAction="8067" />
-          <button id="1021" action="1021" text="3,600 RPM" selectAction="8068" />
-          <button id="1022" action="1022" text="3,700 RPM" selectAction="8069" />
-          <button id="1023" action="1023" text="3,800 RPM" selectAction="8070" />
-          <button id="1024" action="1024" text="3,900 RPM" selectAction="8071" />
-          <button id="1025" action="1025" text="4,000 RPM" selectAction="8072" />
-          <button id="1026" action="1026" text="4,100 RPM" selectAction="8073" />
-          <button id="1027" action="1027" text="4,200 RPM" selectAction="8074" />
-          <button id="1028" action="1028" text="4,300 RPM" selectAction="8075" />
-          <button id="1029" action="1029" text="4,400 RPM" selectAction="8076" />
-          <button id="1030" action="1030" text="4,500 RPM" selectAction="8077" />
-          <button id="1031" action="1031" text="4,600 RPM" selectAction="8078" />
-          <button id="1032" action="1032" text="4,700 RPM" selectAction="8079" />
-          <button id="1033" action="1033" text="4,800 RPM" selectAction="8080" />
-          <button id="1034" action="1034" text="4,900 RPM" selectAction="8081" />
-          <button id="1035" action="1035" text="5,000 RPM" selectAction="8082" />
-          <button id="1036" action="1036" text="5,100 RPM" selectAction="8083" />
-          <button id="1037" action="1037" text="5,200 RPM" selectAction="8084" />
-          <button id="1038" action="1038" text="5,300 RPM" selectAction="8085" />
-          <button id="1039" action="1039" text="5,400 RPM" selectAction="8086" />
-          <button id="1040" action="1040" text="5,500 RPM" selectAction="8087" />
-          <button id="1041" action="1041" text="5,600 RPM" selectAction="8088" />
-          <button id="1042" action="1042" text="5,700 RPM" selectAction="8089" />
-          <button id="1043" action="1043" text="5,800 RPM" selectAction="8090" />
-          <button id="1044" action="1044" text="5,900 RPM" selectAction="8091" />
-          <button id="1045" action="1045" text="6,000 RPM" selectAction="8092" />
+          <button id="1000" action="1000" text="1,500 转" selectAction="8047" />
+          <button id="1001" action="1001" text="1,600 转" selectAction="8048" />
+          <button id="1002" action="1002" text="1,700 转" selectAction="8049" />
+          <button id="1003" action="1003" text="1,800 转" selectAction="8050" />
+          <button id="1004" action="1004" text="1,900 转" selectAction="8051" />
+          <button id="1005" action="1005" text="2,000 转" selectAction="8052" />
+          <button id="1006" action="1006" text="2,100 转" selectAction="8053" />
+          <button id="1007" action="1007" text="2,200 转" selectAction="8054" />
+          <button id="1008" action="1008" text="2,300 转" selectAction="8055" />
+          <button id="1009" action="1009" text="2,400 转" selectAction="8056" />
+          <button id="1010" action="1010" text="2,500 转" selectAction="8057" />
+          <button id="1011" action="1011" text="2,600 转" selectAction="8058" />
+          <button id="1012" action="1012" text="2,700 转" selectAction="8059" />
+          <button id="1013" action="1013" text="2,800 转" selectAction="8060" />
+          <button id="1014" action="1014" text="2,900 转" selectAction="8061" />
+          <button id="1015" action="1015" text="3,000 转" selectAction="8062" />
+          <button id="1016" action="1016" text="3,100 转" selectAction="8063" />
+          <button id="1017" action="1017" text="3,200 转" selectAction="8064" />
+          <button id="1018" action="1018" text="3,300 转" selectAction="8065" />
+          <button id="1019" action="1019" text="3,400 转" selectAction="8066" />
+          <button id="1020" action="1020" text="3,500 转" selectAction="8067" />
+          <button id="1021" action="1021" text="3,600 转" selectAction="8068" />
+          <button id="1022" action="1022" text="3,700 转" selectAction="8069" />
+          <button id="1023" action="1023" text="3,800 转" selectAction="8070" />
+          <button id="1024" action="1024" text="3,900 转" selectAction="8071" />
+          <button id="1025" action="1025" text="4,000 转" selectAction="8072" />
+          <button id="1026" action="1026" text="4,100 转" selectAction="8073" />
+          <button id="1027" action="1027" text="4,200 转" selectAction="8074" />
+          <button id="1028" action="1028" text="4,300 转" selectAction="8075" />
+          <button id="1029" action="1029" text="4,400 转" selectAction="8076" />
+          <button id="1030" action="1030" text="4,500 转" selectAction="8077" />
+          <button id="1031" action="1031" text="4,600 转" selectAction="8078" />
+          <button id="1032" action="1032" text="4,700 转" selectAction="8079" />
+          <button id="1033" action="1033" text="4,800 转" selectAction="8080" />
+          <button id="1034" action="1034" text="4,900 转" selectAction="8081" />
+          <button id="1035" action="1035" text="5,000 转" selectAction="8082" />
+          <button id="1036" action="1036" text="5,100 转" selectAction="8083" />
+          <button id="1037" action="1037" text="5,200 转" selectAction="8084" />
+          <button id="1038" action="1038" text="5,300 转" selectAction="8085" />
+          <button id="1039" action="1039" text="5,400 转" selectAction="8086" />
+          <button id="1040" action="1040" text="5,500 转" selectAction="8087" />
+          <button id="1041" action="1041" text="5,600 转" selectAction="8088" />
+          <button id="1042" action="1042" text="5,700 转" selectAction="8089" />
+          <button id="1043" action="1043" text="5,800 转" selectAction="8090" />
+          <button id="1044" action="1044" text="5,900 转" selectAction="8091" />
+          <button id="1045" action="1045" text="6,000 转" selectAction="8092" />
         </components>
       </hmiState>
-      <hmiState id="105" text="Exhaust flap" parentId="100">
+      <hmiState id="105" text="排气阀" parentId="100">
         <components>
           <label id="55" model="55" />
-          <button id="1100" action="1100" text="OEM" selectAction="8093">
+          <button id="1100" action="1100" text="原厂" selectAction="8093">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -583,7 +583,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="1101" action="1101" text="Closed" selectAction="8094">
+          <button id="1101" action="1101" text="关闭" selectAction="8094">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -591,7 +591,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="1102" action="1102" text="Open" selectAction="8095">
+          <button id="1102" action="1102" text="打开" selectAction="8095">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />
@@ -601,10 +601,10 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="106" text="Valet mode" parentId="100">
+      <hmiState id="106" text="代客模式" parentId="100">
         <components>
           <label id="56" model="56" />
-          <button id="1200" action="1200" text="Off" selectAction="8096">
+          <button id="1200" action="1200" text="关" selectAction="8096">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -612,7 +612,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="1201" action="1201" text="On" selectAction="8097">
+          <button id="1201" action="1201" text="开" selectAction="8097">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -622,10 +622,10 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="107" text="Ethanol override" parentId="100">
+      <hmiState id="107" text="乙醇含量覆盖" parentId="100">
         <components>
           <label id="57" model="57" />
-          <button id="1300" action="1300" text="Off" selectAction="8098">
+          <button id="1300" action="1300" text="关" selectAction="8098">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -633,7 +633,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="1301" action="1301" text="On" selectAction="8099">
+          <button id="1301" action="1301" text="开" selectAction="8099">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -643,7 +643,7 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="108" text="Ethanol override value" parentId="100">
+      <hmiState id="108" text="乙醇值" parentId="100">
         <components>
           <label id="58" model="58" />
           <button id="1400" action="1400" text="0%" selectAction="8100" />
@@ -669,10 +669,10 @@
           <button id="1420" action="1420" text="100%" selectAction="8120" />
         </components>
       </hmiState>
-      <hmiState id="109" text="Radiator flap (Gen 2)" parentId="100">
+      <hmiState id="109" text="散热器格栅" parentId="100">
         <components>
           <label id="59" model="59" />
-          <button id="1500" action="1500" text="OEM" selectAction="8121">
+          <button id="1500" action="1500" text="原厂" selectAction="8121">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />
@@ -680,7 +680,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="1501" action="1501" text="Closed" selectAction="8122">
+          <button id="1501" action="1501" text="关闭" selectAction="8122">
             <properties>
               <property id="20" value="627" />
               <property id="21" value="100" />
@@ -688,7 +688,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <button id="1502" action="1502" text="Open" selectAction="8123">
+          <button id="1502" action="1502" text="打开" selectAction="8123">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="148" />

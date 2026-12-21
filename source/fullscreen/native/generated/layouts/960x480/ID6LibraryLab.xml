@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="244" text="ID6 App Updates">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="244" text="ID6 应用更新">
     <entryButton id="1" action="10">
       <properties>
         <property id="23" value="2" />
@@ -25,9 +25,9 @@
       <raDataModel id="610" modelType="Richtext" />
     </models>
     <hmiStates>
-      <hmiState id="210" text="Updates">
+      <hmiState id="210" text="更新">
         <components>
-          <button id="534" text="System" action="211" selectAction="6011">
+          <button id="534" text="系统" action="211" selectAction="6011">
             <properties>
               <property id="20" value="9" />
               <property id="21" value="170" />
@@ -35,7 +35,7 @@
               <property id="10" value="82" />
             </properties>
           </button>
-          <button id="860" text="Update installed apps" action="212" selectAction="6260">
+          <button id="860" text="更新已安装应用" action="212" selectAction="6260">
             <properties>
               <property id="20" value="173" />
               <property id="21" value="106" />
@@ -43,7 +43,7 @@
               <property id="10" value="128" />
             </properties>
           </button>
-          <button id="861" text="Install new apps" action="213" selectAction="6261">
+          <button id="861" text="安装新应用" action="213" selectAction="6261">
             <properties>
               <property id="20" value="529" />
               <property id="21" value="106" />
@@ -61,9 +61,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="212" parentId="210" text="Update installed apps">
+      <hmiState id="212" parentId="210" text="更新已安装应用">
         <components>
-          <button id="875" action="260" text="Confirm">
+          <button id="875" action="260" text="确认">
             <properties>
               <property id="20" value="173" />
               <property id="21" value="208" />
@@ -81,9 +81,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="213" parentId="210" text="Install new apps">
+      <hmiState id="213" parentId="210" text="安装新应用">
         <components>
-          <button id="876" action="261" text="Confirm">
+          <button id="876" action="261" text="确认">
             <properties>
               <property id="20" value="173" />
               <property id="21" value="208" />
@@ -101,9 +101,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="211" text="System" parentId="210">
+      <hmiState id="211" text="系统" parentId="210">
         <components>
-          <button id="535" text="Updates" action="210" selectAction="6010">
+          <button id="535" text="更新" action="210" selectAction="6010">
             <properties>
               <property id="20" value="9" />
               <property id="21" value="70" />
@@ -111,7 +111,7 @@
               <property id="10" value="82" />
             </properties>
           </button>
-          <label id="553" text="Vehicle data starts when its app is open.">
+          <label id="553" text="应用打开后才开始读取车辆数据。">
             <properties>
               <property id="20" value="169" />
               <property id="21" value="105" />

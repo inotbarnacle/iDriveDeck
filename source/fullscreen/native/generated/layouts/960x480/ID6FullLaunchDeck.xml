@@ -23,7 +23,7 @@
     <hmiStates>
       <hmiState id="206" text="LaunchDeck">
         <components>
-          <button id="521" text="Change mode" action="231" selectAction="6231">
+          <button id="521" text="切换模式" action="231" selectAction="6231">
             <properties>
               <property id="20" value="579" />
               <property id="21" value="348" />
@@ -39,7 +39,7 @@
               <property id="10" value="52" />
             </properties>
           </label>
-          <label id="1240" text="Speed">
+          <label id="1240" text="车速">
             <properties>
               <property id="20" value="20" />
               <property id="21" value="42" />
@@ -55,7 +55,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1241" text="Timer">
+          <label id="1241" text="计时">
             <properties>
               <property id="20" value="308" />
               <property id="21" value="42" />
@@ -71,7 +71,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1242" text="Last time">
+          <label id="1242" text="上次成绩">
             <properties>
               <property id="20" value="596" />
               <property id="21" value="42" />
@@ -87,7 +87,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1243" text="Previous 2">
+          <label id="1243" text="历史 2">
             <properties>
               <property id="20" value="20" />
               <property id="21" value="180" />
@@ -103,7 +103,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1244" text="Previous 3">
+          <label id="1244" text="历史 3">
             <properties>
               <property id="20" value="308" />
               <property id="21" value="180" />

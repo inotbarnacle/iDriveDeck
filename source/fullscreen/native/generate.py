@@ -72,30 +72,30 @@ for i, item in enumerate(catalog):
     detail = element(states, 'hmiState', id=target, text=item['name'])
     components = element(detail, 'components')
     if item['id'] == 'BoostDeck':
-        surface_button(actions, components, id=910, text='Settings', action=214, position=(760,18,150,43))
-        element(element(detail,'optionComponents'),'button',id=911,text='BoostDeck settings',action=214)
+        surface_button(actions, components, id=910, text='设置', action=214, position=(760,18,150,43))
+        element(element(detail,'optionComponents'),'button',id=911,text='BoostDeck 设置',action=214)
     if item['id'] == 'WarmDeck':
         options = element(detail, 'optionComponents')
         element(options, 'button', id=1880, action=5750,
-                model=1880, text='DCT temperature')
+                model=1880, text='变速箱油温')
         element(actions, 'raAction', id=5752)
         element(models, 'raDataModel', id=1882, modelType='Richtext')
-        element(options, 'button', id=1882, action=5752, model=1882, text='Temperature units')
+        element(options, 'button', id=1882, action=5752, model=1882, text='温度单位')
     if item['id'] == 'ShiftDeck':
         element(actions, 'hmiAction', id=216, target=216)
         options = element(detail, 'optionComponents')
-        element(options, 'button', id=917, text='Shift light target', action=216)
+        element(options, 'button', id=917, text='换挡提示转速', action=216)
         element(actions, 'raAction', id=5751)
         element(models, 'raDataModel', id=1881, modelType='Richtext')
-        element(options, 'button', id=918, text='Speed units', model=1881, action=5751)
-        surface_button(actions, components, id=916, text='Shift light target', action=216, position=(958,8,275,48))
-        picker = element(element(states, 'hmiState', id=216, parentId=target, text='Shift light target'), 'components')
+        element(options, 'button', id=918, text='车速单位', model=1881, action=5751)
+        surface_button(actions, components, id=916, text='换挡提示转速', action=216, position=(958,8,275,48))
+        picker = element(element(states, 'hmiState', id=216, parentId=target, text='换挡提示转速'), 'components')
         for index, rpm in enumerate(range(6000, 8001, 100)):
             action = 4700 + index
             nested = element(element(actions, 'combinedAction', id=action), 'actions')
             element(nested, 'raAction', id=5700 + index)
             element(nested, 'hmiAction', id=14700 + index, target=target)
-            element(picker, 'button', id=3700 + index, text=f'{rpm:,} RPM', action=action)
+            element(picker, 'button', id=3700 + index, text=f'{rpm:,} 转', action=action)
     feature_buttons = {'MhdMaps': MHD, 'BEAMer': BEAMER}.get(item['id'])
     if feature_buttons:
         for title, action, x, y, width, height in feature_buttons:
@@ -107,30 +107,30 @@ for i, item in enumerate(catalog):
             element(models, 'raDataModel', id=model, modelType='Richtext')
             geometry(element(components, 'label', id=540, model=model), (52, 290, 1100, 54))
     if item['id'] == 'RoadJet':
-        geometry(element(components, 'label', id=544, text='Pedal climbs. Steering changes lanes.'),
+        geometry(element(components, 'label', id=544, text='踩油门爬升，转向变道。'),
                  (52, 120, 1100, 54))
     if item['id'] == 'LaunchDeck':
         element(actions, 'raAction', id=231)
         element(models, 'raDataModel', id=615, modelType='Richtext')
-        surface_button(actions, components, id=521, text='Change mode', action=231, position=(810,348,395,52))
+        surface_button(actions, components, id=521, text='切换模式', action=231, position=(810,348,395,52))
         geometry(element(components, 'label', id=522, model=615), (435, 348, 365, 52))
     if item['id'] == 'EngineCodes':
         element(actions, 'raAction', id=230)
-        surface_button(actions, components, id=520, text='Next codes', action=230, position=(660,348,260,58))
+        surface_button(actions, components, id=520, text='下一页', action=230, position=(660,348,260,58))
         element(actions, 'hmiAction', id=232, target=217)
-        surface_button(actions, components, id=523, text='Clear codes', action=232, position=(968,348,260,58))
-        confirm = element(states, 'hmiState', id=217, parentId=target, text='Clear engine codes')
+        surface_button(actions, components, id=523, text='清除故障码', action=232, position=(968,348,260,58))
+        confirm = element(states, 'hmiState', id=217, parentId=target, text='清除发动机故障码')
         controls = element(confirm, 'components')
-        geometry(element(controls, 'label', id=524, text='Erases stored codes and freeze-frame data.'),
+        geometry(element(controls, 'label', id=524, text='将清除已存储的故障码和冻结帧数据。'),
                  (52,75,1100,60))
-        geometry(element(controls, 'label', id=525, text='Park with ignition on and engine off.'),
+        geometry(element(controls, 'label', id=525, text='请停车，保持点火开关打开且发动机关闭。'),
                  (52,145,1100,60))
         clear = element(element(actions, 'combinedAction', id=233, sync='true'), 'actions')
         element(clear, 'raAction', id=234)
         element(clear, 'hmiAction', id=235, target=target)
         element(actions, 'hmiAction', id=236, target=target)
-        surface_button(actions, controls, id=527, text='Cancel', action=236, position=(145,253,340,70))
-        surface_button(actions, controls, id=526, text='Confirm clear engine codes', action=233,
+        surface_button(actions, controls, id=527, text='取消', action=236, position=(145,253,340,70))
+        surface_button(actions, controls, id=526, text='确认清除发动机故障码', action=233,
                        selection=234, position=(650,253,440,70))
         for row in range(4):
             model = 1400 + 20 * i + row
@@ -138,10 +138,10 @@ for i, item in enumerate(catalog):
             geometry(element(components, 'label', id=1020 + 40*i + row, model=model),
                      (28, 42 + row * 45, 740, 36))
     live = {
-        'BoostDeck': tuple('Gauge ' + str(i+1) for i in range(9)),
-        'ShiftDeck': ('Road speed', 'Engine RPM'),
-        'WarmDeck': ('Engine oil', 'Coolant', 'Transmission'),
-        'LaunchDeck': ('Speed', 'Timer', 'Last time', 'Previous 2', 'Previous 3'),
+        'BoostDeck': tuple('仪表 ' + str(i+1) for i in range(9)),
+        'ShiftDeck': ('车速', '发动机转速'),
+        'WarmDeck': ('机油', '冷却液', '变速箱'),
+        'LaunchDeck': ('车速', '计时', '上次成绩', '历史 2', '历史 3'),
     }
     labels = live.get(item['id'], ())
     if labels:
@@ -153,14 +153,14 @@ for i, item in enumerate(catalog):
             geometry(element(components, 'label', id=1020 + 40*i + j, model=model), (x, y+53, 365, 65))
     element(models, 'raDataModel', id=600+i, modelType='Richtext')
     geometry(element(components, 'label', id=460+i, model=600+i), (30, 365, 1110, 70))
-for index, (title, target) in enumerate((('Updates', 210), ('System', 211))):
+for index, (title, target) in enumerate((('更新', 210), ('系统', 211))):
     element(actions, 'hmiAction', id=target, target=target)
     page = element(states, 'hmiState', id=target, text=title)
     if target == 211:
         page.set('parentId', '210')
     components = element(page, 'components')
     other = 211 if target == 210 else 210
-    surface_button(actions, components, id=534 + index, text='System' if other == 211 else 'Updates',
+    surface_button(actions, components, id=534 + index, text='系统' if other == 211 else '更新',
                    action=other, selection=other - 200, position=(12, 170 if other == 211 else 70, 172, 82))
     if target == 210:
         for offset, (label, action, x, y, width, height) in enumerate(UPDATES):
@@ -171,7 +171,7 @@ for index, (title, target) in enumerate((('Updates', 210), ('System', 211))):
             detail = element(states, 'hmiState', id=confirmation, parentId=210, text=label)
             controls = element(detail, 'components')
             element(actions, 'raAction', id=action)
-            geometry(element(controls, 'button', id=875 + offset, action=action, text='Confirm'),
+            geometry(element(controls, 'button', id=875 + offset, action=action, text='确认'),
                      (242, 208, 450, 68))
             element(models, 'raDataModel', id=612 + offset, modelType='Richtext')
             geometry(element(controls, 'label', id=560 + offset, model=612 + offset),
@@ -179,18 +179,18 @@ for index, (title, target) in enumerate((('Updates', 210), ('System', 211))):
         element(models, 'raDataModel', id=610, modelType='Richtext')
         geometry(element(components, 'label', id=552, model=610), (236, 300, 940, 82))
     else:
-        geometry(element(components, 'label', id=553, text='Vehicle data starts when its app is open.'),
+        geometry(element(components, 'label', id=553, text='应用打开后才开始读取车辆数据。'),
                  (236, 105, 940, 82))
 element(actions,'hmiAction',id=214,target=214)
 element(actions,'hmiAction',id=215,target=215)
-prefs=element(element(states,'hmiState',id=214,parentId=200,text='BoostDeck settings'),'components')
-layout=element(element(states,'hmiState',id=215,parentId=214,text='Configure gauges'),'components')
+prefs=element(element(states,'hmiState',id=214,parentId=200,text='BoostDeck 设置'),'components')
+layout=element(element(states,'hmiState',id=215,parentId=214,text='配置仪表'),'components')
 element(prefs,'label',id=923,model=1899)
-element(prefs,'button',id=920,text='Configure gauges',action=215)
+element(prefs,'button',id=920,text='配置仪表',action=215)
 element(models,'raDataModel',id=1899,modelType='Richtext')
 element(actions, 'raAction', id=5750)
 element(models, 'raDataModel', id=1880, modelType='Richtext')
-element(prefs, 'button', id=1880, action=5750, model=1880, text='DCT temperature')
+element(prefs, 'button', id=1880, action=5750, model=1880, text='变速箱油温')
 
 def return_action(identifier, remote, target):
     group=element(element(actions,'combinedAction',id=identifier),'actions')
@@ -218,7 +218,7 @@ for line in (root.parent/'native/src/common/boost_signals.def').read_text().spli
 # A choice returns to the assignment screen, which displays the saved name.
 for index,(_,title) in enumerate(signals):
     return_action(4500+index,5500+index,215)
-picker=element(element(states,'hmiState',id=2180,parentId=215,text='Choose a gauge'),'components')
+picker=element(element(states,'hmiState',id=2180,parentId=215,text='选择仪表信号'),'components')
 element(models,'raDataModel',id=1898,modelType='Richtext')
 element(picker,'label',id=2999,model=1898)
 for index,(_,title) in enumerate(signals):
@@ -232,7 +232,7 @@ settings_file = output / 'boost_settings_assets.h'
 with settings_file.open('w') as data:
     data.write('/* Generated by generate.py. */\n')
     data.write('static const char *const boost_option_names[] = {')
-    data.write(', '.join(json.dumps(label) for label, _ in BOOST_SETTINGS))
+    data.write(', '.join(json.dumps(label, ensure_ascii=False) for label, _ in BOOST_SETTINGS))
     data.write('};\n')
     data.write('static const char *const boost_option_values[][10] = {\n')
     for _, choices in BOOST_SETTINGS:
@@ -261,7 +261,7 @@ def write_individual(name, title, connector, weight, entry, included_states):
 page_names = ('boost', 'shift', 'mhd', 'codes', 'road', 'beamer', 'launch', 'warm')
 with (output / 'modules.txt').open('w') as modules:
     modules.write('ID6LibraryLab surface_updates\n')
-    write_individual('ID6LibraryLab', 'ID6 App Updates', 229, 244, 210, {210, 211, 212, 213})
+    write_individual('ID6LibraryLab', 'ID6 应用更新', 229, 244, 210, {210, 211, 212, 213})
     for i, item in enumerate(catalog):
         name = 'ID6Full' + item['id']
         connector = 231 + i

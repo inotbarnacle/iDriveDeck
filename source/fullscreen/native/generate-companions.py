@@ -35,11 +35,139 @@ def caption(value):
     return value.replace('–','-').replace('—','-')
 
 
+CAPTIONS = {
+    # Bootmod3 Suite
+    'Exhaust flap': '排气阀',
+    'Active Sound': '主动声浪',
+    'Burbles': '回火',
+    'OEM control': '原厂控制',
+    'Request open': '请求打开',
+    'Request closed': '请求关闭',
+    'Off': '关',
+    'On': '开',
+    'Aggression 4': '强度 4',
+    'Aggression 8': '强度 8',
+    'Aggression 12': '强度 12',
+    # DPFDeck
+    'DPFDeck settings': 'DPFDeck 设置',
+    'Delta pressure': '压差',
+    'Inlet pressure': '入口压力',
+    'Outlet pressure': '出口压力',
+    'Inlet temperature': '入口温度',
+    'Outlet temperature': '出口温度',
+    'Soot, ash and last regeneration: unavailable': '碳烟、灰分和上次再生：不可用',
+    'Inlet/outlet pressure reference: unknown': '进/出口压力基准：未知',
+    'Show bank 1': '显示气缸列 1',
+    'Show bank 2': '显示气缸列 2',
+    'Metric: mbar / C': '公制：mbar / C',
+    'Imperial: psi / F': '英制：psi / F',
+    'Show regeneration status': '显示再生状态',
+    'Hide regeneration status': '隐藏再生状态',
+    # iDrive Appearance
+    'iDrive Appearance': 'iDrive 外观',
+    'Factory UI': '原厂界面',
+    'iDriveDeck UI': 'iDriveDeck 界面',
+    'Factory accent': '原厂主题色',
+    'Default accent': '默认主题色',
+    'Toggle snow': '切换下雪效果',
+    'Toggle rain': '切换下雨效果',
+    'Restart iDrive': '重启 iDrive',
+    'App themes': '应用主题',
+    'iDriveDeck themes': 'iDriveDeck 主题',
+    'Default': '默认',
+    'CarPlay Style': 'CarPlay 风格',
+    'HUD Minimal': 'HUD 极简',
+    'CarPlay Style backgrounds': 'CarPlay 风格背景',
+    'Blue Dark': '蓝色-深', 'Blue Light': '蓝色-浅',
+    'Brown Dark': '棕色-深', 'Brown Light': '棕色-浅',
+    'Dark Blue Dark': '深蓝-深', 'Dark Blue Light': '深蓝-浅',
+    'Green Dark': '绿色-深', 'Green Light': '绿色-浅',
+    'Grey Dark': '灰色-深', 'Grey Light': '灰色-浅',
+    'Hero Dark': '主视觉-深', 'Hero Light': '主视觉-浅',
+    'Purple Dark': '紫色-深', 'Purple Light': '紫色-浅',
+    'Red Dark': '红色-深', 'Red Light': '红色-浅',
+    'Teal Dark': '青色-深', 'Teal Light': '青色-浅',
+    # HybridDeck
+    'Refresh': '刷新',
+    'HV charge': '高压电池电量',
+    'Battery power': '电池功率',
+    'Battery health': '电池健康',
+    'Pack voltage': '电池电压',
+    'Pack current': '电池电流',
+    'Battery coolant': '电池冷却液',
+    'Engine coolant': '发动机冷却液',
+    '12 V module voltage': '12V 模组电压',
+    # MG Flasher
+    'Refresh current settings': '刷新设置',
+    'DME profile for Custom Code 7.3-7.3.4': 'DME 配置',
+    'Switchable maps': '可切换程序',
+    'Max Cooling': '最大冷却',
+    'Antilag RPM': '偏时点火转速',
+    'Valet mode': '代客模式',
+    'Ethanol override': '乙醇含量覆盖',
+    'Ethanol override value': '乙醇值',
+    'Radiator flap (Gen 2)': '散热器格栅',
+    'DME profile': 'DME 配置',
+    'Gen 1 (A2L starts with R0 or R1)': '一代 (A2L 以 R0 或 R1 开头)',
+    'Gen 2 (A2L starts with R4 or F4)': '二代 (A2L 以 R4 或 F4 开头)',
+    'Disable live controls': '禁用实时控制',
+    'OEM': '原厂',
+    'App Slider': '应用滑块',
+    'Level 1': '级别 1',
+    'Level 2': '级别 2',
+    'Level 3': '级别 3',
+    'Closed': '关闭',
+    'Open': '打开',
+    'Select the profile for MG Custom Code 7.3-7.3.4.': '选择 MG Custom Code 7.3-7.3.4 的配置文件。',
+    # SportDeck
+    'Power max (HP)': '最大功率 (HP)',
+    'Torque max (Nm)': '最大扭矩 (Nm)',
+    'Units: Metric': '单位：公制',
+    'Units: Imperial': '单位：英制',
+    'Reset Peak G': '重置峰值 G',
+    'Oil temp': '机油温度',
+    'Boost': '增压',
+    'Oil press': '机油压力',
+    'Coolant': '冷却液',
+    'Power': '功率',
+    'Torque': '扭矩',
+    'G-force': 'G 值',
+    'Lateral': '横向',
+    'Longitudinal': '纵向',
+    # xDrive Control
+    'xDrive Control': 'xDrive 控制',
+    'Refresh mode': '刷新模式',
+    'Request rear-wheel drive': '切换为后轮驱动',
+    'Restore all-wheel drive': '恢复四轮驱动',
+    'Confirm rear-wheel drive': '确认切换为后轮驱动',
+    'In Park, parking brake set. Engine off, or running on F-series DSC_25.':
+        '挂 P 挡并拉起手刹。发动机关闭，或 F 系列 DSC_25 可保持运转。',
+    'Confirm all-wheel drive': '确认恢复四轮驱动',
+}
+
+
+def translate(value):
+    if not value:
+        return value
+    if value in CAPTIONS:
+        return CAPTIONS[value]
+    match = re.fullmatch(r'([\d,]+) RPM', value)
+    if match:
+        return match.group(1) + ' 转'
+    match = re.fullmatch(r'Map (\d+)', value)
+    if match:
+        return '程序 ' + match.group(1)
+    match = re.fullmatch(r'Map slot (\d+)', value)
+    if match:
+        return '程序槽 ' + match.group(1)
+    return value
+
+
 mg_root_captions = {
-    'Refresh current settings': 'Refresh settings',
-    'DME profile for Custom Code 7.3-7.3.4': 'DME profile',
-    'Ethanol override value': 'Ethanol value',
-    'Radiator flap (Gen 2)': 'Radiator flap',
+    'Refresh settings': '刷新设置',
+    'DME profile': 'DME 配置',
+    'Ethanol value': '乙醇值',
+    'Radiator flap': '散热器格栅',
 }
 
 
@@ -50,6 +178,9 @@ def generate(source):
     for name, kind, connector, weight in apps:
         full = 'ID6Full' + name
         tree = ET.parse(source/'manifests'/f'{name}.xml')
+        for node in tree.iter():
+            if node.get('text') is not None:
+                node.set('text', translate(caption(node.get('text'))))
         root = tree.find('pluginApp')
         root.set('applicationWeight',str(weight))
         actions = root.find('actions')
@@ -80,12 +211,12 @@ def generate(source):
                     5 if name == 'MgFlasher' and state_id in (100,101) else 0)
             title = state.get('text',name)
             if name == 'XDriveControl' and state_id == 100:
-                title = 'xDrive Control'
+                title = 'xDrive 控制'
             hint = next((label.get('text') for label in components.findall('label') if label.get('text')), '')
             models = [int(label.get('model')) for label in components.findall('label') if label.get('model')]
             status_model = models[0] if models else 0
             if name == 'MgFlasher' and state_id == 190:
-                hint = 'Select the profile for MG Custom Code 7.3-7.3.4.'
+                hint = '选择 MG Custom Code 7.3-7.3.4 的配置文件。'
             if name == 'HybridDeck':
                 status_model = 58
                 hint = ''

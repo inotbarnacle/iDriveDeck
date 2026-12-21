@@ -10,8 +10,8 @@ inline bool toggleDctTemperature() {
 }
 
 inline const char *dctTemperatureLabel() {
-    return dct_temperature_enabled() ? "DCT temperature: On" :
-                                       "DCT temperature: Off";
+    return dct_temperature_enabled() ? "变速箱油温：开" :
+                                       "变速箱油温：关";
 }
 
 #endif

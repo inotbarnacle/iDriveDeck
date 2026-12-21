@@ -8,11 +8,11 @@
 enum deck_theme { theme_default, theme_carplay, theme_frutiger, theme_hud, theme_count };
 enum { theme_wallpaper_count = 18 };
 struct deck_theme_settings { unsigned theme, wallpaper; };
-static const char *const id6_theme_names[] = {"Default", "CarPlay Style", "Frutiger", "HUD Minimal"};
+static const char *const id6_theme_names[] = {"默认", "CarPlay 风格", "Frutiger", "HUD 极简"};
 static const char *const id6_wallpaper_names[] = {
-    "Blue Dark", "Blue Light", "Brown Dark", "Brown Light", "Dark Blue Dark", "Dark Blue Light",
-    "Green Dark", "Green Light", "Grey Dark", "Grey Light", "Hero Dark", "Hero Light",
-    "Purple Dark", "Purple Light", "Red Dark", "Red Light", "Teal Dark", "Teal Light"
+    "蓝色-深", "蓝色-浅", "棕色-深", "棕色-浅", "深蓝-深", "深蓝-浅",
+    "绿色-深", "绿色-浅", "灰色-深", "灰色-浅", "主视觉-深", "主视觉-浅",
+    "紫色-深", "紫色-浅", "红色-深", "红色-浅", "青色-深", "青色-浅"
 };
 
 static inline struct deck_theme_settings id6_read_theme(const char *path)

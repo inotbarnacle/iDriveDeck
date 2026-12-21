@@ -27,7 +27,7 @@ inline bool saveWarmFahrenheit(bool fahrenheit) {
 }
 
 inline const char* warmUnitsLabel(bool fahrenheit) {
-    return fahrenheit ? "Temperature units: Fahrenheit" : "Temperature units: Celsius";
+    return fahrenheit ? "温度单位：华氏度" : "温度单位：摄氏度";
 }
 #endif
 

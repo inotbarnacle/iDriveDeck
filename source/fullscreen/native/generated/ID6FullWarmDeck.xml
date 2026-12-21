@@ -22,7 +22,7 @@
     <hmiStates>
       <hmiState id="207" text="WarmDeck">
         <components>
-          <label id="1280" text="Engine oil">
+          <label id="1280" text="机油">
             <properties>
               <property id="20" value="28" />
               <property id="21" value="42" />
@@ -38,7 +38,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1281" text="Coolant">
+          <label id="1281" text="冷却液">
             <properties>
               <property id="20" value="431" />
               <property id="21" value="42" />
@@ -54,7 +54,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1282" text="Transmission">
+          <label id="1282" text="变速箱">
             <properties>
               <property id="20" value="834" />
               <property id="21" value="42" />
@@ -80,8 +80,8 @@
           </label>
         </components>
         <optionComponents>
-          <button id="1880" action="5750" model="1880" text="DCT temperature" />
-          <button id="1882" action="5752" model="1882" text="Temperature units" />
+          <button id="1880" action="5750" model="1880" text="变速箱油温" />
+          <button id="1882" action="5752" model="1882" text="温度单位" />
         </optionComponents>
       </hmiState>
     </hmiStates>

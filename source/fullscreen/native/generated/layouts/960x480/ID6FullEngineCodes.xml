@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="248" text="Engine Fault Codes">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="248" text="发动机故障码">
     <entryButton id="1" action="10">
       <properties>
         <property id="23" value="2" />
@@ -30,9 +30,9 @@
       <raDataModel id="603" modelType="Richtext" />
     </models>
     <hmiStates>
-      <hmiState id="203" text="Engine Fault Codes">
+      <hmiState id="203" text="发动机故障码">
         <components>
-          <button id="520" text="Next codes" action="230" selectAction="6230">
+          <button id="520" text="下一页" action="230" selectAction="6230">
             <properties>
               <property id="20" value="471" />
               <property id="21" value="348" />
@@ -40,7 +40,7 @@
               <property id="10" value="58" />
             </properties>
           </button>
-          <button id="523" text="Clear codes" action="232" selectAction="6232">
+          <button id="523" text="清除故障码" action="232" selectAction="6232">
             <properties>
               <property id="20" value="691" />
               <property id="21" value="348" />
@@ -90,9 +90,9 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="217" parentId="203" text="Clear engine codes">
+      <hmiState id="217" parentId="203" text="清除发动机故障码">
         <components>
-          <label id="524" text="Erases stored codes and freeze-frame data.">
+          <label id="524" text="将清除已存储的故障码和冻结帧数据。">
             <properties>
               <property id="20" value="37" />
               <property id="21" value="75" />
@@ -100,7 +100,7 @@
               <property id="10" value="60" />
             </properties>
           </label>
-          <label id="525" text="Park with ignition on and engine off.">
+          <label id="525" text="请停车，保持点火开关打开且发动机关闭。">
             <properties>
               <property id="20" value="37" />
               <property id="21" value="145" />
@@ -108,7 +108,7 @@
               <property id="10" value="60" />
             </properties>
           </label>
-          <button id="527" text="Cancel" action="236" selectAction="6236">
+          <button id="527" text="取消" action="236" selectAction="6236">
             <properties>
               <property id="20" value="104" />
               <property id="21" value="253" />
@@ -116,7 +116,7 @@
               <property id="10" value="70" />
             </properties>
           </button>
-          <button id="526" text="Confirm clear engine codes" action="233" selectAction="6234">
+          <button id="526" text="确认清除发动机故障码" action="233" selectAction="6234">
             <properties>
               <property id="20" value="464" />
               <property id="21" value="253" />

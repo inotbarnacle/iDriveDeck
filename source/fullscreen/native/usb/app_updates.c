@@ -380,7 +380,7 @@ static int publish(const char *tx, const enum staged_action *staged) {
 }
 
 static const char *apply(FILE *file, long end, const char *tx, enum install_mode mode, int *count, int *keep_lock) {
-    const char *invalid = "The USB update has an invalid format.";
+    const char *invalid = "USB 更新文件格式无效。";
     char magic[8];
     uint32_t version, pair_count;
     if (fread(magic, 1, sizeof magic, file) != sizeof magic) return invalid;
@@ -393,23 +393,23 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
     unsigned char actual[64], candidate[64];
     if (!framework_hash(ID6_FRAMEWORKS "/libAppFramework.A.so", actual) ||
         !framework_hash(ID6_FRAMEWORKS "/libCoreFramework.A.so", actual + 32))
-        return "Could not check the iDrive framework.";
+        return "无法校验 iDrive 框架。";
     int match = 0;
     for (uint32_t i = 0; i < pair_count; i++) {
         if (fread(candidate, 1, sizeof candidate, file) != sizeof candidate) return invalid;
         if (memcmp(actual, candidate, sizeof actual) == 0) match = 1;
     }
-    if (!match) return "This update does not support your iDrive firmware.";
-    if (mode == install_fullscreen && !full) return "Use a full-screen USB app package.";
-    if (mode == install_new && full) return "Use the full-screen install option.";
+    if (!match) return "此更新不支持当前 iDrive 固件。";
+    if (mode == install_fullscreen && !full) return "请使用全屏 USB 应用包。";
+    if (mode == install_new && full) return "请使用全屏安装选项。";
     if (full) {
         if (fread(candidate,1,32,file)!=32) return invalid;
         if (!framework_hash(UPDATER "/id6-library-fullscreen-qnx",actual) || memcmp(candidate,actual,32))
-            return "This package needs a matching full-screen library.";
+            return "此安装包需要匹配的全屏运行库。";
     }
 
     const unsigned panel = get_panel();
-    if (!panel) return "Display profile missing. Restage the Library.";
+    if (!panel) return "缺少显示配置，请重新部署运行库。";
     enum staged_action staged[APP_COUNT] = {leave_unchanged};
     unsigned seen[APP_COUNT] = {0};
     long offset;
@@ -425,30 +425,30 @@ static const char *apply(FILE *file, long end, const char *tx, enum install_mode
         if ((panel & mask) && (mode == update_installed || apps[id].allow_new)) {
             app_paths(tx, id, live, stage, backup);
             const int present = installed(&apps[id], live);
-            if (present < 0) return "An app directory could not be checked.";
+            if (present < 0) return "无法检查应用目录。";
             const int eligible = mode != update_installed ? present == 0 :
                                  present == 1 ? older_version(live, version) : 0;
-            if (eligible < 0) return "An installed app could not be checked.";
+            if (eligible < 0) return "无法检查已安装应用。";
             if (eligible) {
                 if (mkdir(stage, 0755) != 0 || !stage_settings(live, stage, version, full))
-                    return "Could not prepare app files. Check free space and try again.";
+                    return "无法准备应用文件，请检查剩余空间后重试。";
                 target = stage;
                 staged[id] = present ? replace_existing : add_missing;
                 ++*count;
             }
         }
         if (!stage_entry(file, end, id, target))
-            return "Could not stage the update. Check free space and the update file.";
+            return "无法暂存更新，请检查剩余空间和更新文件。";
     }
     if (offset != end) return invalid;
-    if (!*count) return mode != update_installed ? "No supported new apps in this package." :
-                                              "No matching installed apps need this update.";
+    if (!*count) return mode != update_installed ? "此安装包中没有受支持的新应用。" :
+                                              "没有需要此更新的已安装应用。";
 
     const int published = publish(tx, staged);
     if (published == 1) return NULL;
-    if (published == 0) return "Update failed. Original apps were restored.";
+    if (published == 0) return "更新失败，已恢复原应用。";
     *keep_lock = 1;
-    return "Update interrupted. Backups kept. Check with the desktop installer.";
+    return "更新中断，备份已保留，请用桌面安装器检查。";
 }
 
 static int create_transaction(char path[PATH_SIZE]) {
@@ -466,27 +466,27 @@ static const char *update(enum install_mode mode, int *count) {
     int fd = -1;
     if (!search_mounts(ID6_FS, "usb", &fd, &st) || !search_mounts(ID6_MNT, "umass", &fd, &st)) {
         if (fd >= 0) close(fd);
-        return "Use one readable USB drive with ID6Apps.update.";
+        return "请插入一个可读取且包含 ID6Apps.update 的 U 盘。";
     }
-    if (fd < 0) return "Put ID6Apps.update at the top of the USB drive.";
+    if (fd < 0) return "请将 ID6Apps.update 放在 U 盘根目录。";
     if (st.st_size <= SIGNATURE_SIZE || st.st_size > BUNDLE_LIMIT) {
         close(fd);
-        return "The USB update file has an invalid size.";
+        return "USB 更新文件大小无效。";
     }
     FILE *media = fdopen(fd, "rb");
     if (!media) {
         close(fd);
-        return "Could not read the USB drive.";
+        return "无法读取 U 盘。";
     }
     if (mkdir(LOCK, 0755) != 0) {
         const int busy = errno == EEXIST;
         fclose(media);
-        return busy ? "An update or install is pending. Check the desktop installer."
-                               : "iDrive app storage is not writable.";
+        return busy ? "有更新或安装正在进行，请用桌面安装器检查。"
+                               : "iDrive 应用存储不可写。";
     }
 
     char tx[PATH_SIZE];
-    const char *result = "Could not prepare iDrive app storage.";
+    const char *result = "无法准备 iDrive 应用存储。";
     int keep_lock = 0;
     if (is_dir(PLUGINS) && create_transaction(tx)) {
         char snapshot[PATH_SIZE];
@@ -501,9 +501,9 @@ static const char *update(enum install_mode mode, int *count) {
                 fseek(local, 0, SEEK_SET) == 0) {
                 const long end = (long)st.st_size - SIGNATURE_SIZE;
                 result = verify(local, end) ? apply(local, end, tx, mode, count, &keep_lock)
-                                            : "Update signature failed. Use the ID6 Apps release file.";
+                                            : "更新签名校验失败，请使用 ID6 Apps 官方发布文件。";
             } else {
-                result = "Could not copy the update. Check the USB drive and free space.";
+                result = "无法复制更新，请检查 U 盘和剩余空间。";
             }
             fclose(local);
             unlink(snapshot);
@@ -516,7 +516,7 @@ static const char *update(enum install_mode mode, int *count) {
     fclose(media);
     if (!keep_lock) {
         if ((unlink(LOCK_RECORD) != 0 && errno != ENOENT) || rmdir(LOCK) != 0)
-            return "Update lock could not be cleared. Check the desktop installer.";
+            return "无法清除更新锁，请用桌面安装器检查。";
     }
     return result;
 }
@@ -532,7 +532,6 @@ int main(int argc, char **argv) {
     int count = 0;
     const char *result = update(mode, &count);
     if (result) puts(result);
-    else printf("%s %d %s. Restart iDrive.\n", mode != update_installed ? "Installed" : "Updated",
-                count, count == 1 ? "app" : "apps");
+    else printf("%s %d 个应用。请重启 iDrive。\n", mode != update_installed ? "已安装" : "已更新", count);
     return result != NULL;
 }

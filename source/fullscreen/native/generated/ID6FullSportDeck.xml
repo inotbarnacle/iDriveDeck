@@ -69,7 +69,7 @@
     <hmiStates>
       <hmiState id="100" text="SportDeck">
         <components>
-          <label id="120" text="Oil temp">
+          <label id="120" text="机油温度">
             <properties>
               <property id="20" value="43" />
               <property id="21" value="51" />
@@ -85,7 +85,7 @@
               <property id="10" value="40" />
             </properties>
           </label>
-          <label id="121" text="Boost">
+          <label id="121" text="增压">
             <properties>
               <property id="20" value="43" />
               <property id="21" value="142" />
@@ -101,7 +101,7 @@
               <property id="10" value="40" />
             </properties>
           </label>
-          <label id="122" text="Oil press">
+          <label id="122" text="机油压力">
             <properties>
               <property id="20" value="43" />
               <property id="21" value="233" />
@@ -117,7 +117,7 @@
               <property id="10" value="40" />
             </properties>
           </label>
-          <label id="123" text="Coolant">
+          <label id="123" text="冷却液">
             <properties>
               <property id="20" value="43" />
               <property id="21" value="324" />
@@ -133,7 +133,7 @@
               <property id="10" value="40" />
             </properties>
           </label>
-          <label id="130" text="Power">
+          <label id="130" text="功率">
             <properties>
               <property id="20" value="404" />
               <property id="21" value="37" />
@@ -157,7 +157,7 @@
               <property id="10" value="43" />
             </properties>
           </label>
-          <label id="131" text="Torque">
+          <label id="131" text="扭矩">
             <properties>
               <property id="20" value="404" />
               <property id="21" value="200" />
@@ -189,7 +189,7 @@
               <property id="10" value="48" />
             </properties>
           </label>
-          <label id="132" text="G-force">
+          <label id="132" text="G 值">
             <properties>
               <property id="20" value="845" />
               <property id="21" value="22" />
@@ -197,7 +197,7 @@
               <property id="10" value="40" />
             </properties>
           </label>
-          <label id="160" text="Lateral">
+          <label id="160" text="横向">
             <properties>
               <property id="20" value="845" />
               <property id="21" value="301" />
@@ -213,7 +213,7 @@
               <property id="10" value="39" />
             </properties>
           </label>
-          <label id="161" text="Longitudinal">
+          <label id="161" text="纵向">
             <properties>
               <property id="20" value="845" />
               <property id="21" value="342" />
@@ -237,7 +237,7 @@
               <property id="10" value="36" />
             </properties>
           </label>
-          <button id="301" action="11" text="Power max (HP)" selectAction="8130">
+          <button id="301" action="11" text="最大功率 (HP)" selectAction="8130">
             <properties>
               <property id="20" value="48" />
               <property id="21" value="364" />
@@ -245,7 +245,7 @@
               <property id="10" value="58" />
             </properties>
           </button>
-          <button id="302" action="12" text="Torque max (Nm)" selectAction="8131">
+          <button id="302" action="12" text="最大扭矩 (Nm)" selectAction="8131">
             <properties>
               <property id="20" value="285" />
               <property id="21" value="364" />
@@ -253,7 +253,7 @@
               <property id="10" value="58" />
             </properties>
           </button>
-          <button id="303" action="40" text="Units: Metric" selectAction="8132">
+          <button id="303" action="40" text="单位：公制" selectAction="8132">
             <properties>
               <property id="20" value="522" />
               <property id="21" value="364" />
@@ -261,7 +261,7 @@
               <property id="10" value="58" />
             </properties>
           </button>
-          <button id="304" action="41" text="Units: Imperial" selectAction="8133">
+          <button id="304" action="41" text="单位：英制" selectAction="8133">
             <properties>
               <property id="20" value="759" />
               <property id="21" value="364" />
@@ -269,7 +269,7 @@
               <property id="10" value="58" />
             </properties>
           </button>
-          <button id="305" action="42" text="Reset Peak G" selectAction="8134">
+          <button id="305" action="42" text="重置峰值 G" selectAction="8134">
             <properties>
               <property id="20" value="996" />
               <property id="21" value="364" />
@@ -279,7 +279,7 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="101" parentId="100" text="Power max (HP)">
+      <hmiState id="101" parentId="100" text="最大功率 (HP)">
         <components>
           <label id="389" model="110" />
           <button id="390" action="20" text="240 HP" selectAction="8135">
@@ -332,7 +332,7 @@
           </button>
         </components>
       </hmiState>
-      <hmiState id="102" parentId="100" text="Torque max (Nm)">
+      <hmiState id="102" parentId="100" text="最大扭矩 (Nm)">
         <components>
           <label id="399" model="110" />
           <button id="400" action="30" text="350 Nm" selectAction="8141">

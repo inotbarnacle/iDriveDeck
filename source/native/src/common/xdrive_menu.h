@@ -57,7 +57,7 @@ class XDriveControlApp : public bmw::PluginApp {
         if (reply_ >= 0 || child_ > 0) return false;
         int channel[2];
         if (pipe(channel) != 0) {
-            publish(50u,"Could not open the diagnostic channel.");
+            publish(50u,"无法打开诊断通道。");
             return false;
         }
         const DiagnosticGateway gateway(ID6_XDRIVE_PATH "/gateway-ip.txt");
@@ -70,13 +70,13 @@ class XDriveControlApp : public bmw::PluginApp {
         close(channel[1]);
         if (child_ <= 0) {
             close(channel[0]);
-            publish(50u,"Could not start xDrive diagnostics.");
+            publish(50u,"无法启动 xDrive 诊断。");
             return false;
         }
         reply_ = channel[0];
         used_ = 0;
         ++generation_;
-        publish(50u,status ? "Reading transfer case..." : awd ? "Requesting AWD..." : "Requesting RWD...");
+        publish(50u,status ? "正在读取分动箱…" : awd ? "正在请求四驱…" : "正在请求后驱…");
         schedule();
         return true;
     }
@@ -85,7 +85,7 @@ class XDriveControlApp : public bmw::PluginApp {
     bool changeDrive(bool awd) {
         reap();
         if (reply_ >= 0 || child_ > 0)
-            publish(50u,"Diagnostics are still running. Confirm again when they finish.");
+            publish(50u,"诊断仍在运行，完成后请再次确认。");
         else request(false,awd);
         return true;
     }
@@ -107,8 +107,8 @@ class XDriveControlApp : public bmw::PluginApp {
         lastReport_ = bd_mono_ms();
         report_.controller[sizeof report_.controller-1] = 0;
         report_.message[sizeof report_.message-1] = 0;
-        publish(51u,report_.mode == XDRIVE_AWD ? "All-wheel drive" :
-                    report_.mode == XDRIVE_RWD ? "Rear-wheel drive" : "Mode unavailable");
+        publish(51u,report_.mode == XDRIVE_AWD ? "四轮驱动" :
+                    report_.mode == XDRIVE_RWD ? "后轮驱动" : "模式不可用");
         publish(52u,report_.controller);
         publish(50u,report_.message);
     }
@@ -140,7 +140,7 @@ public:
         action.m_exec = &Action::execImpl<XDriveControlApp,&XDriveControlApp::focus>;
         addHandler(100u,1u,action);
         publish(50u,"");
-        publish(51u,"Awaiting mode");
+        publish(51u,"等待模式");
         publish(52u,"");
         if (child_ > 0) schedule();
         return true;
@@ -169,10 +169,10 @@ public:
             if (used_ == sizeof report_) {
                 closeReply();
                 if (report_.magic == XDRIVE_REPORT_MAGIC) showReport();
-                else publish(50u,"The xDrive worker returned an unsupported response.");
+                else publish(50u,"xDrive 服务返回了不支持的响应。");
             } else if (count == 0 || (count < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) {
                 closeReply();
-                publish(50u,"The xDrive worker ended before reporting a result.");
+                publish(50u,"xDrive 服务未返回结果即结束。");
             }
         }
         reap();

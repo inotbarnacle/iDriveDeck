@@ -34,7 +34,7 @@
     <hmiStates>
       <hmiState id="202" text="MHD+ Suite">
         <components>
-          <button id="840" text="Map 1" action="240" selectAction="6240">
+          <button id="840" text="程序 1" action="240" selectAction="6240">
             <properties>
               <property id="20" value="30" />
               <property id="21" value="50" />
@@ -42,7 +42,7 @@
               <property id="10" value="138" />
             </properties>
           </button>
-          <button id="841" text="Map 2" action="241" selectAction="6241">
+          <button id="841" text="程序 2" action="241" selectAction="6241">
             <properties>
               <property id="20" value="201" />
               <property id="21" value="50" />
@@ -50,7 +50,7 @@
               <property id="10" value="138" />
             </properties>
           </button>
-          <button id="842" text="Map 3" action="242" selectAction="6242">
+          <button id="842" text="程序 3" action="242" selectAction="6242">
             <properties>
               <property id="20" value="373" />
               <property id="21" value="50" />
@@ -58,7 +58,7 @@
               <property id="10" value="138" />
             </properties>
           </button>
-          <button id="843" text="Map 4" action="243" selectAction="6243">
+          <button id="843" text="程序 4" action="243" selectAction="6243">
             <properties>
               <property id="20" value="544" />
               <property id="21" value="50" />
@@ -66,7 +66,7 @@
               <property id="10" value="138" />
             </properties>
           </button>
-          <button id="844" text="Exhaust open" action="244" selectAction="6244">
+          <button id="844" text="排气阀开" action="244" selectAction="6244">
             <properties>
               <property id="20" value="30" />
               <property id="21" value="206" />
@@ -74,7 +74,7 @@
               <property id="10" value="52" />
             </properties>
           </button>
-          <button id="845" text="Exhaust auto" action="245" selectAction="6245">
+          <button id="845" text="排气阀自动" action="245" selectAction="6245">
             <properties>
               <property id="20" value="256" />
               <property id="21" value="206" />
@@ -82,7 +82,7 @@
               <property id="10" value="52" />
             </properties>
           </button>
-          <button id="846" text="Exhaust closed" action="246" selectAction="6246">
+          <button id="846" text="排气阀关" action="246" selectAction="6246">
             <properties>
               <property id="20" value="482" />
               <property id="21" value="206" />
@@ -90,7 +90,7 @@
               <property id="10" value="52" />
             </properties>
           </button>
-          <button id="847" text="Max cooling off" action="247" selectAction="6247">
+          <button id="847" text="最大冷却关" action="247" selectAction="6247">
             <properties>
               <property id="20" value="30" />
               <property id="21" value="270" />
@@ -98,7 +98,7 @@
               <property id="10" value="52" />
             </properties>
           </button>
-          <button id="848" text="Max cooling on" action="248" selectAction="6248">
+          <button id="848" text="最大冷却开" action="248" selectAction="6248">
             <properties>
               <property id="20" value="370" />
               <property id="21" value="270" />

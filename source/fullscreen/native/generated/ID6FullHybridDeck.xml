@@ -26,7 +26,7 @@
     <hmiStates>
       <hmiState id="100" text="HybridDeck">
         <components>
-          <label id="220" text="HV charge">
+          <label id="220" text="高压电池电量">
             <properties>
               <property id="20" value="56" />
               <property id="21" value="72" />
@@ -42,7 +42,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="227" text="Battery power">
+          <label id="227" text="电池功率">
             <properties>
               <property id="20" value="334" />
               <property id="21" value="72" />
@@ -58,7 +58,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="226" text="Battery health">
+          <label id="226" text="电池健康">
             <properties>
               <property id="20" value="612" />
               <property id="21" value="72" />
@@ -74,7 +74,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="221" text="Pack voltage">
+          <label id="221" text="电池电压">
             <properties>
               <property id="20" value="890" />
               <property id="21" value="72" />
@@ -90,7 +90,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="222" text="Pack current">
+          <label id="222" text="电池电流">
             <properties>
               <property id="20" value="56" />
               <property id="21" value="248" />
@@ -106,7 +106,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="223" text="Battery coolant">
+          <label id="223" text="电池冷却液">
             <properties>
               <property id="20" value="334" />
               <property id="21" value="248" />
@@ -122,7 +122,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="224" text="Engine coolant">
+          <label id="224" text="发动机冷却液">
             <properties>
               <property id="20" value="612" />
               <property id="21" value="248" />
@@ -138,7 +138,7 @@
               <property id="10" value="45" />
             </properties>
           </label>
-          <label id="225" text="12 V module voltage">
+          <label id="225" text="12V 模组电压">
             <properties>
               <property id="20" value="890" />
               <property id="21" value="248" />
@@ -162,7 +162,7 @@
               <property id="10" value="46" />
             </properties>
           </label>
-          <button id="21" action="21" text="Refresh" selectAction="8129">
+          <button id="21" action="21" text="刷新" selectAction="8129">
             <properties>
               <property id="20" value="62" />
               <property id="21" value="100" />

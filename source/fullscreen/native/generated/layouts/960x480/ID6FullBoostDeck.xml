@@ -514,7 +514,7 @@
     <hmiStates>
       <hmiState id="200" text="BoostDeck">
         <components>
-          <button id="910" text="Settings" action="214" selectAction="6214">
+          <button id="910" text="设置" action="214" selectAction="6214">
             <properties>
               <property id="20" value="543" />
               <property id="21" value="18" />
@@ -522,7 +522,7 @@
               <property id="10" value="43" />
             </properties>
           </button>
-          <label id="1000" text="Gauge 1">
+          <label id="1000" text="仪表 1">
             <properties>
               <property id="20" value="20" />
               <property id="21" value="42" />
@@ -538,7 +538,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1001" text="Gauge 2">
+          <label id="1001" text="仪表 2">
             <properties>
               <property id="20" value="308" />
               <property id="21" value="42" />
@@ -554,7 +554,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1002" text="Gauge 3">
+          <label id="1002" text="仪表 3">
             <properties>
               <property id="20" value="596" />
               <property id="21" value="42" />
@@ -570,7 +570,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1003" text="Gauge 4">
+          <label id="1003" text="仪表 4">
             <properties>
               <property id="20" value="20" />
               <property id="21" value="180" />
@@ -586,7 +586,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1004" text="Gauge 5">
+          <label id="1004" text="仪表 5">
             <properties>
               <property id="20" value="308" />
               <property id="21" value="180" />
@@ -602,7 +602,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1005" text="Gauge 6">
+          <label id="1005" text="仪表 6">
             <properties>
               <property id="20" value="596" />
               <property id="21" value="180" />
@@ -618,7 +618,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1006" text="Gauge 7">
+          <label id="1006" text="仪表 7">
             <properties>
               <property id="20" value="20" />
               <property id="21" value="318" />
@@ -634,7 +634,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1007" text="Gauge 8">
+          <label id="1007" text="仪表 8">
             <properties>
               <property id="20" value="308" />
               <property id="21" value="318" />
@@ -650,7 +650,7 @@
               <property id="10" value="65" />
             </properties>
           </label>
-          <label id="1008" text="Gauge 9">
+          <label id="1008" text="仪表 9">
             <properties>
               <property id="20" value="596" />
               <property id="21" value="318" />
@@ -676,14 +676,14 @@
           </label>
         </components>
         <optionComponents>
-          <button id="911" text="BoostDeck settings" action="214" />
+          <button id="911" text="BoostDeck 设置" action="214" />
         </optionComponents>
       </hmiState>
-      <hmiState id="214" parentId="200" text="BoostDeck settings">
+      <hmiState id="214" parentId="200" text="BoostDeck 设置">
         <components>
           <label id="923" model="1899" />
-          <button id="920" text="Configure gauges" action="215" />
-          <button id="1880" action="5750" model="1880" text="DCT temperature" />
+          <button id="920" text="配置仪表" action="215" />
+          <button id="1880" action="5750" model="1880" text="变速箱油温" />
           <button id="930" action="2160" text="" model="1800" />
           <button id="931" action="2161" text="" model="1801" />
           <button id="932" action="2162" text="" model="1802" />
@@ -695,7 +695,7 @@
           <button id="938" action="2168" text="" model="1808" />
         </components>
       </hmiState>
-      <hmiState id="215" parentId="214" text="Configure gauges">
+      <hmiState id="215" parentId="214" text="配置仪表">
         <components>
           <button id="950" action="4580" text="" model="1820" />
           <button id="951" action="4581" text="" model="1821" />
@@ -708,40 +708,40 @@
           <button id="958" action="4588" text="" model="1828" />
         </components>
       </hmiState>
-      <hmiState id="2160" parentId="214" text="Pressure">
+      <hmiState id="2160" parentId="214" text="压力">
         <components>
           <button id="3500" action="4000" text="psi" />
           <button id="3501" action="4001" text="bar" />
           <button id="3502" action="4002" text="kPa" />
         </components>
       </hmiState>
-      <hmiState id="2161" parentId="214" text="Speed">
+      <hmiState id="2161" parentId="214" text="车速">
         <components>
           <button id="3516" action="4016" text="mph" />
           <button id="3517" action="4017" text="km/h" />
         </components>
       </hmiState>
-      <hmiState id="2162" parentId="214" text="Temperature">
+      <hmiState id="2162" parentId="214" text="温度">
         <components>
-          <button id="3532" action="4032" text="Fahrenheit" />
-          <button id="3533" action="4033" text="Celsius" />
+          <button id="3532" action="4032" text="华氏度" />
+          <button id="3533" action="4033" text="摄氏度" />
         </components>
       </hmiState>
-      <hmiState id="2163" parentId="214" text="Gauge style">
+      <hmiState id="2163" parentId="214" text="仪表样式">
         <components>
-          <button id="3548" action="4048" text="Bars" />
-          <button id="3549" action="4049" text="Circular dials" />
+          <button id="3548" action="4048" text="条形" />
+          <button id="3549" action="4049" text="圆形表盘" />
         </components>
       </hmiState>
-      <hmiState id="2164" parentId="214" text="Alert mode">
+      <hmiState id="2164" parentId="214" text="报警方式">
         <components>
-          <button id="3564" action="4064" text="Screen + soft chime" />
-          <button id="3565" action="4065" text="Screen only" />
+          <button id="3564" action="4064" text="屏幕 + 提示音" />
+          <button id="3565" action="4065" text="仅屏幕" />
         </components>
       </hmiState>
-      <hmiState id="2165" parentId="214" text="Coolant high">
+      <hmiState id="2165" parentId="214" text="冷却液高温">
         <components>
-          <button id="3580" action="4080" text="Off" />
+          <button id="3580" action="4080" text="关闭" />
           <button id="3581" action="4081" text="220 °F" />
           <button id="3582" action="4082" text="225 °F" />
           <button id="3583" action="4083" text="230 °F" />
@@ -753,9 +753,9 @@
           <button id="3589" action="4089" text="260 °F" />
         </components>
       </hmiState>
-      <hmiState id="2166" parentId="214" text="Oil temp high">
+      <hmiState id="2166" parentId="214" text="机油温度高">
         <components>
-          <button id="3596" action="4096" text="Off" />
+          <button id="3596" action="4096" text="关闭" />
           <button id="3597" action="4097" text="220 °F" />
           <button id="3598" action="4098" text="225 °F" />
           <button id="3599" action="4099" text="230 °F" />
@@ -767,9 +767,9 @@
           <button id="3605" action="4105" text="260 °F" />
         </components>
       </hmiState>
-      <hmiState id="2167" parentId="214" text="Oil pressure low">
+      <hmiState id="2167" parentId="214" text="机油压力低">
         <components>
-          <button id="3612" action="4112" text="Off" />
+          <button id="3612" action="4112" text="关闭" />
           <button id="3613" action="4113" text="5 psi" />
           <button id="3614" action="4114" text="10 psi" />
           <button id="3615" action="4115" text="15 psi" />
@@ -777,43 +777,43 @@
           <button id="3617" action="4117" text="25 psi" />
         </components>
       </hmiState>
-      <hmiState id="2168" parentId="214" text="Engine profile">
+      <hmiState id="2168" parentId="214" text="发动机类型">
         <components>
-          <button id="3628" action="4128" text="Gasoline" />
-          <button id="3629" action="4129" text="Diesel" />
+          <button id="3628" action="4128" text="汽油" />
+          <button id="3629" action="4129" text="柴油" />
         </components>
       </hmiState>
-      <hmiState id="2180" parentId="215" text="Choose a gauge">
+      <hmiState id="2180" parentId="215" text="选择仪表信号">
         <components>
           <label id="2999" model="1898" />
-          <button id="3000" action="4500" text="Boost" />
-          <button id="3001" action="4501" text="AFR" />
-          <button id="3002" action="4502" text="Timing" />
-          <button id="3003" action="4503" text="Intake air" />
-          <button id="3004" action="4504" text="Trans temp" />
-          <button id="3005" action="4505" text="Rail pressure" />
-          <button id="3006" action="4506" text="Oil pressure" />
-          <button id="3007" action="4507" text="Coolant" />
-          <button id="3008" action="4508" text="Active ethanol" />
-          <button id="3009" action="4509" text="Oil temp" />
-          <button id="3010" action="4510" text="Voltage" />
-          <button id="3011" action="4511" text="Engine RPM" />
-          <button id="3012" action="4512" text="Speed" />
-          <button id="3013" action="4513" text="Engine load" />
-          <button id="3014" action="4514" text="Manifold abs." />
-          <button id="3015" action="4515" text="Air flow" />
-          <button id="3016" action="4516" text="Throttle" />
-          <button id="3017" action="4517" text="Barometric" />
-          <button id="3018" action="4518" text="Outside air" />
-          <button id="3019" action="4519" text="Fuel rate" />
-          <button id="3020" action="4520" text="Fuel level" />
-          <button id="3021" action="4521" text="Accel. pedal" />
-          <button id="3022" action="4522" text="Spark advance" />
-          <button id="3023" action="4523" text="Absolute load" />
-          <button id="3024" action="4524" text="Lambda target" />
-          <button id="3025" action="4525" text="Catalyst temp" />
-          <button id="3026" action="4526" text="Throttle target" />
-          <button id="3027" action="4527" text="Intercooler coolant" />
+          <button id="3000" action="4500" text="增压" />
+          <button id="3001" action="4501" text="空燃比" />
+          <button id="3002" action="4502" text="点火角" />
+          <button id="3003" action="4503" text="进气温度" />
+          <button id="3004" action="4504" text="变速箱油温" />
+          <button id="3005" action="4505" text="燃油轨压" />
+          <button id="3006" action="4506" text="机油压力" />
+          <button id="3007" action="4507" text="冷却液" />
+          <button id="3008" action="4508" text="乙醇含量" />
+          <button id="3009" action="4509" text="机油温度" />
+          <button id="3010" action="4510" text="电压" />
+          <button id="3011" action="4511" text="发动机转速" />
+          <button id="3012" action="4512" text="车速" />
+          <button id="3013" action="4513" text="发动机负荷" />
+          <button id="3014" action="4514" text="进气歧管压力" />
+          <button id="3015" action="4515" text="空气流量" />
+          <button id="3016" action="4516" text="节气门" />
+          <button id="3017" action="4517" text="大气压力" />
+          <button id="3018" action="4518" text="车外温度" />
+          <button id="3019" action="4519" text="燃油流量" />
+          <button id="3020" action="4520" text="燃油液位" />
+          <button id="3021" action="4521" text="油门踏板" />
+          <button id="3022" action="4522" text="点火提前角" />
+          <button id="3023" action="4523" text="绝对负荷" />
+          <button id="3024" action="4524" text="目标空燃比" />
+          <button id="3025" action="4525" text="催化器温度" />
+          <button id="3026" action="4526" text="目标节气门" />
+          <button id="3027" action="4527" text="中冷器水温" />
         </components>
       </hmiState>
     </hmiStates>
