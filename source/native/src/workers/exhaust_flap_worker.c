@@ -25,6 +25,17 @@ static unsigned number(const char *s, unsigned lo, unsigned hi) {
 #include <fcntl.h>
 
 /* The result is out: end the plugin's pipe now, before the link's bounded close. */
+/* A short reason after the code for the refusals users ask about most. */
+static const char *nrc_hint(unsigned nrc) {
+    switch (nrc) {
+    case 0x22: return " - conditions not correct: park the car with the engine running";
+    case 0x33: return " - security access denied";
+    case 0x7e:
+    case 0x7f: return " - not supported in the active diagnostic session";
+    default:   return "";
+    }
+}
+
 static void result_done(void) {
     int null;
     fflush(stdout);
@@ -84,7 +95,7 @@ int main(int argc, char **argv) {
             n = diag_link_request(&link, 0x12, s55[mode - 1], 8u,
                                   prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
         if (n >= 3) printf("Confirmed: %s\n", labels[mode]);
-        else if (n == -2) printf("%s refused by DME (NRC %02X)\n", labels[mode], negative);
+        else if (n == -2) printf("%s refused by DME (NRC %02X%s)\n", labels[mode], negative, nrc_hint(negative));
         else printf("%s: no DME reply\n", labels[mode]);
     } else puts("Diagnostic gateway unavailable");
     result_done();

@@ -248,6 +248,11 @@ class DriveAppsTest(unittest.TestCase):
                 with self.subTest(worker=worker, replies=replies):
                     self.run_worker(worker, ["--flap", "1"], [("2f60fd0314fe", replies)])
 
+    def test_flap_refusal_explains_conditions_not_correct(self):
+        result = self.run_worker("exhaust-flap", ["--flap", "1"], [("2f60fd0314fe", ["7f2f22"])])
+        self.assertEqual(result, "Exhaust open refused by DME (NRC 22 - conditions not correct: "
+                                 "park the car with the engine running)\n")
+
     def test_beamer_stops_above_limit_without_requesting_gear(self):
         result = self.run_worker("beamer", ["0"], [
             ("22f150", ["62f15010203040"]), ("22d542", ["62d54201"]),
