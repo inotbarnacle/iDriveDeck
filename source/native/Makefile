@@ -30,6 +30,9 @@ build:
 build/boost-deck: src/workers/boost_deck_worker.c src/common/dct_temperature.h $(WORKER_COMMON) | build
 	$(HOST_LINK) $(filter %.c,$^) -lm -o $@
 
+build/sport-deck: src/workers/sport_deck_worker.c src/ipc/sport_frame.h $(WORKER_COMMON) | build
+	$(HOST_LINK) $(filter %.c,$^) -lm -o $@
+
 build/shift-deck: src/workers/shift_deck_worker.c $(WORKER_COMMON) | build
 	$(HOST_LINK) $(filter %.c,$^) -lm -o $@
 
@@ -193,8 +196,9 @@ build/test-dpf-capabilities: tests/test_obd_capabilities.c src/common/obd_capabi
 build/test-dpf-regen: tests/test_dpf_regen_capabilities.c src/common/dpf_regen_capabilities.c src/common/obd_capabilities.c | build
 	$(CC) $(CFLAGS) -Isrc/common $(filter %.c,$^) -o $@
 
-test-contributed: build/test-sport-deck build/test-dpf build/test-dpf-capabilities build/test-dpf-regen
+test-contributed: build/test-sport-deck build/sport-deck build/test-dpf build/test-dpf-capabilities build/test-dpf-regen
 	./build/test-sport-deck
+	cd tests && $(PYTHON) -B test_sport_oil.py
 	./build/test-dpf
 	./build/test-dpf-capabilities
 	./build/test-dpf-regen

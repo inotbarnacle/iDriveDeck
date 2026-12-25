@@ -81,7 +81,7 @@ static int read_did(struct diag_link *link, unsigned ecu, unsigned did, double *
 
 /* dids[] index of the EGS transmission-temperature read (DA12 by default; identify_egs may
  * replace both the DID and its decode, same as identify_dme does for the DME slots). */
-enum { TRANS_SLOT = 5 };
+enum { TRANS_SLOT = 5, OIL_SLOT = 7 }; /* OIL_SLOT: dids[] index of 586F oil pressure */
 
 /* Reads 22 F150 on the DME once per connection. A car reporting an SGBD that dme_signal_table.h has a
  * row for reads only that row's DIDs, with its scaling; a signal the row lacks is read from its PID where
@@ -330,7 +330,8 @@ int main(int argc, char **argv) {
                 if (no_default_dids && i != TRANS_SLOT && !scale[i].present) continue;
                 /* The PID answers for these four slots until the car refuses it. */
                 if (i && (pid_first_slots & (1u << (i-1))) && !pid_refused[i-1] && !scale[i].present) continue;
-                if (!(selected & (1u << (i ? i-1 : BD_BOOST)))) continue;
+                /* Ambient (i == 0) serves both boost and oil pressure, which are absolute readings. */
+                if (!(selected & (i ? 1u << (i-1) : (1u << BD_BOOST) | (1u << BD_OIL)))) continue;
                 if (no_trans && i == TRANS_SLOT) continue;
                 if (start < failed_until[i]) continue;
                 if (!full_scan && periods[i] && start < due[i]) continue;
@@ -384,6 +385,17 @@ int main(int argc, char **argv) {
                     if (!have_ambient || bd_mono_ms()-ambient_time > 1800) continue;
                     v = (v-ambient) * .145037738; /* kPa absolute - measured ambient -> gauge psi */
                 }
+                if (i == OIL_SLOT) {
+                    /* 586F is the sensor's absolute pressure (about 1 bar / 14.7 psi with the engine off).
+                     * Show gauge pressure: subtract ambient, measured by the DME DID or the 01 33 PID,
+                     * else one standard atmosphere, and never show less than zero. */
+                    double ambient_kpa = 101.325;
+                    if (have_ambient && bd_mono_ms()-ambient_time <= 1800) ambient_kpa = ambient;
+                    else if ((f.valid & (1u<<BD_BARO)) && bd_mono_ms()-observed[BD_BARO] < BD_TEMP_STALE_MS)
+                        ambient_kpa = f.value[BD_BARO];
+                    v -= ambient_kpa / 100.0; /* kPa -> bar */
+                    if (v < 0) v = 0;
+                }
                 if (i == 2) v *= 14.7; /* measured lambda -> gasoline-equivalent AFR */
                 did_values |= 1u << (i-1);
                 f.value[i-1]=v; observed[i-1]=bd_mono_ms(); f.valid |= 1u << (i-1);
@@ -406,8 +418,12 @@ int main(int argc, char **argv) {
             }
             const int have_did_boost = (f.valid & did_values & (1u<<BD_BOOST)) &&
                                        bd_mono_ms()-observed[BD_BOOST] < BD_STALE_MS;
-            /* Mode 01 boost needs barometric pressure. The proprietary path already has it. */
-            const unsigned wanted = selected | ((selected & (1u<<BD_BOOST)) && !have_did_boost ? (1u<<BD_BARO) : 0);
+            /* Mode 01 boost needs barometric pressure. The proprietary path already has it.
+             * Oil pressure uses it to convert absolute to gauge when the DME's ambient DID is not read. */
+            const unsigned wanted = selected |
+                ((selected & (1u<<BD_BOOST)) && !have_did_boost ? (1u<<BD_BARO) : 0) |
+                ((selected & (1u<<BD_OIL)) && !(have_ambient && bd_mono_ms()-ambient_time <= 1800) ?
+                 (1u<<BD_BARO) : 0);
             for (i=0; up && !stopped && diag_running &&
                       i < sizeof obd_pids / sizeof obd_pids[0]; ++i) {
                 const unsigned k = obd_pids[i].slot;

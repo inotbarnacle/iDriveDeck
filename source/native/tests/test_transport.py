@@ -46,6 +46,10 @@ DME9X2_VALUES = {0xF150: bytes.fromhex("0f3690"), 0xEF51: bytes.fromhex("0c80"),
                   0x4C97: bytes.fromhex("2c00"), 0xEC3F: bytes.fromhex("1400")}
 # An EGS F150 index this repo has calibration for (GSZFBCE, see egs_signal_table.h): the DME side
 # answers an index not in dme_signal_table.h, so it keeps the dme8ff_r default throughout.
+# S63TU_R0 (F10 M5): a row with no ambient or boost DID, so oil pressure (586F, absolute) is made
+# gauge with the 01 33 barometric PID, answered here as 80 kPa (high altitude).
+S63TU_VALUES = dict(VALUES)
+S63TU_VALUES[0xF150] = {0x12: bytes.fromhex("0f1a10"), 0x18: bytes.fromhex("000000")}
 EGS_OVERRIDE_VALUES = dict(VALUES)
 EGS_OVERRIDE_VALUES[0xF150] = {0x12: bytes.fromhex("0f2422"), 0x18: bytes.fromhex("0f25d0")}
 EGS_OVERRIDE_VALUES[0x6000] = bytes.fromhex("82")
@@ -123,6 +127,9 @@ class TransportTest(unittest.TestCase):
                             conn.sendall(frame(1, bytes.fromhex(reply)))
                             continue
                         if length == 4 and req[2] == 0x01:
+                            if mode == "s63tu" and req[3] == 0x33:
+                                conn.sendall(frame(1, bytes.fromhex("12f4413350")))  # 80 kPa
+                                continue
                             if mode in ("unknown_sgbd", "no_row_sgbd"):
                                 pid = req[3]
                                 data = {0x05: "50", 0x0F: "50", 0x0B: "96", 0x33: "65", 0x23: "03e8"}.get(pid)
@@ -169,6 +176,7 @@ class TransportTest(unittest.TestCase):
                                      EGS_OVERRIDE_VALUES if mode == "gszfbce" else \
                                      UNKNOWN_SGBD_VALUES if mode.startswith("unknown_sgbd") else \
                                      DIESEL_VALUES if mode == "diesel_sgbd" else \
+                                     S63TU_VALUES if mode == "s63tu" else \
                                      NO_ROW_VALUES if mode == "no_row_sgbd" else VALUES
                             payload = values[did]
                             if did == 0xF150 and isinstance(payload, dict):
@@ -225,7 +233,7 @@ class TransportTest(unittest.TestCase):
         self.assertAlmostEqual(values[3], 49.5)
         self.assertAlmostEqual(values[4], 94)
         self.assertAlmostEqual(float(p[15]), 89.14)
-        self.assertAlmostEqual(float(p[17]), 2.497)
+        self.assertAlmostEqual(float(p[17]), 2.497 - 0x63ca / 256 / 100, places=3)  # absolute - ambient = gauge bar
         self.assertAlmostEqual(float(p[19]), 33.25, places=1)  # the DME8FF_R row uses -273.14
 
     def test_rpm_only_requests_the_selected_standard_pid(self):
@@ -254,8 +262,27 @@ class TransportTest(unittest.TestCase):
         self.assertAlmostEqual(float(p[11]), 0xaa*.75-48)
         self.assertAlmostEqual(float(p[13]), 94)    # EGS transmission temperature: no override here
         self.assertAlmostEqual(float(p[15]), 0x1388*.02)
-        self.assertAlmostEqual(float(p[17]), 0x09c4*.001)
+        self.assertAlmostEqual(float(p[17]), 0x09c4*.001 - 0x0c80*.0125/100)  # absolute - ambient = gauge bar
         self.assertAlmostEqual(float(p[19]), 0x2c00/128.0)
+
+    def test_oil_pressure_is_gauge_using_barometric_pid_without_an_ambient_did(self):
+        """Oil pressure (586F) is absolute: about 1 bar with the engine off. With no ambient DID in
+        the car's row, the 01 33 barometric PID is subtracted, so the gauge reads 0 at rest."""
+        p, requests, _ = self.run_collector("s63tu", cycles=40)
+        self.assertNotIn(bytes.fromhex("f412224201"), requests)  # the row has no ambient DID
+        self.assertIn(bytes.fromhex("f4120133"), requests)
+        self.assertAlmostEqual(float(p[17]), 0x09c1*.001 - 0.80, places=3)
+
+    def test_oil_pressure_does_not_read_below_zero(self):
+        values = dict(VALUES)
+        values[0x586F] = bytes.fromhex("03d0")  # 0.976 bar absolute: sensor tolerance, engine off
+        old = VALUES.copy()
+        VALUES.update(values)
+        try:
+            p, _, _ = self.run_collector()
+        finally:
+            VALUES.clear(); VALUES.update(old)
+        self.assertEqual(float(p[17]), 0)  # ambient here is 99.8 kPa: 0.976 - 0.998 is shown as 0
 
     def test_egs_f150_identification_switches_the_transmission_temperature_did(self):
         """A 22 F150 reply for an SGBD in egs_signal_table.h (here, GSZFBCE) is read instead of
