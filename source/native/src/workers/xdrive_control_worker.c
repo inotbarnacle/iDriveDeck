@@ -32,8 +32,8 @@ int main(int argc, char **argv)
     struct xdrive_report report;
     memset(&report, 0, sizeof report);
     report.magic = XDRIVE_REPORT_MAGIC;
-    struct diag_link_cfg cfg = {request.host, request.port,
-        request.status_only ? DIAG_AUTO : DIAG_HSFZ, DIAG_ONESHOT, "xdrivectl", 0};
+    /* HSFZ when OBD is plugged in, else the head unit's MOST tunnel (no OBD needed). */
+    struct diag_link_cfg cfg = {request.host, request.port, DIAG_AUTO_XDRIVE, DIAG_ONESHOT, "xdrivectl", 0};
     struct diag_link link;
     diag_link_signals();
     diag_link_init(&link, &cfg);
