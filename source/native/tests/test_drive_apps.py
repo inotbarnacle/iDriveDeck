@@ -237,10 +237,25 @@ class DriveAppsTest(unittest.TestCase):
         ):
             for nrc in refusals:
                 with self.subTest(worker=worker, value=value, nrc=nrc):
+                    identify = [("22f150", ["62f1500f17f0"])] if worker == "exhaust-flap" else []   # an N55: one DME
                     result = self.run_worker(worker, ["--flap", value], [
                         (short, ["7f2f" + nrc]), (retry, ["6f60fd03"]),
-                    ])
+                    ] + identify)
                     self.assertRegex(result, r"accepted by DME|Confirmed:")
+
+    def test_s63_flap_goes_to_both_dmes(self):
+        """S63TU (master 22 F150 = 0F1A10): the request the master took goes to the second DME too."""
+        for value, short, retry in (("1", "2f60fd0314fe", "2f60fd0319990aff"), ("2", "2f60fd032328", "2f60fd03e6660aff")):
+            with self.subTest(value=value):
+                result = self.run_worker("exhaust-flap", ["--flap", value], [
+                    (short, ["7f2f13"]), (retry, ["6f60fd03"]),
+                    ("22f150", ["62f1500f1a10"]), (retry, ["6f60fd03"]),
+                ], targets=["12", "12", "12", "13"], stream="stderr")
+                self.assertIn("Second DME (0x13): confirmed", result)
+        result = self.run_worker("exhaust-flap", ["--flap", "0"], [
+            ("2f60fd00", ["6f60fd00"]), ("22f150", ["62f1500f1a10"]), ("2f60fd00", ["7f2f22"]),
+        ], targets=["12", "12", "13"], stream="stderr")
+        self.assertIn("Second DME (0x13): refused (NRC 22)", result)
 
     def test_flap_rejection_for_conditions_or_missing_reply_is_never_retried(self):
         for worker in ("bootmod3", "exhaust-flap"):

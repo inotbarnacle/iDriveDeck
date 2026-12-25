@@ -3,6 +3,7 @@
 #include "diagnostic_lease.h"
 #include "gauge_coexistence.h"
 #include "diag_link.h"
+#include "f150_table.h"
 #include <arpa/inet.h>
 #include <errno.h>
 #include <math.h>
@@ -30,6 +31,22 @@ static void result_done(void) {
     fflush(stdout);
     null = open("/dev/null", O_WRONLY);
     if (null >= 0) { dup2(null, 1); close(null); }
+}
+
+/* The S63TU has two DMEs: 0x12 runs bank 1 and 0x13 bank 2, and each drives one of the two flaps. On an
+ * F85 X5 M (S63TU, F025 I-level, over the MOST tunnel) both flaps opened and closed with every position
+ * sent to both DMEs. The master's 22 F150 says whether this is such a car; other cars get nothing more
+ * than that one read. Other twin-DME engines (N63TU, DME8FF_L) are left out: not tested. */
+static int second_dme(struct diag_link *link) {
+    const unsigned char request[] = {0x22, 0xf1, 0x50}, prefix[] = {0x62, 0xf1, 0x50};
+    unsigned char reply[16];
+    unsigned negative = 0, index;
+    const char *sgbd;
+    int n = diag_link_request(link, 0x12, request, 3u, prefix, 3u, reply, sizeof reply, 500, &negative);
+    if (n < 6) return 0;
+    index = ((unsigned)reply[n-3] << 16) | ((unsigned)reply[n-2] << 8) | reply[n-1];
+    sgbd = f150_sgbd(0x12, index);
+    return sgbd && !strcmp(sgbd, "S63TU_R0");
 }
 
 int main(int argc, char **argv) {
@@ -78,16 +95,38 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (diag_link_up(&link)) {
-        n = diag_link_request(&link, 0x12, requests[mode], mode ? 6u : 4u,
+        const unsigned char *sent = requests[mode];
+        unsigned length = mode ? 6u : 4u;
+        n = diag_link_request(&link, 0x12, sent, length,
                               prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
-        if (n == -2 && negative == 0x13 && mode)
-            n = diag_link_request(&link, 0x12, s55[mode - 1], 8u,
+        if (n == -2 && negative == 0x13 && mode) {
+            sent = s55[mode - 1]; length = 8u;
+            n = diag_link_request(&link, 0x12, sent, length,
                                   prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
+        }
         if (n >= 3) printf("Confirmed: %s\n", labels[mode]);
         else if (n == -2) printf("%s refused by DME (NRC %02X)\n", labels[mode], negative);
         else printf("%s: no DME reply\n", labels[mode]);
-    } else puts("Diagnostic gateway unavailable");
-    result_done();
+        result_done();
+        /* The answer above is the master's; the second DME follows with the request the master took. */
+        if (n >= 3 && second_dme(&link)) {
+            int n2;
+            negative = 0;
+            n2 = diag_link_request(&link, 0x13, sent, length,
+                                   prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
+            if (n2 == -2 && negative == 0x13 && mode && length == 6u) {
+                negative = 0;
+                n2 = diag_link_request(&link, 0x13, s55[mode - 1], 8u,
+                                       prefix, sizeof prefix, reply, sizeof reply, 1600, &negative);
+            }
+            if (n2 >= 3) fprintf(stderr, "Second DME (0x13): confirmed\n");
+            else if (n2 == -2) fprintf(stderr, "Second DME (0x13): refused (NRC %02X)\n", negative);
+            else fprintf(stderr, "Second DME (0x13): no reply\n");
+        }
+    } else {
+        puts("Diagnostic gateway unavailable");
+        result_done();
+    }
     diag_link_close(&link);
     return 0;
 }

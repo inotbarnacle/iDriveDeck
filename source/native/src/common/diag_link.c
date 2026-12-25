@@ -294,7 +294,8 @@ static int most_request_link(struct diag_link *l, unsigned ecu, const unsigned c
     if (l->lost) return -1;
     if (!diag_running || n == 0 || n > 16) return -3;
     if (ecu > UINT8_MAX) return -3;
-    if (ecu != MOST_ECU_DME && uds[0] != 0x22 &&
+    /* 0x13: the second DME of a twin-DME engine (S63TU), which drives its own exhaust flap. */
+    if (ecu != MOST_ECU_DME && ecu != 0x13 && uds[0] != 0x22 &&
         !(l->cfg.transport == DIAG_AUTO_LIGHTING && ecu == 0x40)) return -3;
     if (l->cfg.kind == DIAG_LOOP) {
         pause_until(l->most_yield_until);   /* a yield does not count against the 300 ms */
