@@ -100,6 +100,25 @@ static void copy_marker_address(volatile unsigned char *field, const unsigned ch
     for (unsigned i=0; i<4; ++i) field[i]=address[i];
 }
 
+/* The '#'-prefixed ROM ID of a Bootmod3 marker, for the user's report only. */
+static void marker_rom_id(const unsigned char *marker, char out[24]) {
+    unsigned i;
+    out[0] = 0;
+    for (i = 0; i + 5 <= BM3_MARKER_SIZE; ++i) if (!memcmp(marker + i, "BM3_R", 5)) break;
+    if (i + 5 > BM3_MARKER_SIZE) return;
+    for (i = 0; i < BM3_MARKER_SIZE; ++i) {
+        unsigned k = 0;
+        if (marker[i] != '#') continue;
+        while (i + 1 + k < BM3_MARKER_SIZE && k < 23 &&
+               (isalnum(marker[i + 1 + k]) || marker[i + 1 + k] == '_')) {
+            out[k] = (char)marker[i + 1 + k];
+            ++k;
+        }
+        out[k] = 0;
+        if (k) return;
+    }
+}
+
 static int bm3_profile(control_link link) {
     static const unsigned char addresses[][4]={
         {0x80,0x7f,0xfe,0x50},{0x09,0x77,0xfe,0x4c},
@@ -109,6 +128,7 @@ static int bm3_profile(control_link link) {
     static const unsigned char defined[]={0x6c,2,0xf3,1}, read[]={0x22,0xf3,1}, prefix[]={0x62,0xf3,1};
     static const unsigned char direct_ack[]={0x63};
     unsigned char reply[512];
+    char seen[24] = "";
     for (unsigned i=0;i<sizeof addresses/sizeof addresses[0] && diag_running;++i) {
         unsigned char define[]={0x2c,2,0xf3,1,0x24,0,0,0,0,0,BM3_MARKER_SIZE};
         unsigned char direct[]={0x23,0x14,0,0,0,0,BM3_MARKER_SIZE};
@@ -132,9 +152,12 @@ static int bm3_profile(control_link link) {
         if (n==(int)(offset+BM3_MARKER_SIZE)) {
             const int matched=bm3_match(reply+offset);
             if (matched>=0) return matched;
+            if (!seen[0]) marker_rom_id(reply+offset, seen);
         }
     }
-    puts("This Bootmod3 CustomROM is outside the supported profile list.");
+    if (seen[0]) printf("This Bootmod3 CustomROM (ROM ID %s) is outside the supported profile list. "
+                        "Please report the ROM ID.\n", seen);
+    else puts("This Bootmod3 CustomROM is outside the supported profile list.");
     return -1;
 }
 

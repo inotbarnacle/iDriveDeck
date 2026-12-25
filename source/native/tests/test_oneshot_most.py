@@ -92,7 +92,8 @@ class ControlsMostTest(unittest.TestCase):
 
     def test_bootmod3_blocks_unknown_rom(self):
         r = self.disconnected("bootmod3", ["--map", "2"], "bm3-unknown")
-        self.assertEqual(r.stdout.strip(), "This Bootmod3 CustomROM is outside the supported profile list.")
+        self.assertEqual(r.stdout.strip(), "This Bootmod3 CustomROM (ROM ID UNKNOWN) is outside the supported "
+                                            "profile list. Please report the ROM ID.")
 
     def test_bootmod3_burbles_requires_hsfz(self):
         r = self.disconnected("bootmod3", ["--burbles", "2"])
