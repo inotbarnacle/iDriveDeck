@@ -122,6 +122,9 @@ build/test-shift-deck: tests/test_drive_deck_host.cpp src/plugins/shift_deck.cpp
 build/test-launch-deck: tests/test_drive_deck_host.cpp src/plugins/launch_deck.cpp $(PLUGIN_FAKE) | build
 	$(PLUGIN_HOST) -DDECK_SOURCE='"$(abspath src/plugins/launch_deck.cpp)"' -DDECK_CLASS=LaunchDeck -DDECK_PORT=42864 -DDECK_LAUNCH $< tests/fake_bmw.cpp build/gauge_core.o build/launch_timer.o -lm -o $@
 
+build/test-fullscreen-mhd: tests/test_fullscreen_mhd_host.cpp ../fullscreen/native/src/library.cpp ../fullscreen/native/generated/surface_assets.h $(PLUGIN_FAKE) | build
+	$(PLUGIN_HOST) -I../fullscreen/native/generated -I../fullscreen/native/src -I../fullscreen/native/telemetry/ipc -DID6_PLUGIN_NAME='"ID6FullMhdMaps"' -DID6_ENTRY_PAGE=surface_mhd -DLIBRARY_SOURCE='"$(abspath ../fullscreen/native/src/library.cpp)"' $< tests/fake_bmw.cpp build/gauge_core.o build/launch_timer.o -lm -o $@
+
 # A plugin whose poll timer follows the page (stops while hidden, restarts on show) needs a hidden-polling test.
 # boost, shift and launch have their own above; the rest share tests/test_poll_lifecycle_host.cpp, listed here as
 # file:Class. check-poll-coverage fails for any plugin that posts a poll message and tracks visibility but is
@@ -144,13 +147,14 @@ check-poll-coverage:
 	  case " boost_deck shift_deck launch_deck $(POLL_NAMES) $(POLL_EXEMPT) " in *" $$b "*) ;; \
 	  *) echo "$$b polls on a timer but has no hidden-polling test (see POLL_LIFECYCLE in the Makefile)"; exit 1;; esac; done
 
-test-plugins: check-poll-coverage build/test-boost-deck build/test-shift-deck build/test-launch-deck $(foreach n,$(POLL_NAMES),test-plugins-$(n))
+test-plugins: check-poll-coverage build/test-boost-deck build/test-shift-deck build/test-launch-deck build/test-fullscreen-mhd $(foreach n,$(POLL_NAMES),test-plugins-$(n))
 	./build/test-boost-deck display | diff - tests/golden/boost-deck-display.txt
 	./build/test-shift-deck display | diff - tests/golden/shift-deck-display.txt
 	./build/test-launch-deck display | diff - tests/golden/launch-deck-display.txt
 	./build/test-boost-deck polling
 	./build/test-shift-deck polling
 	./build/test-launch-deck polling
+	./build/test-fullscreen-mhd
 
 launch-assets:
 	$(PYTHON) ../tools/launch_art.py
