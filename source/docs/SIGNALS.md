@@ -10,7 +10,7 @@ These are the reference Gen 1 B58/340i candidates in the current source. They ar
 | Intake air | DME `12` | `580F` | One byte, raw × 0.75 − 48 °C. `FF` is rejected. |
 | Transmission temperature | EGS `18` | `DA12` | Two big-endian bytes, raw − 48 °C. |
 | Rail pressure | DME `12` | `56D7` | Two big-endian bytes, raw ÷ 50 bar. |
-| Oil pressure | DME `12` | `586F` | Two big-endian bytes, raw ÷ 1000 bar. |
+| Oil pressure | DME `12` | `586F` | Two big-endian bytes, raw ÷ 1000 bar absolute (about 1 bar with the engine off). BoostDeck and SportDeck subtract ambient (`4201`, else OBD `01 33`, else 1013 hPa) and show gauge pressure, never below zero. |
 | Coolant temperature | DME `12` | `4300`, OBD `01 05` fallback | Two big-endian bytes, raw ÷ 10 − 273.15 °C. OBD fallback is one byte minus 40 °C. |
 | ShiftDeck RPM | DME `12` | OBD `01 0C` | Two big-endian bytes ÷ 4. |
 | ShiftDeck speed | DME `12` | OBD `01 0D` | One byte in km/h, displayed in mph. |

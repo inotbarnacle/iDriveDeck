@@ -113,11 +113,20 @@ int main(int argc, char **argv) {
             int rc;
             diag_link_tick(&link);
 
-            /* Ambient pressure (every 2s) */
-            if (!have_ambient || now >= next_ambient) {
+            /* Ambient pressure (every 2s): the DME's 4201, else the OBD 01 33 barometric PID.
+             * Until either answers, ambient_kpa stays one standard atmosphere for oil pressure. */
+            if (now >= next_ambient) {
                 rc = read_dme_did(&link, 0x4201, &v);
-                if (rc == 1) { ambient_kpa = v; have_ambient = 1; next_ambient = now + 2000; }
-                else if (rc == -1) { diag_link_drop(&link); goto send; }
+                if (rc == -1) { diag_link_drop(&link); goto send; }
+                if (rc == 1) { ambient_kpa = v; have_ambient = 1; }
+                else {
+                    rc = read_obd_raw(&link, 0x33, raw, sizeof raw, &rlen);
+                    if (rc == -1) { diag_link_drop(&link); goto send; }
+                    if (rc == 1 && rlen == 1 && raw[0] >= 40 && raw[0] <= 115) {
+                        ambient_kpa = raw[0]; have_ambient = 1;
+                    }
+                }
+                next_ambient = now + 2000;
             }
             /* Reference torque Nm (OBD 01 63, cached) */
             if (!have_ref_torque && now >= next_ref) {
@@ -161,7 +170,9 @@ int main(int argc, char **argv) {
             /* Fast: Oil Pressure (22 58 6F) */
             rc = read_dme_did(&link, 0x586f, &v);
             if (rc == 1) {
-                frame.oil_press_bar = v;
+                /* 586F is absolute (about 1 bar with the engine off); show gauge pressure. */
+                double bar = v - ambient_kpa / 100.0;
+                frame.oil_press_bar = bar < 0.0 ? 0.0 : bar;
                 frame.sample_ms[SPORT_SIG_OIL_PRESS] = bd_mono_ms();
                 frame.valid |= (1u << SPORT_SIG_OIL_PRESS);
             } else if (rc == -1) { diag_link_drop(&link); goto send; }
