@@ -114,6 +114,43 @@ static enum park_check check_park(xdrive_link *link, int running)
     return reply[2] ? VEHICLE_MOVING : PARK_OK;
 }
 
+/* ---- G-series (DSC_G11 / 0F2100) Park interlock -------------------------------
+ * The F-series check_park() above does not know the G-series EGS signals, so a
+ * dedicated interlock is used for 0F2100. Values below were captured on a G31
+ * (EGS 0F21D0): DA2E gear byte is P=0x00 (unique), R=0x01, N=0x02, D=0x03, so
+ * byte[4]==0x00 uniquely means Park. A G11 switch is done engine-running,
+ * stationary, in Park (DB32 reads 0x60 fallback with the engine off, so the mode
+ * cannot be confirmed otherwise). Set G11_PARK_VERIFIED to 0 to disable again. */
+#define G11_PARK_VERIFIED 1
+#define G11_EGS_SGBD      0x0F21D0u   /* 22 F1 50 on EGS 0x18, captured on this car */
+#define G11_PARK_DID      0x2e        /* DA2E gear byte; DA27 is constant on this EGS */
+#define G11_PARK_VALUE    0x00u       /* P=0x00 (unique); R=0x01 N=0x02 D=0x03 */
+
+static enum park_check check_park_g11(xdrive_link *link)
+{
+    const unsigned char speed[] = {1, 0x0d}, speed_ack[] = {0x41, 0x0d};
+    const unsigned char rpm[] = {1, 0x0c}, rpm_ack[] = {0x41, 0x0c};
+    const unsigned char gear[] = {0x22, 0xda, G11_PARK_DID}, gear_ack[] = {0x62, 0xda, G11_PARK_DID};
+    unsigned char reply[16];
+    unsigned negative;
+#if !G11_PARK_VERIFIED
+    (void)speed; (void)speed_ack; (void)rpm; (void)rpm_ack;
+    (void)gear; (void)gear_ack; (void)reply; (void)negative; (void)link;
+    return PARK_DATA_MISSING;   /* fail closed: G31 Park signal not yet captured */
+#else
+    if (read_sgbd(link, 0x18, 0, &negative) != G11_EGS_SGBD) return PARK_DATA_MISSING;
+    if (exchange(link, 0x18, gear, 3, gear_ack, 3, reply, sizeof reply, 350, &negative) < 5)
+        return PARK_DATA_MISSING;
+    if (reply[4] != G11_PARK_VALUE) return PARK_NOT_SELECTED;
+    if (exchange(link, 0x12, rpm, 2, rpm_ack, 2, reply, sizeof reply, 350, &negative) != 4)
+        return ENGINE_DATA_MISSING;
+    if ((reply[2] | reply[3]) == 0) return ENGINE_MUST_RUN;   /* engine must be running */
+    if (exchange(link, 0x12, speed, 2, speed_ack, 2, reply, sizeof reply, 350, &negative) != 3)
+        return SPEED_DATA_MISSING;
+    return reply[2] ? VEHICLE_MOVING : PARK_OK;
+#endif
+}
+
 static void set_message(struct xdrive_report *report, const char *message)
 {
     snprintf(report->message, sizeof report->message, "%s", message);
@@ -171,12 +208,23 @@ static int identify_transfer_case(xdrive_link *link, unsigned expected, struct x
     return 0;
 }
 
-static void write_drive_mode(xdrive_link *link, unsigned enabled, int fseries, struct xdrive_report *report)
+static void write_drive_mode(xdrive_link *link, unsigned enabled, int fseries, int g11, struct xdrive_report *report)
 {
     const unsigned char request[] = {0x2e, 0xdb, 0xe1, (unsigned char)enabled};
     const unsigned char ack[] = {0x6e, 0xdb, 0xe1};
     unsigned char reply[64];
     unsigned negative;
+    /* DSC_G11 rejects 2E DBE1 in the default session (NRC 0x21 busyRepeatRequest);
+       an extended diagnostic session is required. Observed on a G31 (2026-12-27).
+       The F-series DSC_25 writes are unaffected, so this is scoped to g11. */
+    if (g11) {
+        const unsigned char ses[] = {0x10, 0x03}, ses_ack[] = {0x50, 0x03};
+        if (exchange(link, 0x29, ses, sizeof ses, ses_ack, sizeof ses_ack,
+                     reply, sizeof reply, 1500, &negative) < 2) {
+            set_message(report, "Could not open the extended session required to switch this DSC.");
+            return;
+        }
+    }
     const int n = exchange(link, 0x29, request, sizeof request, ack, sizeof ack,
                            reply, sizeof reply, 2400, &negative);
     if (n == -2) {
@@ -236,10 +284,11 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
     /* G11 DB32 is recorded on LMV 0F2180. There is no capture confirming
        the Park signal needed for control on this controller. */
     const int g11_status = command->status_only && index == 0x0f2100;
+    const int g11 = index == 0x0f2100;   /* G-series write path, gated by check_park_g11 */
     // DSC_10 / LMV 0F1480 is also reported on the F15. Use the existing
     // LMV status decoder after identifying the exact transfer case.
     const int dsc10_status = command->status_only && index == 0x0f1bd0;
-    if ((!row || !row->verified_write) && !g11_status && !dsc10_status) {
+    if ((!row || !row->verified_write) && !g11 && !dsc10_status) {
         if (command->status_only) {
             const unsigned lmv = read_sgbd(link, 0x19, 0, &negative);
             const unsigned vip = read_sgbd(link, 0x39, 0, &negative);
@@ -272,12 +321,12 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
             return;
         }
     }
-    if ((fseries || g11_status) && !identify_transfer_case(link, fseries ? 0x0f1480 : 0x0f2180, report)) return;
+    if ((fseries || g11) && !identify_transfer_case(link, fseries ? 0x0f1480 : 0x0f2180, report)) return;
 
     struct xdrive_mode_read reading = read_drive_mode(link, fseries, 800);
     report->mode = reading.mode;
     if (reading.mode == XDRIVE_UNKNOWN) {
-        unknown_mode(report, reading, fseries, fseries || g11_status);
+        unknown_mode(report, reading, fseries, fseries || g11);
         return;
     }
     if (command->status_only) {
@@ -293,12 +342,12 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
         set_message(report, "Cycle the ignition to restore AWD on this DSC.");
         return;
     }
-    enum park_check check = check_park(link, fseries);
+    enum park_check check = g11 ? check_park_g11(link) : check_park(link, fseries);
     if (check != PARK_OK) {
         park_message(report, check, fseries, command->rhmi);
         return;
     }
-    write_drive_mode(link, command->enabled, fseries, report);
+    write_drive_mode(link, command->enabled, fseries, g11, report);
 }
 
 static int emit_xdrive_report(const struct xdrive_request *request, const struct xdrive_report *report)
