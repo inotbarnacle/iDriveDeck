@@ -398,17 +398,45 @@ class DriveAppsTest(unittest.TestCase):
 
     def test_dsc10_reports_lmv1480_status(self):
         identified = ("22f150", ["62f1500f1bd0"])
-        for qualifier, mode in (("20", "AWD"), ("28", "RWD")):
+        # E8 is the RWD qualifier measured on an F15 (DSC 0F1BD0, LMV 0F1480).
+        for qualifier, mode in (("20", "AWD"), ("28", "RWD"), ("e8", "RWD")):
             result = self.run_worker("xdrive-control", ["--status", "0"],
                 [identified, ("22f150", ["62f1500f1480"]),
                  ("224002", ["62400209c4" + qualifier + "0f"])],
                 targets=["29", "19", "19"])
-            self.assertEqual(result, "Read-only profile. Transfer case reports " + mode + ".\n")
+            self.assertEqual(result, "Transfer case reports " + mode + ".\n")
         result = self.run_worker("xdrive-control", ["--status", "0"],
             [identified, ("22f150", ["62f1500f2180"])], targets=["29", "19"])
         self.assertIn("Transfer case 0F2180 detected", result)
-        result = self.run_worker("xdrive-control", ["--drive-mode", "0"], [identified], targets=["29"])
-        self.assertEqual(result, "Mode changes are unavailable for this DSC.\n")
+
+    def test_dsc10_switches_both_ways_with_measured_f15_replies(self):
+        # Measured on a 2017 F15 xDrive50i (DSC 0F1BD0, LMV 0F1480, EGS 0F14B8), engine idling, Park,
+        # stationary: 2E DBE1 00 was acknowledged in 30 ms and 4002 read E8 0.7 s later; 2E DBE1 01
+        # restored DBE1 = 1 and qualifier 20. 4004 read 02 00 throughout.
+        targets = ["29", "29", "19", "19", "18", "18", "12", "12", "29", "19"]
+        for current, before, write, after, message in (
+            ("01", "200f", "2edbe100", "e80f", "Transfer case confirms RWD.\n"),
+            ("00", "e80f", "2edbe101", "200f", "Transfer case confirms AWD.\n"),
+        ):
+            with self.subTest(write=write):
+                result = self.run_worker("xdrive-control", ["--drive-mode", write[-1]], [
+                    ("22f150", ["62f1500f1bd0"]), ("22dbe1", ["62dbe1" + current]),
+                    ("22f150", ["62f1500f1480"]), ("224002", ["62400209c4" + before]),
+                    ("22f150", ["62f1500f14b8"]), ("22da27", ["62da27000100000000"]),
+                    ("010c", ["410c0bc2"]), ("010d", ["410d00"]),
+                    (write, ["6edbe1"]), ("224002", ["62400209c4" + after])],
+                    targets=targets)
+                self.assertEqual(result, message)
+
+    def test_dsc10_switch_requires_park_running_engine_and_standstill(self):
+        current = [("22f150", ["62f1500f1bd0"]), ("22dbe1", ["62dbe101"]), ("22f150", ["62f1500f1480"]),
+                   ("224002", ["62400209c4200f"]), ("22f150", ["62f1500f14b8"])]
+        for checks in ([("22da27", ["62da27000400000000"])],
+                       [("22da27", ["62da27000100000000"]), ("010c", ["410c0000"])],
+                       [("22da27", ["62da27000100000000"]), ("010c", ["410c0bc2"]), ("010d", ["410d03"])]):
+            result = self.run_worker("xdrive-control", ["--drive-mode", "0"], current + checks,
+                targets=["29", "29", "19", "19", "18"] + ["18", "12", "12"][:len(checks)])
+            self.assertEqual(result, "Needs engine running, stationary, and confirmed Park.\n")
 
     def test_xdrive_request_for_current_mode_stops_before_park_reads_or_write(self):
         result = self.run_worker("xdrive-control", ["--drive-mode", "0"], [
