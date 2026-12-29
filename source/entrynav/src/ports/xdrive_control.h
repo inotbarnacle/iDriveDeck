@@ -78,7 +78,8 @@ static struct xdrive_mode_read read_drive_mode(xdrive_link *link, int fseries, u
     if (fseries) {
         /* LMV 0F1480: STATUS_SOLLMOMENT target qualifier. */
         if (q == 0x20) result.mode = XDRIVE_AWD;
-        else if (q == 0x28 || q == 0x70) result.mode = XDRIVE_RWD;
+        /* 0xE8 is not named in TAB_LMV_SOLLWERTQUALIFIER; an F15 with DSC_10 0F1BD0 reports it after 0xDBE1 = 0. */
+        else if (q == 0x28 || q == 0x70 || q == 0xe8) result.mode = XDRIVE_RWD;
     } else {
         if (q == 0x20 || q == 0x21) result.mode = XDRIVE_AWD;
         else if ((q & 0xc0) == 0xc0) result.mode = XDRIVE_RWD;
@@ -236,10 +237,7 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
     /* G11 DB32 is recorded on LMV 0F2180. There is no capture confirming
        the Park signal needed for control on this controller. */
     const int g11_status = command->status_only && index == 0x0f2100;
-    // DSC_10 / LMV 0F1480 is also reported on the F15. Use the existing
-    // LMV status decoder after identifying the exact transfer case.
-    const int dsc10_status = command->status_only && index == 0x0f1bd0;
-    if ((!row || !row->verified_write) && !g11_status && !dsc10_status) {
+    if ((!row || !row->verified_write) && !g11_status) {
         if (command->status_only) {
             const unsigned lmv = read_sgbd(link, 0x19, 0, &negative);
             const unsigned vip = read_sgbd(link, 0x39, 0, &negative);
@@ -259,7 +257,9 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
         return;
     }
 
-    const int fseries = index == 0x0f1860 || dsc10_status;
+    /* DSC_10 0F1BD0 was measured on an F15 with LMV 0F1480 and EGS 0F14B8: same DBE1 write, 4002 readback
+       and DA27 Park signal as DSC_25 0F1860, engine running. */
+    const int fseries = index == 0x0f1860 || index == 0x0f1bd0;
     /* A status read needs the transfer case. The extra DSC access probe is for a requested change. */
     if (!command->status_only) {
         const unsigned char req[] = {0x22, 0xdb, 0xe1}, ack[] = {0x62, 0xdb, 0xe1};
@@ -282,7 +282,7 @@ static void xdrive_control(xdrive_link *link, const struct xdrive_request *comma
     }
     if (command->status_only) {
         snprintf(report->message, sizeof report->message, "%sTransfer case reports %s.",
-                 (g11_status || dsc10_status) ? "Read-only profile. " : "", reading.mode == XDRIVE_AWD ? "AWD" : "RWD");
+                 g11_status ? "Read-only profile. " : "", reading.mode == XDRIVE_AWD ? "AWD" : "RWD");
         return;
     }
     if (reading.mode == (command->enabled ? XDRIVE_AWD : XDRIVE_RWD)) {

@@ -16,7 +16,7 @@ static const struct dsc_control_row dsc_control_table[] = {
     {0x0F18F0, "DSC_25", "F10", 0},
     {0x0F1F30, "DSC_25", "F80", 0},
     {0x0F1C50, "DSC_I1", "F56", 0},
-    {0x0F1BD0, "DSC_10", "F10/F15", 0},
+    {0x0F1BD0, "DSC_10", "F10/F15", 1},
     {0x0F2100, "DSC_G11", "G11", 0},
     {0x0F2CE0, "IB_G2X", "G26BEV", 0},
     {0x0F2510, "DSC_G20", "G20", 1},
