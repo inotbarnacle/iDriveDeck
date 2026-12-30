@@ -60,7 +60,7 @@ Once installed, each app's `setup.sh` sits in its folder, for example `/opt/hmi/
 | Command | |
 |---|---|
 | `status` | Whether it's installed, whether its files are intact, and the gateway in use |
-| `gateway [IP]` | Finds the gateway again, or checks and saves the one given. Every app uses the address |
+| `gateway [IP]` | Finds the gateway again, or checks and saves the one given. Every app uses the address. For the gauges and Engine Fault Codes it also tells whether the engine computer answers over MOST |
 | `tidy` | Deletes an earlier version iDrive was still using, after a restart |
 | `uninstall [--purge]` | Removes the app. `--purge` also deletes its settings, and the gateway's address once no other app is left |
 
@@ -160,6 +160,10 @@ iDrive's own process never waits on the car. The workers reach the engine comput
 gateway on TCP 6801. They find the gateway themselves, on the link-local network or on the one that tethering on the
 ENET cable hands out, and find it again when it moves.
 
+In some cars the head unit can't rely on the gateway, like in a MINI once the ENET cable is unplugged. BoostDeck,
+ShiftDeck, WarmDeck, LaunchDeck and Engine Fault Codes then ask the car's computers through the head unit's MOST
+service instead. [MOST fallback](../docs/MOST.md#entrynav2) describes when they switch. It hasn't run on a car yet.
+
 - The apps live in `/opt/hmi/data/ro/Plugins` on the system partition, each with its own firewall rule in
   `/etc/firewall`, because the head unit's firewall drops outgoing connections.
 - Their settings and the gateway's address live in `/var/local/data/EntryNavApps`, on the data partition.
@@ -175,6 +179,7 @@ ENET cable hands out, and find it again when it moves.
 | Settings | beside the apps | `/var/local/data/EntryNavApps` |
 | `bmw::PluginApp` | 352 bytes | larger (a Linux semaphore), so the apps reserve 0x200 bytes |
 | Gateway access | open, at a fixed address | the head unit's firewall drops outgoing connections, so port 6801 needs a rule, and the apps search for the gateway |
+| MOST | the DSI library | `libvmostclient.so.1`, the client of the head unit's MOST service |
 | Installer | files copied over SSH | one archive per app with its own `setup.sh`, or Flare Drive |
 | Tuning controls | MHD+ Suite or Bootmod3 Suite | both, each its own plugin |
 
@@ -186,9 +191,21 @@ You need Docker and the `entrynav2-tc:4.7` build image. The build uses a copy of
 the car's system in a Docker volume, `entrynav2-rootfs` by default. Set
 `HU_ROOTFS` to use another volume. Keep the car's system files outside Git.
 
+Without that image, Ubuntu 12.10's `g++-4.7-arm-linux-gnueabihf` works too: version 4.7.2-1ubuntu1cross1.70 with eglibc
+2.15, from [old-releases.ubuntu.com](https://old-releases.ubuntu.com/ubuntu/). Built with it, the iDriveDeck v0.8.1
+source gives the same code as the released programs:
+
+```sh
+make arm ARM_CC=arm-linux-gnueabihf-gcc-4.7 ARM_CXX=arm-linux-gnueabihf-g++-4.7 SYSROOT=FOLDER
+```
+
+`FOLDER` holds the system libraries in `lib` and `usr/lib`, and BMW's two framework libraries in `opt/hmi/lib`. The
+linker needs those two only for the names they define, so stand-ins with the same names are enough for a build. They
+don't replace a test on the head unit.
+
 | Command | What it does |
 |---|---|
-| `make test` | The PC tests: the decoders, and each worker against a simulated gateway (Linux or WSL) |
+| `make test` | The PC tests: the decoders, and each worker against a simulated gateway or MOST service (Linux or WSL). It takes about four minutes |
 | `make assets` | The screens and their image archives (Python with Pillow) |
 | `make check` | The PC tests, the apps' C++ compiled for errors, ShellCheck, and the committed screens matching their generators. CI runs each as its own job on every push |
 | `bash toolchain/tc.sh make arm` | The ARM apps, workers and test programs |
@@ -229,8 +246,8 @@ iDrive are trademarks of BMW AG.
 
 ## Full-screen compatibility
 
-EntryNav2 builds use native RHMI layouts and the desktop installer fits the artwork to the available app state based on the detected panel. The reference area is 1250 × 470 on a 1280 × 480 display, as documented by an independently tested EntryNav2 application. The corresponding margins on the 800 × 480 and 1440 × 540 panels are estimates pending vehicle validation. The Linux display stack also supports a direct compositor surface. The iDriveDeck direct renderer and MOST diagnostics on EntryNav2 remain unimplemented.
+EntryNav2 builds use native RHMI layouts and the desktop installer fits the artwork to the available app state based on the detected panel. The reference area is 1250 × 470 on a 1280 × 480 display, as documented by an independently tested EntryNav2 application. The corresponding margins on the 800 × 480 and 1440 × 540 panels are estimates pending vehicle validation. The Linux display stack also supports a direct compositor surface. The iDriveDeck direct renderer remains unimplemented on EntryNav2.
 
 ## Native vehicle-data fallback
 
-The gauges subscribe to BMW Car Data Service on the head unit. Fresh Ethernet diagnostic values take precedence and CDS supplies available signals when diagnostics are missing. ShiftDeck reads engine RPM and road speed, LaunchDeck uses road speed for acceleration timing, WarmDeck reads oil and engine coolant temperatures, BoostDeck uses coolant temperature, and HybridDeck reads the hybrid state of charge and engine coolant temperature when the vehicle exposes these properties. CDS speed is reported in whole km/h and arrival timing is coarser than diagnostic polling, so LaunchDeck timings can differ. Pressure, boost, transmission temperature, fault memory and tuning commands still require diagnostic access.
+The gauges subscribe to BMW Car Data Service on the head unit. Fresh diagnostic values take precedence and CDS supplies available signals when diagnostics are missing. ShiftDeck reads engine RPM and road speed, LaunchDeck uses road speed for acceleration timing, WarmDeck reads oil and engine coolant temperatures, BoostDeck uses coolant temperature, and HybridDeck reads the hybrid state of charge and engine coolant temperature when the vehicle exposes these properties. CDS speed is reported in whole km/h and arrival timing is coarser than diagnostic polling, so LaunchDeck timings can differ. Pressure, boost, transmission temperature, fault memory and tuning commands still require diagnostic access.

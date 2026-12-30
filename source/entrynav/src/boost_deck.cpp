@@ -166,7 +166,7 @@ void BoostDeck::startVisibleCollector() {
     if (!gauges_visible_ || collector_>0 || fd_<0 ||
         bd_mono_ms()<retry_at_) return;
     char host[16];
-    if (!installed_gateway(host)) { retry_at_=bd_mono_ms()+2000; return; }
+    worker_gateway(host);
     const char *args[]={kCollector,"--host",host,"--session",0};
     collector_=launch(args,-1);
     retry_at_=bd_mono_ms()+2000;

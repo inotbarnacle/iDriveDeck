@@ -13,8 +13,12 @@ PYTHON ?= python3
 SHELLCHECK ?= shellcheck
 CFLAGS ?= -O2 -std=c99 -Wall -Wextra -Werror
 CORE = src/gauge_core.c
-HEADERS = src/gauge_core.h src/drive_frame.h src/diagnostic_lease.h
+HEADERS = src/gauge_core.h src/drive_frame.h src/diagnostic_lease.h src/ports/dme_signal_table.h \
+          src/ports/egs_signal_table.h src/ports/egs_state.h src/ports/f150_table.h
 BM3 = src/bm3.c src/bm3.h src/bm3_profiles.h
+# The head unit's MOST service, for the workers that may use it when the gateway gives nothing.
+MOST = src/ports/most_link.c src/ports/most_proto.c
+MOST_HEADERS = src/ports/most_link.h src/ports/most_proto.h src/ports/vmost_abi.h
 .PHONY: assets check syntax lint generated test arm clean
 
 assets:
@@ -40,11 +44,11 @@ generated: assets
 build:
 	mkdir -p build
 
-build/boostdeck-collector: src/collector.c $(CORE) $(HEADERS) | build
-	$(CC) $(CFLAGS) -Isrc $(filter %.c,$^) -lm -o $@
+build/boostdeck-collector: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) | build
+	$(CC) $(CFLAGS) -Isrc $(filter %.c,$^) -lm -ldl -o $@
 
-build/shift-deck: src/collector.c $(CORE) $(HEADERS) | build
-	$(CC) $(CFLAGS) -Isrc -DSHIFT_DECK_ONLY $(filter %.c,$^) -lm -o $@
+build/shift-deck: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) | build
+	$(CC) $(CFLAGS) -Isrc -DSHIFT_DECK_ONLY $(filter %.c,$^) -lm -ldl -o $@
 
 build/bm3-maps: src/collector.c $(CORE) $(HEADERS) $(BM3) src/paths.h | build
 	$(CC) $(CFLAGS) -Isrc -DBM3_MAPS_ONLY $(filter %.c,$^) -lm -o $@
@@ -52,11 +56,11 @@ build/bm3-maps: src/collector.c $(CORE) $(HEADERS) $(BM3) src/paths.h | build
 build/mhd-maps: src/collector.c $(CORE) $(HEADERS) src/paths.h | build
 	$(CC) $(CFLAGS) -Isrc -DMHD_MAPS_ONLY $(filter %.c,$^) -lm -o $@
 
-build/ena-gateway: src/collector.c $(CORE) $(HEADERS) | build
-	$(CC) $(CFLAGS) -Isrc -DGATEWAY_TOOL $(filter %.c,$^) -lm -o $@
+build/ena-gateway: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) | build
+	$(CC) $(CFLAGS) -Isrc -DGATEWAY_TOOL $(filter %.c,$^) -lm -ldl -o $@
 
-build/engine-codes: src/collector.c $(CORE) $(HEADERS) src/paths.h | build
-	$(CC) $(CFLAGS) -Isrc -DENGINE_CODES_ONLY $(filter %.c,$^) -lm -o $@
+build/engine-codes: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) src/paths.h | build
+	$(CC) $(CFLAGS) -Isrc -DENGINE_CODES_ONLY $(filter %.c,$^) -lm -ldl -o $@
 
 build/test-core: tests/test_core.c $(CORE) $(HEADERS) | build
 	$(CC) $(CFLAGS) -Isrc $(filter %.c,$^) -lm -o $@
@@ -67,12 +71,18 @@ build/test-bm3: tests/test_bm3.c $(BM3) | build
 build/test-cds-fallback: tests/test_cds_fallback.cpp src/cds_fallback.h sdk/bmw_list.h | build
 	$(CXX) -std=gnu++98 -Wall -Wextra -Werror -Isrc -Isdk $< -o $@
 
+# Stands in for the head unit's MOST library.
+build/libvmostclient.so.1: tests/fake_vmost.c src/ports/vmost_abi.h | build
+	$(CC) $(CFLAGS) -shared -fPIC $< -o $@
+
 test: build/test-cds-fallback build/boostdeck-collector build/shift-deck build/bm3-maps build/mhd-maps build/ena-gateway build/engine-codes \
       build/test-core build/test-bm3
 	./build/test-cds-fallback
 	./build/test-core
 	./build/test-bm3
 	$(PYTHON) -B tests/test_transport.py
+	$(PYTHON) -B tests/test_f56.py
+	$(PYTHON) -B tests/test_most.py
 	$(PYTHON) -B tests/test_drive_apps.py
 	$(PYTHON) -B tests/test_bm3_worker.py
 	$(PYTHON) -B tests/test_mhd_worker.py
@@ -112,18 +122,18 @@ build-arm/libMhdMaps.so: src/mhd_maps.cpp src/*.h sdk/bmw_list.h | build-arm
 build-arm/libEngineCodes.so: src/engine_codes.cpp src/*.h sdk/bmw_list.h | build-arm
 	$(ARM_CXX) $(ARM_CXXFLAGS) -Isrc -Isdk src/engine_codes.cpp -o $@ -Wl,-soname,libEngineCodes.so $(PLUGIN_LINK)
 
-build-arm/boostdeck-collector: src/collector.c $(CORE) $(HEADERS) | build-arm
-	$(ARM_CC) $(ARM_CFLAGS) -Isrc src/collector.c $(CORE) -o $@ $(LIBDIRS) -lm -lrt
-build-arm/shift-deck: src/collector.c $(CORE) $(HEADERS) | build-arm
-	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DSHIFT_DECK_ONLY src/collector.c $(CORE) -o $@ $(LIBDIRS) -lm -lrt
+build-arm/boostdeck-collector: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) | build-arm
+	$(ARM_CC) $(ARM_CFLAGS) -Isrc src/collector.c $(CORE) $(MOST) -o $@ $(LIBDIRS) -lm -lrt -ldl
+build-arm/shift-deck: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) | build-arm
+	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DSHIFT_DECK_ONLY src/collector.c $(CORE) $(MOST) -o $@ $(LIBDIRS) -lm -lrt -ldl
 build-arm/bm3-maps: src/collector.c $(CORE) $(HEADERS) $(BM3) src/paths.h | build-arm
 	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DBM3_MAPS_ONLY src/collector.c src/bm3.c $(CORE) -o $@ $(LIBDIRS) -lm -lrt
 build-arm/mhd-maps: src/collector.c $(CORE) $(HEADERS) src/paths.h | build-arm
 	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DMHD_MAPS_ONLY src/collector.c $(CORE) -o $@ $(LIBDIRS) -lm -lrt
-build-arm/ena-gateway: src/collector.c $(CORE) $(HEADERS) | build-arm
-	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DGATEWAY_TOOL src/collector.c $(CORE) -o $@ $(LIBDIRS) -lm -lrt
-build-arm/engine-codes: src/collector.c $(CORE) $(HEADERS) src/paths.h | build-arm
-	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DENGINE_CODES_ONLY src/collector.c $(CORE) -o $@ $(LIBDIRS) -lm -lrt
+build-arm/ena-gateway: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) | build-arm
+	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DGATEWAY_TOOL src/collector.c $(CORE) $(MOST) -o $@ $(LIBDIRS) -lm -lrt -ldl
+build-arm/engine-codes: src/collector.c $(CORE) $(HEADERS) $(MOST) $(MOST_HEADERS) src/paths.h | build-arm
+	$(ARM_CC) $(ARM_CFLAGS) -Isrc -DENGINE_CODES_ONLY src/collector.c $(CORE) $(MOST) -o $@ $(LIBDIRS) -lm -lrt -ldl
 
 build-arm/test-plugin-load: tests/test_plugin_load.cpp | build-arm
 	$(ARM_CXX) -O2 -Wall -Wextra -Werror $(ARCH) tests/test_plugin_load.cpp -o $@ $(LIBDIRS) -ldl
@@ -144,7 +154,7 @@ clean:
 PORT_DIR = src/ports
 PORT_DEPS = $(wildcard $(PORT_DIR)/*.h $(PORT_DIR)/plugins/*.h) src/cds_fallback.h sdk/bmw_list.h
 PORT_CORE = $(PORT_DIR)/gauge_core.c
-PORT_LINK = $(PORT_DIR)/diag_link.c
+PORT_LINK = $(PORT_DIR)/diag_link.c $(MOST)
 PORT_INCLUDES = -I$(PORT_DIR)/plugins -I$(PORT_DIR) -Isrc -Isdk
 PORT_RESOURCES = $(wildcard $(PORT_DIR)/plugins/*.inc)
 
@@ -161,10 +171,10 @@ endef
 
 define port-worker
 build-arm/$(1): $(PORT_DIR)/workers/$(2) $(PORT_CORE) $(PORT_LINK) $(PORT_DEPS) | build-arm
-	$$(ARM_CC) $$(ARM_CFLAGS) -I$$(PORT_DIR) $$(filter %.c,$$^) $$(LIBDIRS) -lm -lrt -o $$@
+	$$(ARM_CC) $$(ARM_CFLAGS) -I$$(PORT_DIR) $$(filter %.c,$$^) $$(LIBDIRS) -lm -lrt -ldl -o $$@
 
 build/$(1): $(PORT_DIR)/workers/$(2) $(PORT_CORE) $(PORT_LINK) $(PORT_DEPS) | build
-	$$(CC) $$(CFLAGS) -I$$(PORT_DIR) $$(filter %.c,$$^) -lm -o $$@
+	$$(CC) $$(CFLAGS) -I$$(PORT_DIR) $$(filter %.c,$$^) -lm -ldl -o $$@
 endef
 
 $(eval $(call port-plugin,WarmDeck,warm_deck,))
@@ -183,6 +193,7 @@ $(eval $(call port-worker,xdrive-control,xdrive_control_worker.c))
 $(eval $(call port-worker,mgflasher,mg_flasher_worker.c))
 
 arm: build-arm/libWarmDeck.so build-arm/libLaunchDeck.so build-arm/libHybridDeck.so build-arm/libRoadJet.so build-arm/libBEAMer.so build-arm/libXDriveControl.so build-arm/libMgFlasher.so build-arm/warmdeck-collector build-arm/launch-drive-worker build-arm/hybriddeck-collector build-arm/road-jet build-arm/beamer build-arm/xdrive-control build-arm/mgflasher
+test: build/warmdeck-collector build/launch-drive-worker build/libvmostclient.so.1
 port-workers: build/warmdeck-collector build/launch-drive-worker build/hybriddeck-collector build/road-jet build/beamer build/xdrive-control build/mgflasher
 port-syntax:
 	for f in $(PORT_DIR)/plugins/*.cpp; do $(CXX) -std=gnu++98 -Wall -Wextra -Werror -fsyntax-only $(PORT_INCLUDES) "$$f" || exit 1; done

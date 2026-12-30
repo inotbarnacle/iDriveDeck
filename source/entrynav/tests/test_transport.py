@@ -61,10 +61,16 @@ class TransportTest(unittest.TestCase):
                         req = exact(conn, length)
                         requests.append(req)
                         self.assertEqual(req[0], 0xF4)
+                        if req[2] == 0x01:
+                            # Asked once a DID gave no reading: which standard PIDs are there? None here.
+                            self.assertEqual(req, bytes.fromhex("f4120100"))
+                            conn.sendall(frame(1, bytes.fromhex("12f47f0112")))
+                            continue
                         self.assertEqual(length, 5)
                         self.assertEqual(req[2], 0x22)  # read only
                         ecu, did = req[1], int.from_bytes(req[3:], "big")
-                        self.assertEqual(ecu, 0x18 if did == 0xDA12 else 0x12)
+                        # F150 identifies both computers. Refused here: the reference DIDs then stay.
+                        self.assertIn(ecu, (0x12, 0x18) if did == 0xF150 else (0x18,) if did == 0xDA12 else (0x12,))
                         if mode == "timeout":
                             time.sleep(.8)
                             return
@@ -83,7 +89,7 @@ class TransportTest(unittest.TestCase):
                         # Wrong source with a valid-looking payload must be ignored.
                         conn.sendall(frame(1, bytes([0x99, 0xF4, 0x62]) + req[3:] + b"\0\0"))
                         conn.sendall(frame(1, bytes([ecu, 0xF4, 0x7F, 0x22, 0x78])))
-                        if mode == "no_trans" and did == 0xDA12:
+                        if did == 0xF150 or (mode == "no_trans" and did == 0xDA12):
                             result = bytes([ecu, 0xF4, 0x7F, 0x22, 0x31])
                         else:
                             values = CAR_VALUES if mode == "car_snapshot" else VALUES
@@ -124,7 +130,8 @@ class TransportTest(unittest.TestCase):
 
     def test_recorded_values_and_fragmented_transport(self):
         p, requests, _ = self.run_collector()
-        self.assertEqual(len(requests), 9)
+        self.assertEqual(len(requests), 11)  # nine readings, and both computers identified
+        self.assertEqual([r.hex() for r in requests if r[3:] == b"\xf1\x50"], ["f41222f150", "f41822f150"])
         self.assertEqual(int(p[2]), 0)  # not demo
         self.assertEqual(int(p[3]), 255)
         values = [float(p[i]) for i in (5, 7, 9, 11, 13)]
@@ -158,14 +165,14 @@ class TransportTest(unittest.TestCase):
 
     def test_heartbeat_reply_uses_full_ediabaslib_shape(self):
         p, requests, _ = self.run_collector("heartbeat")
-        self.assertEqual(len(requests), 9)
+        self.assertEqual(len(requests), 11)
         self.assertEqual(int(p[3]), 255)
 
     def test_extra_did_bytes_do_not_become_valid_readings(self):
         for mode, expected_mask in [("extra_pressure", 254), ("extra_iat", 247)]:
             with self.subTest(mode=mode):
                 p, requests, _ = self.run_collector(mode)
-                self.assertEqual(len(requests), 9)
+                self.assertEqual(len(requests), 12)  # + the list of standard PIDs, for a fallback
                 self.assertEqual(int(p[3]), expected_mask)
 
     def test_timeout_is_bounded(self):
@@ -180,7 +187,7 @@ class TransportTest(unittest.TestCase):
 
     def test_this_cars_snapshot_and_ambiguous_timing_trace(self):
         p, requests, trace = self.run_collector("car_snapshot", ("--trace",))
-        self.assertEqual(len(requests), 9)
+        self.assertEqual(len(requests), 12)
         self.assertEqual(int(p[3]), 251)  # timing alone remains unavailable
         self.assertAlmostEqual(float(p[5]), .027761, places=5)
         self.assertAlmostEqual(float(p[7]), 14.775593, places=5)
@@ -192,7 +199,7 @@ class TransportTest(unittest.TestCase):
     def test_no_trans_flag_never_queries_egs(self):
         p, requests, _ = self.run_collector(extra=("--no-trans",))
         self.assertEqual(int(p[3]), 239)
-        self.assertEqual(len(requests), 8)
+        self.assertEqual(len(requests), 9)
         self.assertTrue(all(r[1] == 0x12 for r in requests))
 
     def test_demo_never_uses_vehicle(self):

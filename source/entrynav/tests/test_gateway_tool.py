@@ -1,11 +1,15 @@
-"""ena-gateway against a simulated gateway: discovery by HSFZ vehicle identification, and the read-only route check."""
+"""ena-gateway against a simulated gateway: discovery by HSFZ vehicle identification, and the read-only route check.
+The gauge workers' own search is here too."""
 from pathlib import Path
 import socket
 import struct
 import subprocess
+import tempfile
 import threading
+import time
 import unittest
 
+from simulated_car import F56_ENGINE, SimulatedCar
 from test_transport import exact, frame
 
 TOOL = Path(__file__).resolve().parents[1] / "build" / "ena-gateway"
@@ -116,6 +120,43 @@ class CheckTest(unittest.TestCase):
                                 capture_output=True, text=True, timeout=5)
         self.assertEqual(result.returncode, 1)
         self.assertIn("No connection", result.stdout)
+
+
+class SearchTest(unittest.TestCase):
+    """When setup.sh found no gateway, the apps start their worker with the usual address and it searches itself."""
+
+    def test_gauge_workers_find_the_gateway_and_save_it(self):
+        for name, options, has_values in (
+                ("boostdeck-collector", ("--session",), lambda packet: int(packet.split()[3])),
+                ("shift-deck", (), lambda packet: struct.unpack("=Qii", packet)[1:] == (3000, 80))):
+            with self.subTest(worker=name), SimulatedCar({0x12: F56_ENGINE}) as car, \
+                    socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as responder, \
+                    socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as gauges, \
+                    tempfile.TemporaryDirectory() as data:
+                responder.bind(("0.0.0.0", 0))  # a broadcast reaches only sockets bound to the wildcard address
+                responder.settimeout(8)
+                gauges.bind(("127.0.0.1", 0))
+                gauges.settimeout(8)
+
+                def answer():
+                    _, sender = responder.recvfrom(64)
+                    responder.sendto(struct.pack(">IH", len(IDENT), 0x11) + IDENT, sender)
+
+                threading.Thread(target=answer, daemon=True).start()
+                saved = Path(data) / "gateway-ip.txt"
+                worker = subprocess.Popen(
+                    [TOOL.with_name(name), "--host", "127.0.0.2", "--port", str(car.port),  # nothing listens there
+                     "--udp-port", str(gauges.getsockname()[1]), "--search-dev", "lo",
+                     "--search-port", str(responder.getsockname()[1]), "--gateway-file", str(saved), *options],
+                    stderr=subprocess.DEVNULL)
+                try:
+                    end = time.monotonic() + 8
+                    while not has_values(gauges.recv(1024)):
+                        self.assertLess(time.monotonic(), end, "no values although the gateway answers")
+                finally:
+                    worker.terminate()
+                    worker.wait(5)
+                self.assertEqual(saved.read_text(), "127.0.0.1\n")
 
 
 if __name__ == "__main__":

@@ -62,6 +62,10 @@ class Gateway:
                                 continue
                             assert pid in (5, 0x5c), request
                             signal = 0 if pid == 0x5c else 1
+                        elif request == b'\xf4\x18\x22\xf1\x50':
+                            # GKEB23TU: a gearbox that is read with DA12.
+                            connection.sendall(frame(1, b'\x18\xf4\x62\xf1\x50\x0f\x14\xb8'))
+                            continue
                         else:
                             assert request == b'\xf4\x18\x22\xda\x12', request
                             signal = 2

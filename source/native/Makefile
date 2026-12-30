@@ -3,7 +3,7 @@ PYTHON ?= python3
 CFLAGS ?= -O2 -std=c99 -Wall -Wextra -Werror
 CORE = src/common/gauge_core.c
 CORE_LINK = $(CORE) src/common/diag_link.c
-HEADERS = src/common/gauge_core.h src/common/boost_signals.def src/ipc/drive_frame.h src/common/diagnostic_lease.h src/common/diag_link.h src/common/gauge_coexistence.h src/common/f150_table.h src/common/dme_signal_table.h src/common/dsc_control_table.h src/common/egs_signal_table.h
+HEADERS = src/common/gauge_core.h src/common/boost_signals.def src/ipc/drive_frame.h src/common/diagnostic_lease.h src/common/diag_link.h src/common/gauge_coexistence.h src/common/f150_table.h src/common/dme_signal_table.h src/common/dsc_control_table.h src/common/egs_signal_table.h src/common/egs_state.h
 # Every host worker carries the HSFZ-then-MOST link, with a fake DSI selected by ID6_FAKE_MOST.
 MOST = src/common/most/most_link.c src/common/most/dsi_client.c src/common/most/most_proto.c src/common/most/dsi_bind.c
 MOST_HEADERS = src/common/most/most_link.h src/common/most/dsi_client.h src/common/most/most_proto.h src/common/most/dsi_abi.h
@@ -67,6 +67,13 @@ build/test-core-locale: tests/test_core_locale.c tests/fixtures/boost_locale_fra
 	$(CC) $(CFLAGS) -Isrc/common $(filter %.c,$^) -lm -o $@
 build/test-f150: tests/test_f150.c src/common/f150_table.h src/common/dme_signal_table.h src/common/egs_signal_table.h | build
 	$(CC) $(CFLAGS) -Isrc/common $(filter %.c,$^) -o $@
+
+build/test-egs-state: tests/test_egs_state.c $(CORE) $(HEADERS) | build
+	$(CC) $(CFLAGS) -Isrc/common $(filter %.c,$^) -lm -o $@
+
+# The decoders for ../tools/test_check_car.py.
+build/gauge_core.so: $(CORE) $(HEADERS) | build
+	$(CC) $(CFLAGS) -shared -fPIC -Isrc/common $(filter %.c,$^) -lm -o $@
 
 build/test-most: tests/test_most.c $(MOST) $(FAKE_DSI) $(MOST_HEADERS) | build
 	$(CC) $(CFLAGS) -pthread -DMOST_HOST -Isrc/common -Itests $(filter %.c,$^) -o $@
@@ -132,7 +139,7 @@ POLL_EXEMPT = beamer deck_appearance sport_deck dpf_deck  # polls only while its
 
 define POLL_RULE
 build/test-$(1): tests/test_poll_lifecycle_host.cpp src/plugins/$(1).cpp $$(PLUGIN_FAKE) | build
-	$$(PLUGIN_HOST) -DPLUGIN_SOURCE='"$$(abspath src/plugins/$(1).cpp)"' -DPLUGIN_CLASS=$(2) $(if $(filter road_jet,$(1)),-DROAD_JET_INPUT_TEST) $$< tests/fake_bmw.cpp build/gauge_core.o -lm -o $$@
+	$$(PLUGIN_HOST) -DPLUGIN_SOURCE='"$$(abspath src/plugins/$(1).cpp)"' -DPLUGIN_CLASS=$(2) $(if $(filter road_jet,$(1)),-DROAD_JET_INPUT_TEST) $(if $(filter warm_deck,$(1)),-DWARM_DECK_GEARBOX_TEST) $$< tests/fake_bmw.cpp build/gauge_core.o -lm -o $$@
 test-plugins-$(1): build/test-$(1)
 	./build/test-$(1) display | diff - tests/golden/$(1)-display.txt
 	./build/test-$(1) polling
@@ -161,7 +168,7 @@ check-reap:
 	@for f in src/plugins/*.cpp; do w=$$(grep -c 'waitpid' $$f); e=$$(grep -c 'ESRCH' $$f); \
 	  [ $$w -le $$e ] || { echo "$$f: waitpid without an ESRCH check (see reap() in shift_deck.cpp)"; exit 1; }; done
 
-test: check-reap build/xdrive-control build/boost-deck build/shift-deck build/mhd-maps build/engine-codes build/test-core build/test-core-locale build/test-most build/test-diag-link build/bootmod3 build/exhaust-flap build/beamer build/road-jet build/test-launch-timer test-launch-records build/test-boost-preferences build/test-warm-progress build/warmdeck-collector build/mgflasher build/hybriddeck-collector build/test-f150
+test: check-reap build/xdrive-control build/boost-deck build/shift-deck build/mhd-maps build/engine-codes build/test-core build/test-core-locale build/test-most build/test-diag-link build/bootmod3 build/exhaust-flap build/beamer build/road-jet build/test-launch-timer test-launch-records build/test-boost-preferences build/test-warm-progress build/warmdeck-collector build/mgflasher build/hybriddeck-collector build/test-f150 build/test-egs-state build/gauge_core.so
 	./build/test-surface-stream
 	./build/test-surface-themes
 	./build/test-warm-progress
@@ -170,6 +177,8 @@ test: check-reap build/xdrive-control build/boost-deck build/shift-deck build/mh
 	./build/test-core
 	./build/test-core-locale
 	./build/test-f150
+	./build/test-egs-state
+	$(PYTHON) -B ../entrynav/tools/sync_xdrive.py --check
 	./build/test-most
 	./build/test-diag-link
 	$(PYTHON) -B tests/test_udp_ports.py
@@ -177,6 +186,8 @@ test: check-reap build/xdrive-control build/boost-deck build/shift-deck build/mh
 	$(PYTHON) -B tests/test_warm_freshness.py
 	$(PYTHON) -B tests/test_oneshot_most.py
 	$(PYTHON) -B tests/test_transport.py
+	$(PYTHON) -B tests/test_f56.py
+	$(PYTHON) -B ../tools/test_check_car.py
 	$(MAKE) test-plugins
 
 

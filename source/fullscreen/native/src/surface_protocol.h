@@ -33,7 +33,9 @@ struct surface_state {
     char status[96];
     uint16_t boost_level[9];
     uint8_t boost_signal[9];
-    uint8_t boost_style, reserved, launch_run_state, warm_fahrenheit, road_has_scene;
+    uint8_t boost_style;
+    uint8_t warm_no_gearbox; /* no gearbox computer answers: a manual gearbox */
+    uint8_t launch_run_state, warm_fahrenheit, road_has_scene;
 };
 
 /* The pipe delivers each state atomically even on hosts with the POSIX minimum. */

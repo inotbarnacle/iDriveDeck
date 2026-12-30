@@ -44,6 +44,37 @@ int bd_decode_did(unsigned did, const unsigned char *p, size_t n, double *out) {
     return 1;
 }
 
+int bd_decode_scaled(unsigned width, int is_signed, const unsigned char *p, size_t n,
+                      double mul, double div, double add, double lo, double hi, double *out) {
+    unsigned r; long v; double x;
+    if (!p || !out || (width != 1 && width != 2) || n != width || div == 0) return 0;
+    r = width == 1 ? p[0] : ((unsigned)p[0] << 8) | p[1];
+    if (r == (width == 1 ? 0xFFu : 0xFFFFu)) return 0; /* all-ones: unavailable, as with the DIDs above */
+    v = is_signed ? (width == 1 ? (signed char)r : (short)r) : (long)r;
+    x = (double)v * mul / div + add;
+    if (!isfinite(x) || x < lo || x > hi) return 0;
+    *out = x;
+    return 1;
+}
+
+int bd_decode_obd(unsigned pid, const unsigned char *p, size_t n, double *out) {
+    unsigned r;
+    double x, lo, hi;
+    if (!p || !out || n != (pid == 0x24 ? 4u : pid == 0x23 ? 2u : 1u)) return 0;
+    r = n == 1 ? p[0] : ((unsigned)p[0] << 8) | p[1];
+    switch (pid) {
+    case 0x33: case 0x0b: x = r; lo = 0; hi = 255; break; /* ambient and manifold pressure, absolute kPa */
+    case 0x24: x = r / 32768.0; lo = 0; hi = 2; break; /* lambda; the sensor voltage follows it */
+    case 0x0e: x = r / 2.0 - 64; lo = -64; hi = 63.5; break; /* timing, degrees */
+    case 0x0f: case 0x05: x = (double)r - 40; lo = -40; hi = 215; break; /* intake air and coolant, C */
+    case 0x23: x = r / 10.0; lo = 0; hi = 6553.5; break; /* rail bar */
+    default: return 0;
+    }
+    if (x < lo || x > hi) return 0;
+    *out = x;
+    return 1;
+}
+
 int bd_encode(const bd_frame *f, char *out, size_t len) {
     int n;
     size_t used;

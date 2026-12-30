@@ -66,7 +66,7 @@ func selectEntryRelease(r remoteRunner) (string, string, error) {
 	}
 	app, err := r.run("cat /opt/hmi/lib/libAppFramework.A.so", nil, 8<<20)
 	if err != nil || len(app) == 0 {
-		return "", "", errors.New("Could not read the EntryNav2 app framework over SSH.")
+		return "", "", errors.New("Could not read the EntryNav2 app framework over SSH. The older EntryNav isn't supported.")
 	}
 	core, err := r.run("cat /opt/hmi/lib/libCoreFramework.A.so", nil, 8<<20)
 	if err != nil || len(core) == 0 {
@@ -92,7 +92,7 @@ func selectEntryRelease(r remoteRunner) (string, string, error) {
 
 func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (outcome, error) {
 	if !strings.HasPrefix(string(kernel), "Linux ") || !strings.Contains(string(kernel), "arm") {
-		return outcome{}, errors.New("EntryNav2 requires an ARM Linux head unit.")
+		return outcome{}, errors.New(wrongHeadUnit(kernel, true))
 	}
 	if in.Uninstall {
 		var completed []string
@@ -197,6 +197,7 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 		}
 	}
 	var completed []string
+	var reports strings.Builder
 	for _, app := range selected {
 		cmd := "cd " + temporary + "/" + app.id + "-" + release + " && ENTRYNAV_EARLY_BETA=1 sh setup.sh install"
 		report, err := r.run(cmd, nil, 8192)
@@ -204,6 +205,7 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 			return outcome{}, fmt.Errorf("EntryNav2 installation stopped at %s after [%s]: %w. %s. Backup location: %s", app.name, strings.Join(completed, ", "), err, strings.TrimSpace(string(report)), backup)
 		}
 		completed = append(completed, app.name)
+		reports.Write(report)
 	}
 	for _, app := range previouslyInstalled {
 		if slices.Contains(selected, app) {
@@ -216,9 +218,24 @@ func entryNav(r remoteRunner, in request, selected []entryMenu, kernel []byte) (
 				strings.Join(completed, ", "), app.name, err, strings.TrimSpace(string(report)), backup)
 		}
 	}
-	message := "EntryNav2 installed: " + strings.Join(completed, ", ") + ". Layout: " + display + ". Restart iDrive while parked."
+	message := "EntryNav2 installed: " + strings.Join(completed, ", ") + ". Layout: " + display + ". " + entryRoutes(reports.String()) + " Restart iDrive while parked."
 	if len(previouslyInstalled) != 0 {
 		message += " Backup on head unit: " + backup
 	}
 	return outcome{State: "installed", Message: message}, nil
+}
+
+// entryRoutes says how the menus can reach the car, from what setup.sh reported while it installed them.
+func entryRoutes(report string) string {
+	gateway := strings.Contains(report, "Saved for the apps.") || strings.Contains(report, "still answers.")
+	most := strings.Contains(report, "answers over MOST")
+	switch {
+	case gateway && most:
+		return "The diagnostic gateway answered, and so did the engine computer over MOST."
+	case gateway:
+		return "The diagnostic gateway answered."
+	case most:
+		return "The diagnostic gateway did not answer, but the engine computer did over MOST. The gauges and Engine Fault Codes use that."
+	}
+	return "The diagnostic gateway did not answer. Is the ignition on? The gauges keep looking for it."
 }

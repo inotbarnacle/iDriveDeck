@@ -13,6 +13,7 @@ import (
 type entryTestRunner struct {
 	calls       []string
 	fail        string
+	report      string // what setup.sh says while it installs an app
 	archive     []byte
 	framebuffer string
 	drmMode     string
@@ -34,6 +35,9 @@ func (r *entryTestRunner) run(cmd string, input []byte, limit int) ([]byte, erro
 	}
 	if r.fail != "" && strings.Contains(cmd, r.fail) {
 		return []byte("framework differs"), errors.New("check failed")
+	}
+	if strings.HasSuffix(cmd, "sh setup.sh install") {
+		return []byte(r.report), nil
 	}
 	return nil, nil
 }
@@ -120,6 +124,31 @@ func TestEntryNavChecksBeforeInstalling(t *testing.T) {
 		}
 		if !strings.HasPrefix(r.calls[len(r.calls)-1], "rm -r /tmp/id6apps-") {
 			t.Fatal("missing staging cleanup")
+		}
+	}
+}
+
+func TestEntryNavTellsHowTheMenusReachTheCar(t *testing.T) {
+	const saved, still, none, most = "Gateway 169.254.21.3 answers. Saved for the apps.\n", "Gateway 169.254.21.3 still answers.\n",
+		"No gateway answered. Is the ignition on?\n", "The engine computer answers over MOST: BoostDeck uses that.\n"
+	for report, want := range map[string]string{
+		saved:        ". The diagnostic gateway answered. Restart",
+		still + most: "gateway answered, and so did the engine computer over MOST.",
+		none + most:  "gateway did not answer, but the engine computer did over MOST.",
+		none:         "gateway did not answer. Is the ignition on?",
+	} {
+		out, err := entryNav(&entryTestRunner{report: report}, request{}, entryMenus[:1], []byte("Linux hu-entrynav 4.1 armv7l"))
+		if err != nil || !strings.Contains(out.Message, want) {
+			t.Errorf("%q: %v, %s", report, err, out.Message)
+		}
+	}
+	script, err := os.ReadFile("../../entrynav/install/setup.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phrase := range []string{"Saved for the apps.", "still answers.", "answers over MOST"} {
+		if !bytes.Contains(script, []byte(phrase)) {
+			t.Errorf("setup.sh no longer says %q", phrase)
 		}
 	}
 }

@@ -20,4 +20,21 @@ int main() {
     data.celsius[0]=80;
     assert(progress.update(data,7)<0);
     assert(progress.update(data,3)<0);
+
+    // A manual gearbox: oil and coolant alone give the estimate, the target and its hysteresis.
+    WarmProgress manual;
+    warm_frame two={{1000,1000,WARM_NOT_FITTED},{40,47,0}};
+    assert(manual.update(two,3,3)<0);
+    two.sample[0]=two.sample[1]=16000;
+    two.celsius[0]=50;
+    two.celsius[1]=52;
+    assert(manual.update(two,3,3)==69);
+    assert(manual.update(two,1,3)<0);
+    two.celsius[0]=85;
+    two.celsius[1]=75;
+    assert(manual.update(two,3,3)==0);
+    two.celsius[0]=82;
+    assert(manual.update(two,3,3)==0);
+    two.celsius[0]=80;
+    assert(manual.update(two,3,3)<0);
 }

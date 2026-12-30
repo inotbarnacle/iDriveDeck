@@ -145,10 +145,7 @@ void EngineCodes::startCodes(bool clear) {
     if (codes_fd_ >= 0 || codes_pid_ > 0) return;
     ++poll_generation_; // a late poll from an earlier run can't touch this one
     char host[16];
-    if (!installed_gateway(host)) {
-        status("Gateway not set up. Run setup.sh install again.");
-        return;
-    }
+    worker_gateway(host);
     int channel[2];
     if (pipe(channel) < 0) {
         status("Could not start diagnostics");

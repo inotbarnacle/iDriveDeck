@@ -28,7 +28,7 @@ static unsigned number(const char *s, unsigned lo, unsigned hi) {
 #include "dct_temperature.h"
 #include "f150_table.h"
 #include "dme_signal_table.h"
-#include "egs_signal_table.h"
+#include "egs_state.h"
 
 #ifdef __QNX__
 int boost_alert_tone(void);
@@ -37,22 +37,25 @@ int boost_alert_tone(void);
 static int trace_reads = 0;
 static void pause_ms(int ms) { while (diag_running && poll(0, 0, ms) < 0 && errno == EINTR) {} }
 
+static void trace_reply(unsigned ecu, unsigned did, const unsigned char *reply, int n, int decoded, double value) {
+    int i;
+    if (!trace_reads) return;
+    fprintf(stderr,"RAW mono_ms=%llu ecu=%02X did=%04X payload=",
+            (unsigned long long)bd_mono_ms(),ecu,did);
+    for (i=3;i<n;++i) fprintf(stderr,"%02X",reply[i]);
+    if (decoded) fprintf(stderr," decoded=%.6f\n",value);
+    else fprintf(stderr," unavailable%s\n",did==0x4a49 && n==5 &&
+                 reply[3]==255 && reply[4]==255 ?
+                 " reason=ambiguous-FFFF" : " reason=invalid-or-out-of-range");
+}
+
 static int decode_reply(unsigned ecu, unsigned did, const unsigned char *reply, int n, double *value,
                          const struct dme_signal_slot *scale) {
     int decoded = scale && scale->present
         ? bd_decode_scaled(scale->width, scale->is_signed, reply+3, (size_t)n-3,
                            scale->mul, scale->div, scale->add, scale->lo, scale->hi, value)
         : bd_decode_did(did,reply+3,(size_t)n-3,value);
-    int i;
-    if (trace_reads) {
-        fprintf(stderr,"RAW mono_ms=%llu ecu=%02X did=%04X payload=",
-                (unsigned long long)bd_mono_ms(),ecu,did);
-        for (i=3;i<n;++i) fprintf(stderr,"%02X",reply[i]);
-        if (decoded) fprintf(stderr," decoded=%.6f\n",*value);
-        else fprintf(stderr," unavailable%s\n",did==0x4a49 && n==5 &&
-                     reply[3]==255 && reply[4]==255 ?
-                     " reason=ambiguous-FFFF" : " reason=invalid-or-out-of-range");
-    }
+    trace_reply(ecu,did,reply,n,decoded,*value);
     return decoded;
 }
 
@@ -79,8 +82,7 @@ static int read_did(struct diag_link *link, unsigned ecu, unsigned did, double *
     return decode_reply(ecu,did,reply,n,value,scale);
 }
 
-/* dids[] index of the EGS transmission-temperature read (DA12 by default; identify_egs may
- * replace both the DID and its decode, same as identify_dme does for the DME slots). */
+/* dids[] index of the EGS transmission-temperature read (DA12, or the gearbox's own DID: read_transmission). */
 enum { TRANS_SLOT = 5 };
 
 /* Reads 22 F150 on the DME once per connection. A car reporting an SGBD that dme_signal_table.h has a
@@ -89,7 +91,7 @@ enum { TRANS_SLOT = 5 };
  * return on that SGBD. Returns 1 then. An SGBD without a row, an unknown SGBD and a failed read all keep
  * the dme8ff_r default DIDs, with the PID fallbacks (see obd_pids).
  * slot_at maps a dme_signal_table.h slot to its dids[] index; TRANS_SLOT is never in this table,
- * only in egs_signal_table.h (identify_egs). Not read on a car. */
+ * only in egs_signal_table.h (read_transmission). Not read on a car. */
 static int identify_dme(struct diag_link *link, struct dme_signal_slot *scale) {
     static const unsigned char slot_at[9] = {0,1,2,3,4,6,7,8,9};
     const unsigned char request[]={0x22,0xF1,0x50}, prefix[]={0x62,0xF1,0x50};
@@ -107,23 +109,32 @@ static int identify_dme(struct diag_link *link, struct dme_signal_slot *scale) {
     return row != 0;
 }
 
-/* Same identification, on the EGS (0x18), for egs_signal_table.h's transmission-temperature
- * overrides. Also runs over MOST: the tunnel forwards the EGS read (MOST.md). Test build only. */
-static void identify_egs(struct diag_link *link, struct dme_signal_slot *scale) {
-    const unsigned char request[]={0x22,0xF1,0x50}, prefix[]={0x62,0xF1,0x50};
-    unsigned char reply[16];
-    unsigned negative, index;
-    const struct egs_sgbd_row *row;
-    int n=diag_link_request(link,0x18,request,3,prefix,3,reply,sizeof reply,500,&negative);
-    if (n<6) return;
-    index=((unsigned)reply[n-3]<<16)|((unsigned)reply[n-2]<<8)|reply[n-1];
-    row=egs_signal_row(f150_sgbd(0x18,index));
-    if (!row || !row->trans_temp.present) return;
-    scale[TRANS_SLOT].present=row->trans_temp.present; scale[TRANS_SLOT].width=row->trans_temp.width;
-    scale[TRANS_SLOT].is_signed=row->trans_temp.is_signed; scale[TRANS_SLOT].did=row->trans_temp.did;
-    scale[TRANS_SLOT].mul=row->trans_temp.mul; scale[TRANS_SLOT].div=row->trans_temp.div;
-    scale[TRANS_SLOT].add=row->trans_temp.add; scale[TRANS_SLOT].lo=row->trans_temp.lo;
-    scale[TRANS_SLOT].hi=row->trans_temp.hi;
+/* The transmission temperature, from the EGS (0x18) and with read_did's contract. egs_state.h picks the request:
+ * 22 F150 until the gearbox is known, then its own DID or DA12. Also runs over MOST: the tunnel forwards the EGS
+ * read (MOST.md). engine_replied: the DME answered since the previous call. */
+static int read_transmission(struct diag_link *link, struct egs_state *egs, int engine_replied, double *value) {
+    enum { WAIT_MS = 500 };
+    for (;;) {
+        const unsigned did=egs_did(egs);
+        const unsigned char request[]={0x22,(unsigned char)(did>>8),(unsigned char)did};
+        const unsigned char prefix[]={0x62,(unsigned char)(did>>8),(unsigned char)did};
+        const uint64_t asked=bd_mono_ms();
+        unsigned char reply[4094];
+        unsigned negative;
+        int result;
+        const int n=diag_link_request(link,EGS_ECU,request,3,prefix,3,reply,
+                                      diag_link_on_most(link) ? 64 : sizeof reply,WAIT_MS,&negative);
+        if (n==-1 || n==-3) {
+            const uint64_t now=bd_mono_ms();
+            /* A request that failed at once (-3) may never have reached the gearbox. */
+            egs_no_reply(egs,engine_replied && (n==-1 || now-asked>=WAIT_MS),now);
+            return n;
+        }
+        if (n==-2) fprintf(stderr,"ECU 18 DID %04X NRC %02X\n",did,negative);
+        result=egs_reply(egs,reply+3,n<3 ? 0 : (size_t)n-3,negative,value);
+        if (n>=3 && did!=EGS_INDEX_DID) trace_reply(EGS_ECU,did,reply,n,result==EGS_CELSIUS,*value);
+        if (result!=EGS_ASK_NEXT) return result==EGS_CELSIUS;
+    }
 }
 
 /* Query selected standardized channels only. No engine type is needed. Where the identified SGBD has a
@@ -236,6 +247,8 @@ int main(int argc, char **argv) {
     uint64_t failed_until[sizeof dids/sizeof dids[0]] = {0};
     /* scale[9] is the intercooler-coolant row slot, read apart from dids[] (see below). */
     struct dme_signal_slot scale[sizeof dids/sizeof dids[0] + 1] = {{0,0,0,0,0,0,0,0,0}};
+    struct egs_state egs;
+    int engine_replied = 0; /* the DME answered since the last EGS request */
     uint64_t next_ic = 0;
     int ethanol=0, diesel=0;
     unsigned char pid_refused[BD_COUNT] = {0};
@@ -271,6 +284,7 @@ int main(int argc, char **argv) {
     if (transport == DIAG_MOST) host = 0;
     const unsigned dme_dids = ((1u<<8)-1u) & ~(1u<<BD_TRANS);
     const int identify_engine = !diesel && (selected & (dme_dids | (1u<<BD_IC_COOLANT)));
+    memset(&egs, 0, sizeof egs);
     memset(&cfg, 0, sizeof cfg);
     cfg.host = host; cfg.port = port; cfg.transport = transport; cfg.kind = DIAG_LOOP;
     cfg.dsi_name = "boostdeck"; cfg.session = session;
@@ -332,6 +346,7 @@ int main(int argc, char **argv) {
                 if (i && (pid_first_slots & (1u << (i-1))) && !pid_refused[i-1] && !scale[i].present) continue;
                 if (!(selected & (1u << (i ? i-1 : BD_BOOST)))) continue;
                 if (no_trans && i == TRANS_SLOT) continue;
+                if (i == TRANS_SLOT && !dct && !egs_due(&egs, start)) continue;
                 if (start < failed_until[i]) continue;
                 if (!full_scan && periods[i] && start < due[i]) continue;
                 if (full_scan) due[i]=start+first_delay[i];
@@ -348,10 +363,14 @@ int main(int argc, char **argv) {
                     if (!cycles && f.valid && !diag_link_on_most(&link) && !send_frame(sock,&dest,&f,observed)) {
                         perror("send frame"); diag_running=0; break;
                     }
-                    if (!dct) identify_egs(&link, scale);
                 }
-                rc = i == TRANS_SLOT && dct ? read_dct_temperature(&link,&v) :
-                    read_did(&link, i == TRANS_SLOT ? 0x18 : 0x12, dids[i], &v, &scale[i]);
+                if (i == TRANS_SLOT) {
+                    rc = dct ? read_dct_temperature(&link,&v) : read_transmission(&link,&egs,engine_replied,&v);
+                    engine_replied = 0;
+                } else {
+                    rc = read_did(&link, 0x12, dids[i], &v, &scale[i]);
+                    if (rc >= 0) engine_replied = 1;
+                }
                 if (rc == -3) { /* skip it for a while; a value still fresh stays shown */
                     failed_until[i] = bd_mono_ms()+read_retry_ms;
                     if (kept) {
@@ -432,6 +451,7 @@ int main(int argc, char **argv) {
                 rc = k == BD_FUEL_RATE ? read_fuel_rate(&link,&check_fuel_support,&fuel_supported,&v,&negative) :
                                          read_pid(&link,obd_pids[i].pid,&v,&negative);
                 obd_due[i]=bd_mono_ms()+period;
+                if (rc >= 0 && k != BD_FUEL_RATE) engine_replied = 1; /* an unsupported fuel rate sends nothing */
                 if (rc == -3) { obd_failed_until[i]=bd_mono_ms()+read_retry_ms; continue; }
                 if (rc < 0) {
                     diag_link_drop(&link);

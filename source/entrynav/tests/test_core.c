@@ -6,6 +6,24 @@
 static void check(unsigned did, const unsigned char *p, size_t len, double expected) {
     double x=0; assert(bd_decode_did(did,p,len,&x)); assert(fabs(x-expected)<.00001);
 }
+static void check_obd(unsigned pid, const unsigned char *p, size_t len, double expected) {
+    double x=0; assert(bd_decode_obd(pid,p,len,&x)); assert(fabs(x-expected)<.00001);
+}
+/* The table-driven DIDs and the standard PIDs that stand in for the reference DIDs. */
+static void test_other_engines(void) {
+    const unsigned char kpa[]={0xa1}, rail[]={0x03,0xe8}, lambda[]={0x80,0,0x40,0}, warm[]={0x82}, timing[]={0x92};
+    const unsigned char signed_byte[]={0xf4}, none[]={0xff}, none2[]={0xff,0xff};
+    double x=123;
+    check_obd(0x0b,kpa,1,161); check_obd(0x33,kpa,1,161); check_obd(0x23,rail,2,100);
+    check_obd(0x24,lambda,4,1); check_obd(0x05,warm,1,90); check_obd(0x0f,warm,1,90); check_obd(0x0e,timing,1,9);
+    assert(!bd_decode_obd(0x0b,rail,2,&x) && !bd_decode_obd(0x23,kpa,1,&x) && !bd_decode_obd(0x24,lambda,2,&x));
+    assert(!bd_decode_obd(0x0c,rail,2,&x) && !bd_decode_obd(0x05,warm,0,&x) && x==123);
+    assert(bd_decode_scaled(1,1,signed_byte,1,.75,1,0,-64,64,&x) && x==-9);
+    assert(bd_decode_scaled(2,0,rail,2,16,65536,0,0,2,&x) && fabs(x-1000*16.0/65536)<1e-9);
+    x=123;
+    assert(!bd_decode_scaled(1,0,none,1,1,1,0,0,300,&x) && !bd_decode_scaled(2,1,none2,2,1,1,0,-5,5,&x));
+    assert(!bd_decode_scaled(2,0,kpa,1,1,1,0,0,300,&x) && !bd_decode_scaled(1,0,kpa,1,1,1,0,0,100,&x) && x==123);
+}
 static int parse_field(unsigned field, const char *replacement, bd_frame *out) {
     const char *tokens[]={"NBG2","1","0","31","1","18","0","14.7","0","-5","0","40","0","90","0"};
     char packet[BD_MAX_PACKET];
@@ -82,6 +100,7 @@ int main(void) {
           assert(!bd_decode_did(dids[i],extra,width+1,&x) && x==123);
       } }
     test_parser_boundaries();
+    test_other_engines();
     memset(&f,0,sizeof f); f.seq=123; f.valid=31; f.sent_ms=1234567890123ULL;
     f.value[0]=18.25; f.value[1]=14.7;
     f.value[2]=-5; f.value[3]=49.5; f.value[4]=94;

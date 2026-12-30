@@ -20,14 +20,17 @@ type inspection struct {
 	Ready                        bool
 }
 
-var firmwarePattern = regexp.MustCompile(`(?i)\bNBTevo_([a-z][0-9]{5}[a-z])\b`)
+var firmwarePattern = regexp.MustCompile(`(?i)\bNBT(evo)?_([a-z][0-9]{5}[a-z])\b`)
 
 func firmwareName(text string) string {
 	m := firmwarePattern.FindStringSubmatch(text)
-	if len(m) == 2 {
-		return "NBTevo_" + strings.ToUpper(m[1])
+	if len(m) != 3 {
+		return ""
 	}
-	return ""
+	if m[1] == "" {
+		return "NBT_" + strings.ToUpper(m[2])
+	}
+	return "NBTevo_" + strings.ToUpper(m[2])
 }
 
 func sshConnect(in vehicleInput) (*ssh.Client, net.Conn, string, error) {

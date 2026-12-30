@@ -30,6 +30,10 @@ The same macOS and Windows installer now includes 12 native EntryNav2 menus. Cho
 
 The available apps include BoostDeck, ShiftDeck, WarmDeck, LaunchDeck, HybridDeck, Engine Fault Codes, Road Jet, BEAMer, MHD+ Suite, Bootmod3 Suite, MG Flasher, and xDrive Control. Vehicle data and tuning functions depend on the corresponding ECU and tune. EntryNav2 uses BMW Car Data Service for supported RPM, speed, coolant, oil temperature and hybrid charge readings when diagnostic data is unavailable.
 
+## MINI F56
+
+F56s came with several head units, and iDriveDeck runs on two of them: EntryNav2, and NBT Evo with ID5 or ID6. [MINI F56](source/docs/MINI-F56.md) shows how to tell them apart and includes a read-only check to run from a laptop. The source now also covers a manual gearbox and the automatic gearboxes in WarmDeck. On EntryNav2 it adds the F56's engines and a way to read the car without the ENET cable. The downloads get this with the next release. No owner has confirmed the readings on an F56 yet.
+
 ## Replacing older apps and future updates
 
 The new installer backs up and removes the previous iDriveDeck or ID6Apps menus that it manages, then installs your selected set. Select every app you want to keep. Record the backup location and restart iDrive after installation.

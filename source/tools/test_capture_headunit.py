@@ -9,10 +9,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from capture_headunit import (FRAMEWORKS, JACINTO_FRAMEWORK_DIRS, JACINTO_STORAGE, MAX_STORAGE_KIB,
-                              STORAGE, STORAGE_PATH, capture, enet_ip, main, ssh_read, storage_snapshot)
+from capture_headunit import (FRAMEWORK_DIRS, FRAMEWORKS, JACINTO_FRAMEWORK_DIRS, JACINTO_STORAGE, MAX_STORAGE_KIB,
+                              STORAGE, STORAGE_PATH, capture, enet_ip, list_folders, main, ssh_read, storage_snapshot)
 
 LIBRARY = b"\x7fELF\x01\x01" + bytes(10) + struct.pack("<HH", 3, 40) + b"example"
+X86_LIBRARY = LIBRARY.replace(struct.pack("<HH", 3, 40), struct.pack("<HH", 3, 3))
 DF_HEADER = b"Filesystem 1024-blocks Used Available Capacity Mounted on\n"
 DF_ROW = b"/dev/private-device 4096 1024 2048 34% /fs/private-mount\n"
 
@@ -45,6 +46,23 @@ def mock_jacinto(framework_dir=JACINTO_FRAMEWORK_DIRS[0]):
         if command in ("cat " + framework_dir + "/" + name for name in FRAMEWORKS):
             return LIBRARY
         if optional:  # a wrong Qnet mount point reads empty
+            return b""
+        raise AssertionError(command)
+    return read
+
+
+def mock_older(framework_dir, library=LIBRARY, firmware=b"", system=b"build board armle"):
+    """A head unit without the ID5 folder, such as an NBT Evo with ID4 or an original NBT."""
+    def read(command, optional=False):
+        if command == "uname -a":
+            return b"QNX private-hostname 6.5.0 " + system
+        if command == "cat /opt/sys/etc/nbt_version.txt":
+            return firmware
+        if command in ("cat " + framework_dir + "/" + name for name in FRAMEWORKS):
+            return library
+        if command == list_folders(FRAMEWORK_DIRS):
+            return b"/opt/hmi/config\n" + framework_dir.rsplit("/", 1)[0].encode() + b"\n"
+        if optional:
             return b""
         raise AssertionError(command)
     return read
@@ -88,6 +106,42 @@ class CaptureTest(unittest.TestCase):
             capture(mock_head(valid_frameworks=False), None)
         with self.assertRaises(argparse.ArgumentTypeError):
             enet_ip("192.168.1.2")
+
+    def test_captures_an_nbt_evo_with_id4(self):
+        report, files = capture(mock_older("/opt/hmi/ID4/lib", firmware=b"NBTevo_E17235A"), None)
+        self.assertEqual(report["firmware"], "NBTevo_E17235A")
+        self.assertEqual(report["architecture"], "armle")
+        self.assertEqual(report["framework_dir"], "/opt/hmi/ID4/lib")
+        self.assertEqual(report["hmi_folders"], ["/opt/hmi/config", "/opt/hmi/ID4"])
+        self.assertEqual(set(files), set(FRAMEWORKS))
+
+    def test_captures_an_original_nbt(self):
+        head = mock_older("/opt/hmi/lib", X86_LIBRARY, system=b"2010/07/09-14:44:03EDT x86pc x86")
+        report, _ = capture(head, "NBT_O16255A")
+        self.assertEqual(report["firmware"], "NBT_O16255A")
+        self.assertEqual(report["architecture"], "x86")
+        self.assertEqual(report["framework_dir"], "/opt/hmi/lib")
+        self.assertIsNone(report["display"])
+        self.assertNotIn("private-hostname", str(report))
+        with self.assertRaisesRegex(ValueError, "armle ELF32"):  # not a library for this processor
+            capture(mock_older("/opt/hmi/lib", X86_LIBRARY), "NBT_O16255A")
+        with self.assertRaisesRegex(ValueError, "expected a QNX head unit"):
+            capture(lambda *_, **__: b"Linux hu-entrynav 4.1 armv7l", None)
+
+    def test_names_the_folders_only_when_id5_is_missing(self):
+        self.assertNotIn("hmi_folders", capture(mock_head(), None)[0])
+        with self.assertRaisesRegex(ValueError, "not found. HMI folders: /opt/hmi/config, /opt/hmi/ID7"):
+            capture(mock_older("/opt/hmi/ID7/lib", firmware=b"NBTevo_A20000I"), None)
+
+    def test_folder_list_needs_no_ls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ("ID4/lib", "config"):
+                (Path(directory) / "opt/hmi" / name).mkdir(parents=True)
+            (Path(directory) / "opt/hmi/version.txt").write_text("not a folder")
+            command = list_folders([directory + d for d in FRAMEWORK_DIRS] + [directory + "/absent/opt/hmi/ID5/lib"])
+            result = subprocess.run(["sh", "-c", "ls() { return 126; }; " + command], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual(sorted(result.stdout.split()), [directory + "/opt/hmi/ID4", directory + "/opt/hmi/config"])
 
     @patch("capture_headunit.subprocess.run")
     def test_keeps_strict_host_key_checking_in_legacy_mode(self, run):

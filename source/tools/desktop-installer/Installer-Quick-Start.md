@@ -26,6 +26,8 @@ The macOS app supports Apple silicon and Intel Macs. On Windows, open the x64 fo
 
 ## Head unit choices
 
+Not sure which head unit the car has? With factory navigation, open **Navigation → OPTION → Navigation system version** in iDrive and look at the name of the map. **Way** means EntryNav2. **Evo** means NBT Evo, which needs ID5 or ID6. The older EntryNav (**Route**) and the original NBT (**Next**) can't run iDriveDeck. A MINI F56 can have any of these. See [MINI F56](https://github.com/inotbarnacle/iDriveDeck/blob/main/source/docs/MINI-F56.md).
+
 Select **NBT Evo** and **Install full-screen
 apps** to install the independent dashboards together. The full-screen
 installer reads the active iDrive layer or display. It fits the RHMI controls and artwork to that aspect ratio and passes the measured pixel dimensions to the full-screen renderer. Automatic uses the compact layout if the head unit reports no usable display dimensions.
@@ -52,7 +54,8 @@ head unit IP and existing SSH password. The
 installer prefers an exact framework match and offers the reference
 builds for other firmware. Each archive still checks platform, storage,
 connector conflicts, and loader dependencies before installing. Previous
-managed menus are backed up before replacement.
+managed menus are backed up before replacement. Afterwards the installer says
+how the menus can reach the car: through its diagnostic gateway, over MOST or both.
 
 The W2408C1R, Q2051B1R and C1643D1R test builds passed ARM QEMU plugin-loader
 checks. Confirm menu loading and vehicle functions while parked.

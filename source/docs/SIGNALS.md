@@ -21,15 +21,24 @@ The two `--extended` channels are standard SAE J1979 PIDs, not BMW DIDs. On an F
 
 The worker enforces data length, plausibility limits, and freshness. BoostDeck keeps a fresh BMW coolant reading when available and uses standard OBD coolant when it is unavailable. In [the F87 S55 capture](https://github.com/inotbarnacle/ID6_apps_prerelease/issues/66), the standard PID returned 82 °C and the BMW DID returned one data byte, which the reference decoder rejects. [Request table](../native/src/workers/boost_deck_worker.c) · [Decoder](../native/src/common/gauge_core.c)
 
+## Other engines and gearboxes
+
+BoostDeck asks the engine and the gearbox computer for their identification (`22 F150`). An engine with a row in [dme_signal_table.h](../native/src/common/dme_signal_table.h) is read with that row's DIDs and scaling, and with the standard PIDs for the readings the row lacks. A gearbox with a row in [egs_signal_table.h](../native/src/common/egs_signal_table.h) is read with that row, any other with `DA12`. WarmDeck does the same for the gearbox.
+
+Hardly any gearbox row has been read on a car. If an EGS that is awake gives nothing for `22 F150` or for the row's DID three times in a row, the apps use `DA12` instead. A lost reply, a "busy" one or a sensor without a reading doesn't lead to that, and until then a value from `DA12` isn't shown, because it may mean something else on that gearbox.
+
+A manual gearbox has no EGS, and every unanswered request holds up the other readings. After three unanswered requests, while the engine does answer, the car counts as having no gearbox computer. The apps then ask again after 10, 20 and 40 seconds, and after that once a minute. An EGS that answered before is never given up on. See [egs_state.h](../native/src/common/egs_state.h) and, for a car that needs all of this, [MINI F56](MINI-F56.md).
+
 ## WarmDeck
 
-WarmDeck uses OBD `01 5C` (oil), `01 05` (coolant) and the existing HSFZ EGS
-`22 DA12` decoder (transmission). Each reading expires independently. MOST can
+WarmDeck uses OBD `01 5C` (oil), `01 05` (coolant) and the EGS temperature
+described above (transmission). Each reading expires independently. MOST can
 supply DME temperatures where supported. The transmission tile requires HSFZ.
 WarmDeck timestamps each valid sample when its request starts, so a slow
 diagnostic reply consumes part of the freshness window.
 If any required reading is unavailable, WarmDeck waits for it before showing a
-complete warm-up estimate. The display estimates warm-up from measured trends
+complete warm-up estimate. On a car without a gearbox computer it needs only
+oil and coolant. The display estimates warm-up from measured trends
 and uses 85/75/40 °C as its own thresholds.
 
 

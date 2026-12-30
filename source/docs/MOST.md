@@ -4,7 +4,7 @@ On some cars the head unit has no route to the HSFZ diagnostic gateway. Without 
 
 ## Car Data Service
 
-The NBT Evo full-screen gauges also subscribe to BMW Car Data Service. The head unit publishes these vehicle readings independently of the diagnostic transport. Fresh diagnostic readings take precedence, with supported CDS data supplying unavailable RPM, speed, coolant and oil temperatures, engine torque, acceleration and hybrid state of charge. Available values vary by car and app. Boost pressure, oil pressure and fault memory require diagnostic access. EntryNav2 also uses CDS where supported and its diagnostic workers use Ethernet.
+The NBT Evo full-screen gauges also subscribe to BMW Car Data Service. The head unit publishes these vehicle readings independently of the diagnostic transport. Fresh diagnostic readings take precedence, with supported CDS data supplying unavailable RPM, speed, coolant and oil temperatures, engine torque, acceleration and hybrid state of charge. Available values vary by car and app. Boost pressure, oil pressure and fault memory require diagnostic access. EntryNav2 also uses CDS where supported. Its workers have [their own way to MOST](#entrynav2).
 
 ## Workers
 
@@ -60,9 +60,25 @@ Workers share the loopback diagnostics lease, as they do on HSFZ. On MOST a loop
 - Two DSI clients at once are untested on a car. This can happen briefly on page switches.
 - This port has not run on a car. On the NBT EVO simulator every worker loaded the DSI library, connected to `DSYSMOSTServer` and got "no target", because the simulator has no tunnel. Two workers opened DSI at the same time there and closed cleanly.
 
+## EntryNav2
+
+On EntryNav2, BoostDeck, ShiftDeck, WarmDeck, LaunchDeck and Engine Fault Codes can send the same messages through the same tunnel. A MINI needs this: its head unit can't rely on the gateway without the ENET cable. The client is [most_link.c](../entrynav/src/ports/most_link.c). It loads the head unit's own `libvmostclient.so.1` at run time, which talks to the MOST service `vmostd`.
+
+- **Ethernet comes first.** After three failures in a row, a worker asks the engine computer for `01 00` over MOST. If that is answered and the gateway still gives nothing, the worker uses MOST until it is restarted. Engine Fault Codes needs only one failure.
+- The file `/tmp/entrynav-apps-most` notes that MOST was the way. The next worker then tries Ethernet only once. A reply over Ethernet deletes the note, and a restart of the head unit empties `/tmp`.
+- When neither way answers, as with the ignition off, a worker keeps trying the gateway and looks at MOST every 5 seconds.
+- A request waits as long as over Ethernet, but at least 1 second. When the computer replies that it needs more time, that can become 5 seconds in all. If the tunnel is busy, the request is repeated after 60 ms.
+- The engine computer gets the same requests as over Ethernet, and every other computer only `22` reads. A request to clear the fault codes is never repeated.
+- The library's calls have no time limit, so `alarm()` ends a worker that hangs in one. When its link breaks, a worker ends as well, and the app starts a new one: after a failure, the library aborts the process that tells it to disconnect.
+- HybridDeck, Road Jet, BEAMer, xDrive Control and the tuning menus still need the gateway.
+
+`setup.sh gateway` and the installer tell whether the engine computer answers over MOST.
+
+This has not run on a car. The library's functions and its message layout are the ones that CarPlayDeck's `hud_bridge` uses on EntryNav2. How the library fails is known from [EntryNav2-Android-Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto), which uses it in cars. That the tunnel answers in a MINI is known from [MINIStats](https://github.com/cerary/MINI-EntryNav2-MINIStats) in an F56 and the [MINI fork of iDriveDeck](https://github.com/zerionz/iDriveDeck) in an F57. None of their code is included. `entrynav/tests/test_most.py` runs the real workers with a stand-in for the library and a simulated car.
+
 ## Host tests
 
-Host builds use a fake DSI library selected by `ID6_FAKE_MOST`:
+Host builds for NBT Evo use a fake DSI library selected by `ID6_FAKE_MOST`:
 
 - unset: no library
 - `up`: a DME answering every request the workers send

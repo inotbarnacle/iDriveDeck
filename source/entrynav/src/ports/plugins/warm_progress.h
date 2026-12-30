@@ -22,11 +22,17 @@ public:
     }
 
     // Positive estimates require a rising trend for every fluid still below its target.
-    int update(const warm_frame& frame, unsigned valid) {
-        if (valid != (1u<<WARM_COUNT)-1) reached_=false;
+    // required: the fluids this car has a reading for, as bits.
+    int update(const warm_frame& frame, unsigned valid, unsigned required=(1u<<WARM_COUNT)-1) {
+        if ((valid & required) != required) reached_=false;
         bool all=true, estimate=true;
         double longest=0;
         for (unsigned i=0;i<WARM_COUNT;++i) {
+            if (!(required & (1u<<i))) {
+                anchor_[i]=0;
+                rate_[i]=0;
+                continue;
+            }
             if (!(valid & (1u<<i))) {
                 anchor_[i]=0;
                 rate_[i]=0;

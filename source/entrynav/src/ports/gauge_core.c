@@ -44,6 +44,19 @@ int bd_decode_did(unsigned did, const unsigned char *p, size_t n, double *out) {
     return 1;
 }
 
+int bd_decode_scaled(unsigned width, int is_signed, const unsigned char *p, size_t n,
+                      double mul, double div, double add, double lo, double hi, double *out) {
+    unsigned r; long v; double x;
+    if (!p || !out || (width != 1 && width != 2) || n != width || div == 0) return 0;
+    r = width == 1 ? p[0] : ((unsigned)p[0] << 8) | p[1];
+    if (r == (width == 1 ? 0xFFu : 0xFFFFu)) return 0; /* all-ones: unavailable, as with the DIDs above */
+    v = is_signed ? (width == 1 ? (signed char)r : (short)r) : (long)r;
+    x = (double)v * mul / div + add;
+    if (!isfinite(x) || x < lo || x > hi) return 0;
+    *out = x;
+    return 1;
+}
+
 /* Mode 01 data bytes only, after the 41 <pid> prefix. SAE J1979 formulas.
    Read at idle on an F22 M240i (B58 Gen 1, NBTevo_S19322I): 5C 94 -> 108 C,
    42 39 F8 -> 14.840 V, both agreeing with the car. */

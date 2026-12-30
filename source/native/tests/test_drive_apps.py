@@ -121,8 +121,8 @@ class DriveAppsTest(unittest.TestCase):
             listener.bind(("127.0.0.1",42862))
             listener.settimeout(2)
             self.run_worker("warmdeck-collector", ["--cycles","1"], [
-                ("015c", ["415c7d"]), ("0105", ["7f0112"]), ("22da12", ["62da120058"]),
-            ], targets=["12","12","18"])
+                ("015c", ["415c7d"]), ("0105", ["7f0112"]), ("22f150", ["7f2231"]), ("22da12", ["62da120058"]),
+            ], targets=["12","12","18","18"])
             oil, coolant, trans, oil_c, _, trans_c=struct.unpack("=QQQddd", listener.recv(64))
             self.assertGreater(oil,0)
             self.assertEqual(coolant,0)

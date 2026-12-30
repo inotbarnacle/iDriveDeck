@@ -207,7 +207,7 @@ func inspect(r remoteRunner, in vehicleInput, gatewayCheck func(string, string) 
 	}
 	info, err := r.run("uname -a", nil, 1024)
 	if err != nil || !isNBTPlatform(info) {
-		result.Result = "The head unit must report QNX 6.5.0 ARM."
+		result.Result = wrongHeadUnit(info, false)
 		return result
 	}
 	var actual frameworkPair
@@ -217,7 +217,10 @@ func inspect(r remoteRunner, in vehicleInput, gatewayCheck func(string, string) 
 	}{{appFramework, &actual.app}, {coreFramework, &actual.core}} {
 		raw, err := r.run("cat /opt/hmi/ID5/lib/"+framework.name, nil, 4<<20)
 		if err != nil {
-			result.Result = "Could not read " + framework.name + " over SSH. Check the head-unit IP and temporary SSH access."
+			result.Result = missingInterface(r, result.Version)
+			if result.Result == "" {
+				result.Result = "Could not read " + framework.name + " over SSH. Check the head-unit IP and temporary SSH access."
+			}
 			return result
 		}
 		*framework.hash = digest(raw)

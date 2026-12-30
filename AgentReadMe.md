@@ -12,6 +12,8 @@ Ask the owner for their choice of **MHD+ Suite** or **Bootmod3 Suite**, and whet
 
 On some units SSH lands on the Jacinto processor (`uname -a` reports `hu-jacinto`), not the HMI OMAP, and `/opt/hmi/ID5/lib` is empty on that node. The HMI files are then reachable read-only over Qnet under `/net/hu-omap/fs/sda0/...`, and OMAP commands run with `on -f hu-omap`. The capture utility detects this and reads the right paths automatically. See [Split-node units](source/docs/PORTING.md#split-node-units).
 
+For a MINI F56, start with [the F56 guide](source/docs/MINI-F56.md): that model came with several head units, and not all of them can run iDriveDeck.
+
 The reference dashboard build uses **NBTevo_N18032I** at **1280 × 480**. The desktop installer verifies both live framework hashes against an approved pair before staging. It accepts firmware variants that share that pair. See [Dashboard compatibility](source/docs/COMPATIBILITY.md) for the captured profiles and their validation.
 
 | File | SHA-256 |

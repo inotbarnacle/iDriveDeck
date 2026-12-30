@@ -100,6 +100,10 @@ that firmware. These runs exercised the dynamic loader and each
 960 × 480, 1280 × 480, 1440 × 540 and 1920 × 720. N18032I remains the
 reference firmware pair. Other pairs can be installed with the reference build.
 
+## MINI F56
+
+F56s were built with several head units, and only NBT Evo with ID5 or ID6 and EntryNav2 can run iDriveDeck. [MINI F56](MINI-F56.md) covers how to tell them apart, the engine and gearbox readings, the round screen, and a read-only check from a laptop. No installation on an F56 has been reported yet.
+
 ## xDrive Control
 
 The DSC_10 profile (`0F1BD0`, F10/F15) can also read AWD/RWD status when the transfer case identifies as LMV `0F1480`. The existing transfer-case decoder is covered by host tests for this pairing. Control on this DSC awaits a verified vehicle measurement.

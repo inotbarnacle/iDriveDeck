@@ -88,6 +88,36 @@ static void roadInput() {
 }
 #endif
 
+#ifdef WARM_DECK_GEARBOX_TEST
+static std::string shown(unsigned model) {
+    for (size_t i = fake_updates.size(); i--;)
+        if (fake_updates[i].model == model && fake_updates[i].kind == 's') return fake_updates[i].text;
+    return "";
+}
+static void warmGearboxes() {
+    const sockaddr_in worker = gauge_local_address(WARM_ACTIVE_PORT), screen = gauge_local_address(WARM_PORT);
+    int sender = socket(AF_INET, SOCK_DGRAM, 0);
+    check(sender >= 0 && bind(sender, reinterpret_cast<const sockaddr*>(&worker), sizeof worker) == 0,
+          "WarmDeck fixture socket opened");
+    const uint64_t now = bd_mono_ms();
+    warm_frame sample = {{now, now, 0}, {90, 80, 0}};
+    const struct { uint64_t coolant, transmission; const char* status; } steps[] = {
+        {now, 0, "Waiting for all three temperatures"},
+        {now, WARM_NOT_FITTED, "Temperature targets reached"},
+        {0, WARM_NOT_FITTED, "Waiting for oil and coolant"},
+        {now, 0, "Waiting for all three temperatures"}};
+    for (size_t i = 0; i < sizeof steps / sizeof steps[0]; ++i) {
+        sample.sample[WARM_COOLANT] = steps[i].coolant;
+        sample.sample[WARM_TRANS] = steps[i].transmission;
+        sendto(sender, &sample, sizeof sample, 0, reinterpret_cast<const sockaddr*>(&screen), sizeof screen);
+        tick();
+        check(shown(53) == steps[i].status, steps[i].status);
+        check(shown(52) == "--", "no transmission reading is shown");
+    }
+    close(sender);
+}
+#endif
+
 static int polling() {
     start();
     check(pending() <= 1, "init starts at most one poll timer");
@@ -96,6 +126,9 @@ static int polling() {
     check(pending() >= 1, "showing the page starts the timer");
 #ifdef ROAD_JET_INPUT_TEST
     roadInput();
+#endif
+#ifdef WARM_DECK_GEARBOX_TEST
+    warmGearboxes();
 #endif
     for (int i = 0; i < 20; ++i) tick();
     check(pending() == 1, "20 ticks later exactly one timer is running");

@@ -5,6 +5,8 @@ individual My Vehicle entries and Linux worker launcher. The QNX renderer
 and QNX MOST client are platform-specific. Linux workers use HSFZ through
 the diagnostic gateway, sharing the existing diagnostic lease. The native
 menus and the desktop installer use the gateway address saved by EntryNav-Apps.
+WarmDeck and LaunchDeck can also use the head unit's own MOST service, as
+described in [MOST fallback](../../docs/MOST.md#entrynav2).
 
 The additional menus are WarmDeck, LaunchDeck, HybridDeck, Road Jet, BEAMer,
 xDrive Control and MG Flasher. BoostDeck, ShiftDeck, Engine Fault Codes,

@@ -3,6 +3,7 @@
 #include "diagnostic_lease.h"
 #include "gauge_coexistence.h"
 #include "diag_link.h"
+#include "most_link.h"
 #include <arpa/inet.h>
 #include <errno.h>
 #include <math.h>
@@ -58,6 +59,7 @@ int main(int argc, char **argv) {
     if (!cfg.host || parent<=1) return 2;
     diag_link_signals();
     diag_link_init(&link,&cfg);
+    diag_link_allow_most(&link);
     const unsigned source = speed_only ? LAUNCH_ACTIVE_PORT : SHIFT_ACTIVE_PORT;
     active = gauge_bind(source);
     if (active < 0) return 1;
@@ -67,7 +69,7 @@ int main(int argc, char **argv) {
     dest.sin_family=AF_INET;
     dest.sin_port=htons((uint16_t)udp_port);
     inet_pton(AF_INET,"127.0.0.1",&dest.sin_addr);
-    while (diag_running && getppid()==parent && (!cycles || count<cycles)) {
+    while (diag_running && !most_lost() && getppid()==parent && (!cycles || count<cycles)) {
         struct drive_frame f;
         int rpm=-1,kph=-1,rc;
         uint64_t start=bd_mono_ms(), elapsed;
@@ -99,5 +101,5 @@ int main(int argc, char **argv) {
     diag_link_close(&link);
     close(sock);
     close(active);
-    return 0;
+    return most_end();
 }

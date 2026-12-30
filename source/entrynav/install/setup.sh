@@ -521,7 +521,9 @@ do_install() {
     # The new rules cover every app, an older one still installed included.
     # shellcheck disable=SC2086 # a rule's words are separate iptables arguments
     iptables_del $RULE_HSFZ_OLD
-    if ! gateway_setup ""; then
+    _found=1
+    gateway_setup "" || _found=
+    if ! most_check && [ -z "$_found" ]; then
         say "Without the gateway the app shows no data. Run 'sh $TARGET/setup.sh gateway' with the ignition on."
     fi
     say "Restart iDrive (hold the volume knob for 30 seconds) to load $NAME under My Vehicle."
@@ -770,6 +772,17 @@ gateway_setup() {
     return 1
 }
 
+# Whether the app could do without the gateway. These read the engine computer through the head unit's MOST service when
+# the gateway gives nothing, as on a MINI once the ENET cable is unplugged. This asks it for its list of readings.
+most_check() {
+    case $APP in
+        BoostDeck | ShiftDeck | WarmDeck | LaunchDeck | EngineCodes) ;;
+        *) return 1 ;;
+    esac
+    LD_LIBRARY_PATH=$LIBS "$TARGET/ena-gateway" most >>"$LOG" 2>&1 || return 1
+    say "The engine computer answers over MOST: $NAME uses that whenever the gateway does not answer."
+}
+
 # ---- main -------------------------------------------------------------------------------------------------------------
 SELF=$0
 case $SELF in
@@ -814,7 +827,12 @@ case $command in
         ;;
     install) do_install ;;
     status) do_status ;;
-    gateway) gateway_setup "$ARG" || exit 1 ;;
+    gateway)
+        _status=0
+        gateway_setup "$ARG" || _status=1
+        most_check
+        exit $_status
+        ;;
     tidy | uninstall)
         # Never run from, or stand in, a folder this deletes: an open deleted file would keep the partition writable.
         # Nor from the copy kept on the data partition: --purge may delete it.

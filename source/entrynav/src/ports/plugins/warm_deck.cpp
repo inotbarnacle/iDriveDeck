@@ -124,10 +124,14 @@ class WarmDeck : public bmw::PluginApp {
                 bars_[i]=step;
             }
         }
-        const int eta=progress_.update(displayed,valid);
+        // A manual gearbox has no temperature to wait for: the estimate then follows oil and coolant.
+        const unsigned all=(1u<<WARM_COUNT)-1;
+        const unsigned required=frame_.sample[WARM_TRANS]==WARM_NOT_FITTED ? all & ~(1u<<WARM_TRANS) : all;
+        const int eta=progress_.update(displayed,valid,required);
         char status[80];
         if (!valid) strcpy(status,"Waiting for temperature readings");
-        else if (valid!=(1u<<WARM_COUNT)-1) strcpy(status,"Waiting for all three temperatures");
+        else if ((valid & required)!=required)
+            strcpy(status,required==all ? "Waiting for all three temperatures" : "Waiting for oil and coolant");
         else if (!eta) strcpy(status,"Temperature targets reached");
         else if (eta<0) strcpy(status,"Measuring warm-up trend");
         else snprintf(status,sizeof status,"Estimated warm-up  %d:%02d",eta/60,eta%60);

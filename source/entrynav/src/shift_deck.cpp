@@ -234,10 +234,9 @@ public:
         cds_.poll(now);
         if (socket_>=0 && visible_ && child_<=0 && now>=retry_at_) {
             char host[16];
-            if (installed_gateway(host)) {
-                const char* args[]={kShiftWorker,"--host",host,0};
-                child_=launch(args,-1);
-            }
+            worker_gateway(host);
+            const char* args[]={kShiftWorker,"--host",host,0};
+            child_=launch(args,-1);
             retry_at_=now+1000;
         }
         for (unsigned i=0;socket_>=0 && i<8;++i) {

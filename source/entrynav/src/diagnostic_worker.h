@@ -30,6 +30,13 @@ static inline bool read_gateway(const char* path, char (&host)[16]) {
 
 static inline bool installed_gateway(char (&host)[16]) { return read_gateway(ENA_GATEWAY_FILE, host); }
 
+// The saved address, or the usual one when setup.sh found no gateway. A worker looks for the gateway itself when the
+// address doesn't answer, and saves what it finds, but only once it has been started with one. An F48's head unit saw
+// no gateway during the installation, with the ENET cable plugged in.
+static inline void worker_gateway(char (&host)[16]) {
+    if (!installed_gateway(host)) strcpy(host, "169.254.21.3");
+}
+
 // Attributes for a worker started from inside HmiMain3D. HmiMain3D's threads block signals, and a child inherits the
 // mask, so without an empty mask the SIGTERM that stops a worker would never arrive. The default set leaves out
 // SIGKILL and SIGSTOP: the car's glibc 2.15 posix_spawn calls sigaction() for every signal in it and exits 127 in the
@@ -54,7 +61,7 @@ static inline int worker_spawn_attr(posix_spawnattr_t* attr) {
 // Start a worker with stdin and stderr on /dev/null and stdout on output (or /dev/null). -1 if it could not start.
 static inline pid_t launch(const char *const *args,int output) {
     pid_t child=-1;
-    char library_path[] = "LD_LIBRARY_PATH=/lib:/usr/lib";
+    char library_path[] = "LD_LIBRARY_PATH=/lib:/usr/lib:/usr/local/lib"; // the MOST library is in the last one
     char *environment[] = {library_path, 0};
     posix_spawnattr_t attr;
     int error = worker_spawn_attr(&attr);

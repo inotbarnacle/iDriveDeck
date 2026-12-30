@@ -76,7 +76,7 @@ class ID6LibraryLab : public bmw::PluginApp {
     SurfaceSession surface_;
     unsigned shiftTarget_;
     bool shiftMph_;
-    bool warmFahrenheit_;
+    bool warmFahrenheit_, warmNoGearbox_;
     launch_timer timer_;
     lt_mode launchMode_;
     LaunchRecords records_;
@@ -437,6 +437,7 @@ class ID6LibraryLab : public bmw::PluginApp {
         state.road_has_scene = roadHasScene_;
         state.shift_target = shift_target_min + shiftTarget_ * shift_target_step;
         state.warm_fahrenheit = warmFahrenheit_;
+        state.warm_no_gearbox = page_ == warm && warmNoGearbox_;
         state.launch_mode = launchMode_;
         if (page_ < home || usbPage(page_)) {
             memcpy(state.status,surfaceStatus_,sizeof state.status);
@@ -645,6 +646,7 @@ class ID6LibraryLab : public bmw::PluginApp {
     bool renderWarm(const warm_frame* frame,uint64_t now) {
         char value[36];
         bool live=false;
+        warmNoGearbox_=frame && frame->sample[WARM_TRANS]==WARM_NOT_FITTED;
         for (unsigned i=0;i<WARM_COUNT;++i) {
             double sample=0;
             const bool diagnostic=frame && fresh(now,frame->sample[i],WARM_STALE_MS) &&
@@ -996,7 +998,7 @@ public:
           page_(inactive), workerPage_(inactive), socket_(-1), child_(-1),
           queued_(false), childStopping_(false), received_(false), telemetryFailed_(false), lastPacket_(0),
           cdsLaunch_(false), boostSlot_(9), tone_(-1), lastTone_(0),
-          shiftTarget_(5), shiftMph_(false), warmFahrenheit_(false), launchMode_(LT_0_100), codesStarted_(false),
+          shiftTarget_(5), shiftMph_(false), warmFahrenheit_(false), warmNoGearbox_(false), launchMode_(LT_0_100), codesStarted_(false),
           codeSize_(0), codeOffset_(0), controlFocus_(0), lamps_(0), map_(0),
           controlUsed_(0), cooling_(-1), usbChild_(-1), usbRead_(-1), usbUsed_(0), roadSample_(0), roadRetryAt_(0), roadMode_(ROAD_JET_WAITING),
           roadDistance_(0), roadLane_(2), roadAltitude_(0), roadHasScene_(false), codesClearPending_(false) {

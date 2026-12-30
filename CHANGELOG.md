@@ -1,5 +1,17 @@
 # Change notes
 
+## Unreleased
+
+- BoostDeck and WarmDeck no longer stall on a car with a manual gearbox. WarmDeck then estimates the warm-up from oil and coolant alone.
+- WarmDeck identifies the gearbox and reads its own temperature, as BoostDeck already did on NBT Evo. If a gearbox keeps refusing that request, both apps use the previous one.
+- EntryNav2: BoostDeck identifies the engine and gearbox, and uses standard OBD readings where the engine has no known BMW one. Oil pressure has no standard reading, so it stays blank on such an engine.
+- EntryNav2: BoostDeck, ShiftDeck and Engine Fault Codes search for the diagnostic gateway themselves if the installation didn't find it. Before, they stayed blank.
+- EntryNav2: BoostDeck, ShiftDeck, WarmDeck, LaunchDeck and Engine Fault Codes read the car over [MOST](source/docs/MOST.md#entrynav2) when the gateway gives nothing, as in a MINI without the ENET cable. The installer says which of the two ways answered. This hasn't run on a car yet.
+- Adds a [MINI F56 guide](source/docs/MINI-F56.md) with the head units that work, the readings and what is still unconfirmed. No owner has confirmed the readings on an F56 yet.
+- The installer names an original NBT, an NBT Evo without ID5 or ID6, or a head unit of the other type, instead of reporting a connection problem.
+- Adds `tools/check_car.py`, which shows from a laptop which head unit a parked car has and what its computers answer. It only reads.
+- The capture utility and the Trio Collector also accept an NBT Evo with ID4 and an original NBT, as evidence for a port.
+
 ## v0.8.1
 
 - Restores the v0.8.0 themes and individually selectable menus while withdrawing HUD-Deck.

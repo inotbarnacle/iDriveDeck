@@ -2,23 +2,48 @@
 #include "diag_link.h"
 #include "gauge_coexistence.h"
 #include "gauge_core.h"
+#include "egs_state.h"
+#include "most_link.h"
 #include "warm_frame.h"
 #include <poll.h>
 #include <stdlib.h>
 #include <string.h>
 
-static int temperature(struct diag_link *link, unsigned signal, double *out) {
-    static const unsigned char requests[][3]={{1,0x5c,0},{1,5,0},{0x22,0xda,0x12}};
-    static const unsigned char prefixes[][3]={{0x41,0x5c,0},{0x41,5,0},{0x62,0xda,0x12}};
+enum { WAIT_MS=450 };
+
+/* Oil or coolant, as a standard PID of the engine computer. diag_link_request's return values, but 1 for a
+ * temperature and 0 for a reply without a usable one. */
+static int engine_temperature(struct diag_link *link, unsigned signal, double *out) {
+    const unsigned char pid=signal==WARM_OIL ? 0x5c : 0x05;
+    const unsigned char request[]={0x01,pid}, prefix[]={0x41,pid};
     unsigned char reply[16];
     unsigned negative;
-    const unsigned length=signal==WARM_TRANS ? 3 : 2;
-    const int n=diag_link_request(link,signal==WARM_TRANS ? 0x18 : 0x12,
-        requests[signal],length,prefixes[signal],length,reply,sizeof reply,450,&negative);
-    if (n<0) return n;
-    if ((unsigned)n<=length) return 0;
-    if (signal==WARM_TRANS) return bd_decode_did(0xda12,reply+length,n-length,out);
-    return bd_decode_obd(requests[signal][1],reply+length,n-length,out);
+    const int n=diag_link_request(link,0x12,request,2,prefix,2,reply,sizeof reply,WAIT_MS,&negative);
+    if (n<0) return n==-2 ? 0 : n;
+    return bd_decode_obd(pid,reply+2,(size_t)n-2,out);
+}
+
+/* The same from the gearbox computer. egs_state.h picks the request: 22 F150 until the gearbox is known, then the
+ * temperature. engine_replied: the engine computer answered since the previous call. */
+static int gearbox_temperature(struct diag_link *link, struct egs_state *egs, int engine_replied, double *out) {
+    for (;;) {
+        const unsigned did=egs_did(egs);
+        const unsigned char request[]={0x22,(unsigned char)(did>>8),(unsigned char)did};
+        const unsigned char prefix[]={0x62,(unsigned char)(did>>8),(unsigned char)did};
+        const uint64_t asked=bd_mono_ms();
+        unsigned char reply[16];
+        unsigned negative;
+        int result;
+        const int n=diag_link_request(link,EGS_ECU,request,3,prefix,3,reply,sizeof reply,WAIT_MS,&negative);
+        if (n==-1 || n==-3) {
+            const uint64_t now=bd_mono_ms();
+            /* A request that failed at once (-3) may never have reached the gearbox. */
+            egs_no_reply(egs,engine_replied && (n==-1 || now-asked>=WAIT_MS),now);
+            return n;
+        }
+        result=egs_reply(egs,reply+3,n<3 ? 0 : (size_t)n-3,negative,out);
+        if (result!=EGS_ASK_NEXT) return result==EGS_CELSIUS;
+    }
 }
 
 int main(int argc, char **argv) {
@@ -42,17 +67,31 @@ int main(int argc, char **argv) {
     if (socket_fd<0 || parent<=1) return 1;
     const struct sockaddr_in peer=gauge_local_address(WARM_PORT);
     struct warm_frame frame;
+    struct egs_state egs;
+    int engine_replied=0;
     memset(&frame,0,sizeof frame);
+    memset(&egs,0,sizeof egs);
     diag_link_signals();
     diag_link_init(&link,&cfg);
-    while (diag_running && getppid()==parent && (!cycles || count<cycles)) {
+    diag_link_allow_most(&link);
+    while (diag_running && !most_lost() && getppid()==parent && (!cycles || count<cycles)) {
         if (diag_link_up(&link)) {
             for (unsigned reads=0;reads<WARM_COUNT && diag_running;++reads) {
                 const unsigned signal=next;
                 next=(next+1)%WARM_COUNT;
                 const uint64_t started=bd_mono_ms();
-                const int status=temperature(&link,signal,&frame.celsius[signal]);
-                frame.sample[signal]=status==1 ? started : 0;
+                double *const value=&frame.celsius[signal];
+                int status;
+                if (signal!=WARM_TRANS) {
+                    status=engine_temperature(&link,signal,value);
+                    if (status>=0) engine_replied=1;
+                } else {
+                    if (!egs_due(&egs,started)) continue;
+                    status=gearbox_temperature(&link,&egs,engine_replied,value);
+                    engine_replied=0;
+                }
+                frame.sample[signal]=status==1 ? started :
+                    signal==WARM_TRANS && egs_absent(&egs) ? WARM_NOT_FITTED : 0;
                 if (status==-1) {
                     diag_link_drop(&link);
                     break;
@@ -67,5 +106,5 @@ int main(int argc, char **argv) {
     }
     diag_link_close(&link);
     close(socket_fd);
-    return 0;
+    return most_end();
 }

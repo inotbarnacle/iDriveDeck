@@ -2,6 +2,7 @@
 #include "diag_link.h"
 #include "diagnostic_lease.h"
 #include "gauge_core.h"
+#include "most_link.h"
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -153,7 +154,7 @@ int diag_hsfz_exchange(int fd, unsigned ecu, const unsigned char *uds, unsigned 
     return -1;
 }
 
-enum { ONESHOT_LEASE_WAIT_MS = 3000, LEASE_POLL_MS = 20 };
+enum { ONESHOT_LEASE_WAIT_MS = 3000, LEASE_POLL_MS = 20, FAILURES_TO_MOST = 3 };
 
 static void stop(int signal_number) {
     (void)signal_number;
@@ -173,6 +174,24 @@ void diag_link_init(struct diag_link *link,const struct diag_link_cfg *config) {
     memset(link,0,sizeof *link);
     link->cfg = *config;
     link->fd = link->lock = -1;
+}
+
+void diag_link_allow_most(struct diag_link *link) {
+    link->most = 1;
+    most_set_running(&diag_running);
+}
+
+static int gateway_answers(int fd) {
+    const unsigned char request[]={0x01,0x00}, prefix[]={0x41,0x00};
+    unsigned char reply[16];
+    unsigned negative;
+    return diag_hsfz_exchange(fd,0x12,request,2,prefix,2,reply,sizeof reply,500,&negative)!=-1;
+}
+
+static int connect_link(const struct diag_link *l) {
+    if (l->most && most_active()) return most_descriptor();
+    const int fd = diag_hsfz_connect(l->cfg.host, l->cfg.port);
+    return l->most ? most_route(fd, FAILURES_TO_MOST, gateway_answers) : fd;
 }
 
 /* The lease, retrying while another worker holds it. errno is the last try's. */
@@ -200,7 +219,7 @@ int diag_link_up(struct diag_link *l) {
     if (l->cfg.host && now >= l->retry_at) {
         if (session) l->lock = reserve_gateway();
         if (!session || l->lock >= 0) {
-            l->fd = diag_hsfz_connect(l->cfg.host, l->cfg.port);
+            l->fd = connect_link(l);
             if (l->fd < 0 && session) {
                 release_gateway(&l->fd, &l->lock);
                 l->retry_at = bd_mono_ms()+DIAGNOSTIC_RETRY_MS;
@@ -214,9 +233,13 @@ int diag_link_up(struct diag_link *l) {
 int diag_link_request(struct diag_link *l,unsigned ecu,const unsigned char *uds,unsigned n,
                       const unsigned char *prefix,unsigned pn,unsigned char *reply,unsigned cap,
                       unsigned timeout_ms,unsigned *negative) {
+    int result;
     *negative = 0;
     if (l->fd < 0) return -1;
-    return diag_hsfz_exchange(l->fd,ecu,uds,n,prefix,pn,reply,cap,timeout_ms,negative);
+    if (l->most && most_active()) return most_exchange(ecu,uds,n,prefix,pn,reply,cap,timeout_ms,negative);
+    result = diag_hsfz_exchange(l->fd,ecu,uds,n,prefix,pn,reply,cap,timeout_ms,negative);
+    if (l->most) most_ethernet_result(result != -1);
+    return result;
 }
 
 /* A one-shot worker keeps its lease for the run. */

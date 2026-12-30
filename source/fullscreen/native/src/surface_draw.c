@@ -807,8 +807,10 @@ static void draw_warm(struct themed_canvas c, const struct surface_state *s)
         const double target=kWarmTarget[i];
         const bool known=end!=value(s,i) && temp>=-48 && temp<=180;
         const bool reached=known && shown>=warm_display_temperature(target,s->warm_fahrenheit);
-        valid=valid && known;
-        complete=complete && reached;
+        if (i!=WARM_TRANS || !s->warm_no_gearbox) {
+            valid=valid && known;
+            complete=complete && reached;
+        }
         rounded(c,x+14,122,163,6,gauge_track(c));
         int width=known && temp>0 ? reached ? 163 : (int)(163*temp/target) : 0;
         if (width>=6) rounded(c,x+14,122,width,6,reached ? active : gauge_color(c));
@@ -819,7 +821,8 @@ static void draw_warm(struct themed_canvas c, const struct surface_state *s)
     }
     card(c,24,169,590,33,false);
     text(c,38,174,complete ? "Temperature targets reached" :
-                   valid ? "Warming up" : "Waiting for all three temperatures",
+                   valid ? "Warming up" : s->warm_no_gearbox ? "Waiting for oil and coolant" :
+                   "Waiting for all three temperatures",
          complete ? active : bright,19);
 }
 

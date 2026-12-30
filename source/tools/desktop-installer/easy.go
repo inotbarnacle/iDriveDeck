@@ -168,7 +168,7 @@ func perform(in request) outcome {
 	if in.EntryNav {
 		runner.commandTimeout = 90 * time.Second
 		if !strings.HasPrefix(string(kernel), "Linux ") || !strings.Contains(string(kernel), "arm") {
-			return fail(errors.New("EntryNav2 requires an ARM Linux head unit."))
+			return fail(errors.New(wrongHeadUnit(kernel, true)))
 		}
 		var result outcome
 		if len(entrySelection) != 0 {
